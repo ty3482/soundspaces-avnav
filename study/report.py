@@ -128,6 +128,15 @@ def report_text(summary, official, demo, curve=None):
         result.extend("| " + " | ".join(row) + " |" for row in table[1:])
         result.extend(["", "Rates are percentages. Values show the mean and sample standard deviation "
                        "across the training seeds available for each row.", "", *evidence(summary, split)])
+    paired_deltas = {(row["variant"], row["split"]): row["spl_delta"] for row in summary["table"]}
+    result.extend(["", "### Paired SPL changes against the baseline", "",
+                   "| Configuration | Heard (points) | Unheard (points) |",
+                   "| --- | --- | --- |"])
+    for variant in VARIANTS[1:]:
+        cells = [fmt(paired_deltas.get((variant, split))) for split in TESTS]
+        result.append(f"| {LABEL[variant]} | {' | '.join(cells)} |")
+    result.extend(["", "Deltas pair each configuration with the baseline from the same seed. "
+                   "The table gives mean and sample standard deviation of those differences."])
     if curve:
         result.extend(["", "### Learning curves", "",
                        f"![Validation SPL as a function of environment transitions]({curve.name})", "",
@@ -150,14 +159,17 @@ def report_text(summary, official, demo, curve=None):
         result.extend(["", "The paired navigation demo shows RGB and the traversed path at the same "
                        "episode geometry. The two selectable audio tracks preserve the binaural stream "
                        "for each policy. Seed 101 was fixed ahead of evaluation. The two displayed cases "
-                       "illustrate opposing ends of the episode-level SPL difference. "
+                       "illustrate opposing ends of the episode-level SPL difference, preferring episodes "
+                       "that both policies finished within 100 actions. "
                        f"[Watch the demo]({demo.name})."])
     result.extend([
         "",
         "## Interpretation",
         "",
         "This study compares specific substitutions under a shared interaction budget. Sensor "
-        "replacement changes architecture and representation together. The combined comparison "
+        "replacement changes architecture and representation together. Behavior cloning trades "
+        "some on-policy PPO interactions for expert interactions within the same total budget. "
+        "The combined comparison "
         "tests overall additivity. Pairwise effects would require additional configurations. "
         "Three training seeds limit the precision of close rankings.",
         "",
