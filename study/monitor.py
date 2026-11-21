@@ -4,7 +4,10 @@ import argparse
 import json
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
+
+from study.progress import summarize
 
 
 SLURM = Path("/cm/shared/apps/slurm/current/bin")
@@ -62,9 +65,16 @@ def main():
     parser.add_argument("--spec", required=True, type=Path)
     parser.add_argument("--resume-state", required=True, type=Path)
     parser.add_argument("--review-minutes", type=int, default=30)
+    parser.add_argument("--initial-review-minutes", type=int)
+    parser.add_argument("--campaign", type=Path)
+    parser.add_argument("--progress-state", type=Path)
     args = parser.parse_args()
+    if bool(args.campaign) != bool(args.progress_state):
+        parser.error("--campaign and --progress-state must be used together")
     states = json.loads(args.resume_state.read_text()) if args.resume_state.is_file() else {}
-    last_report = time.monotonic()
+    initial_minutes = (args.review_minutes if args.initial_review_minutes is None
+                       else args.initial_review_minutes)
+    next_review = time.monotonic() + initial_minutes * 60
     while True:
         jobs = json.loads(args.spec.read_text())
         try:
@@ -77,12 +87,22 @@ def main():
             temporary.write_text(json.dumps(states, indent=2) + "\n")
             temporary.replace(args.resume_state)
             print(json.dumps({"event": "state_changes", "jobs": changes}), flush=True)
-            last_report = time.monotonic()
         if jobs and all(states.get(job, {}).get("state") in TERMINAL for job in jobs):
             return
-        if time.monotonic() - last_report >= args.review_minutes * 60:
-            print(json.dumps({"event": "scheduled_review", "jobs": list(states.values())}), flush=True)
-            last_report = time.monotonic()
+        if time.monotonic() >= next_review:
+            review = {"event": "scheduled_review",
+                      "job_counts": dict(Counter(states.get(job, {}).get("state", "UNKNOWN")
+                                                 for job in jobs))}
+            if args.campaign:
+                progress = (json.loads(args.progress_state.read_text())
+                            if args.progress_state.is_file() else {})
+                current, summary = summarize(args.campaign, progress)
+                temporary = args.progress_state.with_suffix(".part")
+                temporary.write_text(json.dumps(current) + "\n")
+                temporary.replace(args.progress_state)
+                review["metrics"] = summary
+            print(json.dumps(review, allow_nan=False), flush=True)
+            next_review += args.review_minutes * 60
         time.sleep(25)
 
 
