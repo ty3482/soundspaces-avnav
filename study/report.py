@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import shutil
 from pathlib import Path
+from statistics import mean, stdev
 
 from study.summarize import METRICS, TESTS, VARIANTS
 
@@ -53,6 +55,12 @@ def evidence(summary, split):
     findings = [f"{strongest} ({fmt(delta)} percentage points, {len(best['spl_delta_by_seed'])} paired seeds)."]
     if delta["mean"] <= 0 or delta["sd"] is None or abs(delta["mean"]) <= delta["sd"]:
         findings.append("Evidence for a reproducible positive gain is inconclusive.")
+    by_variant = {row["variant"]: row["spl_delta_by_seed"] for row in rows}
+    audio, vision = by_variant.get("audio", {}), by_variant.get("vision", {})
+    paired = [audio[seed] - vision[seed] for seed in sorted(audio.keys() & vision.keys())]
+    if paired:
+        difference = fmt({"mean": mean(paired), "sd": stdev(paired) if len(paired) > 1 else None})
+        findings.append(f"Audio minus vision SPL was {difference} points across {len(paired)} matched seeds.")
     interaction = summary["combined_minus_sum_of_deltas"].get(split)
     if interaction:
         detail = interaction["mean_sd"]
@@ -63,7 +71,7 @@ def evidence(summary, split):
     return findings
 
 
-def report_text(summary, official, demo):
+def report_text(summary, official, demo, curve=None):
     budget = summary["budget"]
     budget_line = (f"Each formal seed was trained for {budget:,} interactions."
                    if budget else "Comparable formal run results are pending.")
@@ -115,10 +123,22 @@ def report_text(summary, official, demo):
         result.extend("| " + " | ".join(row) + " |" for row in table[1:])
         result.extend(["", "Rates are percentages. Values show the mean and sample standard deviation "
                        "across the training seeds available for each row.", "", *evidence(summary, split)])
+    if curve:
+        result.extend(["", "### Learning curves", "",
+                       f"![Validation SPL as a function of environment transitions]({curve.name})", "",
+                       "Points show validation means. Shading shows one sample standard deviation "
+                       "across the three training seeds. Each checkpoint evaluates the same 500 episodes."])
     result.extend(["", "## Compute and reproducibility", "",
                    f"Completed formal jobs account for {summary['allocated_gpu_hours']:.1f} allocated GPU-hours, "
                    "including their validation and final evaluation. Per-run costs and paired seed deltas "
-                   "are in the accompanying results JSON."])
+                   "are in the accompanying results JSON.", "",
+                   "| Configuration | GPU-hours per completed seed |",
+                   "| --- | --- |"])
+    for row in summary["table"]:
+        if row["split"] == "heard":
+            costs = list(row["allocated_gpu_hours_by_seed"].values())
+            stats = {"mean": mean(costs), "sd": stdev(costs) if len(costs) > 1 else None} if costs else None
+            result.append(f"| {LABEL[row['variant']]} | {fmt(stats, 1)} |")
     if summary["missing_runs"]:
         result.extend(["", "Incomplete comparison cells include " + ", ".join(summary["missing_runs"]) + "."])
     if demo:
@@ -148,14 +168,14 @@ def report_text(summary, official, demo):
     return "\n".join(result)
 
 
-def slide_spec(summary, official, demo):
+def slide_spec(summary, official, demo, curve=None):
     budget = summary["budget"]
     baseline_note = (
         f"Released depth + audio policy: {100 * official['spl']:.1f} SPL on "
         f"{official['episodes']} official telephone episodes." if official else
         "The released depth + audio checkpoint provides the simulator sanity check."
     )
-    return [
+    slides = [
         ("What helps an agent follow sound?", "SoundSpaces AudioGoal on Replica",
          ["A controlled comparison of perception, memory, and training.", "December 2026"], None),
         ("One benchmark, four changes", "Research question",
@@ -193,6 +213,10 @@ def slide_spec(summary, official, demo):
           "The combined experiment measures overall additivity. Pairwise effects require additional configurations.",
           "Code, split hashes, per-seed results, and GPU accounting accompany the report."], None),
     ]
+    if curve:
+        slides.insert(6, ("Learning curves on unheard sounds", "Validation across training budgets",
+                          [], curve))
+    return slides
 
 
 def wrap(text, width, font, size):
@@ -214,6 +238,7 @@ def render_deck(spec, pptx_path, pdf_path):
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Inches, Pt
     from reportlab.lib.colors import HexColor
+    from reportlab.lib.utils import ImageReader
     from reportlab.pdfgen.canvas import Canvas
 
     deck = Presentation()
@@ -222,7 +247,8 @@ def render_deck(spec, pptx_path, pdf_path):
 
     def draw_text(slide, text, x, y, width, size, color=COPY, bold=False):
         font = "Helvetica-Bold" if bold else "Helvetica"
-        for i, line in enumerate(wrap(text, width, font, size)):
+        lines = wrap(text, width, font, size)
+        for i, line in enumerate(lines):
             top = y + i * 1.26 * size
             shape = slide.shapes.add_textbox(Pt(x), Pt(top), Pt(width + 4), Pt(size * 1.3))
             tf = shape.text_frame
@@ -236,17 +262,30 @@ def render_deck(spec, pptx_path, pdf_path):
             pdf.setFillColor(HexColor("#" + color))
             pdf.setFont(font, size)
             pdf.drawString(x, 540 - top - size, line)
-        return 1.26 * size * len(wrap(text, width, font, size))
+        return 1.26 * size * len(lines)
 
     for title, subtitle, body, grid in spec:
         slide = deck.slides.add_slide(deck.slide_layouts[6])
         draw_text(slide, subtitle.upper(), 50, 42, 850, 14, TEAL, True)
         draw_text(slide, title, 50, 82, 850, 42, DARK, True)
         y = 165
-        if grid is None:
+        if isinstance(grid, Path):
+            plot = ImageReader(str(grid))
+            image_w, image_h = plot.getSize()
+            height = min(326, (850 * image_h) / image_w)
+            width = height * image_w / image_h
+            x = (960 - width) / 2
+            y = 151
+            pdf.drawImage(plot, x, 540 - y - height, width, height, mask="auto")
+            slide.shapes.add_picture(str(grid), Pt(x), Pt(y), Pt(width), Pt(height))
+            draw_text(slide, "Mean SPL across three seeds. Shading shows ±1 sample standard deviation.",
+                      56, 498, 850, 14, MUTE)
+        elif grid is None:
+            size = 20 if len(body) > 4 else 23
+            gap = 12 if len(body) > 4 else 17
             for item in body:
-                draw_text(slide, "•", 51, y, 22, 21, TEAL, True)
-                y += draw_text(slide, item, 76, y, 805, 23) + 17
+                draw_text(slide, "•", 51, y, 22, size - 2, TEAL, True)
+                y += draw_text(slide, item, 76, y, 805, size) + gap
             if y > 502:
                 raise ValueError(f"Slide overflow: {title}")
         else:
@@ -277,14 +316,21 @@ def main():
     parser.add_argument("--summary", type=Path, required=True)
     parser.add_argument("--official", type=Path)
     parser.add_argument("--demo", type=Path)
+    parser.add_argument("--learning-curve", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
+    curve = None
+    if args.learning_curve:
+        curve = args.out / args.learning_curve.name
+        shutil.copyfile(args.learning_curve, curve)
     summary = json.loads(args.summary.read_text())
     official = json.loads(args.official.read_text())["summary"] if args.official else None
-    (args.out / "report.md").write_text(report_text(summary, official, args.demo), encoding="utf-8")
+    (args.out / "report.md").write_text(
+        report_text(summary, official, args.demo, curve), encoding="utf-8"
+    )
     (args.out / "results.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    render_deck(slide_spec(summary, official, args.demo), args.out / "presentation.pptx",
+    render_deck(slide_spec(summary, official, args.demo, curve), args.out / "presentation.pptx",
                 args.out / "presentation.pdf")
 
 
