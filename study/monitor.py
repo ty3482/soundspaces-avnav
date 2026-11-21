@@ -18,7 +18,7 @@ TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "OUT_OF_MEMORY", "TIMEOUT", "NOD
 def query(command, *arguments):
     output = subprocess.run(
         [str(SLURM / command), *arguments], check=True, capture_output=True,
-        text=True, timeout=20,
+        text=True, timeout=45,
     ).stdout
     return [row.strip().split("|") for row in output.splitlines() if row.strip()]
 
@@ -75,13 +75,23 @@ def main():
     initial_minutes = (args.review_minutes if args.initial_review_minutes is None
                        else args.initial_review_minutes)
     next_review = time.monotonic() + initial_minutes * 60
+    query_failures = 0
     while True:
         jobs = json.loads(args.spec.read_text())
         try:
             states, changes = scan(jobs, states)
         except (OSError, subprocess.SubprocessError) as error:
-            print(json.dumps({"event": "slurm_query_error", "details": str(error)}), flush=True)
-            raise SystemExit(1)
+            query_failures += 1
+            print(json.dumps({"event": "slurm_query_error", "details": str(error),
+                              "consecutive_failures": query_failures}), flush=True)
+            if query_failures >= 3:
+                raise SystemExit(1)
+            time.sleep(30)
+            continue
+        if query_failures:
+            print(json.dumps({"event": "slurm_query_recovered",
+                              "consecutive_failures": query_failures}), flush=True)
+            query_failures = 0
         if changes:
             temporary = args.resume_state.with_suffix(".part")
             temporary.write_text(json.dumps(states, indent=2) + "\n")
