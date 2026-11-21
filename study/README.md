@@ -53,10 +53,31 @@ on both paired lists.
 ## Results
 
 study.summarize reads the completed runs and a pipe-delimited Slurm export
-with JobIDRaw, ElapsedRaw, and AllocTRES fields. It checks paired episode
-coverage and reports matched seed differences and allocated GPU-hours.
+with JobIDRaw, ElapsedRaw, and AllocTRES fields. It verifies the complete
+episode and sound assignments against the split hashes, recomputes four
+episode-level metrics, and reports matched seed differences and allocated
+GPU-hours.
 
 study.report generates the English report, editable PPTX, and PDF with
 python-pptx 1.0.2 and reportlab 4.2.5. study.demo takes a completed baseline
 and combined run and writes a synchronized trajectory video with separate
 binaural audio tracks.
+
+The published delivery bundles the report, slide deck, validation figure,
+result JSON, demo, and one reproduction archive per completed run. Start
+with the version selected by the project's `reports/LATEST` link. Each
+archive records the source commit and tree, Slurm segment, exact environment
+and asset identifiers, run recipe, command, loss trace, and weight hashes.
+The separate checkpoint audit records strict loading and tensor equality
+with the final continuation state. The retention receipt records the
+final weight paths and their SHA-256 hashes after cleanup.
+
+To launch a fresh campaign with the pinned inputs on this cluster, use
+a new run directory and a clean detached worktree of the recorded commit.
+Pass the forecast JSON from the accepted throughput measurement.
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -m study.submit_matrix \
+  --worktree "$submission_worktree" --runs "$new_run_directory" \
+  --gpu a100 --forecast "$forecast_json"
+```
