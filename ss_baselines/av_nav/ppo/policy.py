@@ -9,7 +9,6 @@ import abc
 
 import torch
 import torch.nn as nn
-from torchsummary import summary
 
 from ss_baselines.common.utils import CategoricalNet
 from ss_baselines.av_nav.models.rnn_state_encoder import RNNStateEncoder
@@ -169,16 +168,6 @@ class AudioNavBaselineNet(Net):
         rnn_input_size = (0 if self.is_blind else self._hidden_size) + \
                          (self._n_pointgoal if self._pointgoal else 0) + (self._hidden_size if self._audiogoal else 0)
         self.state_encoder = RNNStateEncoder(rnn_input_size, self._hidden_size)
-
-        if 'rgb' in observation_space.spaces and not extra_rgb:
-            rgb_shape = observation_space.spaces['rgb'].shape
-            summary(self.visual_encoder.cnn, (rgb_shape[2], rgb_shape[0], rgb_shape[1]), device='cpu')
-        if 'depth' in observation_space.spaces:
-            depth_shape = observation_space.spaces['depth'].shape
-            summary(self.visual_encoder.cnn, (depth_shape[2], depth_shape[0], depth_shape[1]), device='cpu')
-        if self._audiogoal:
-            audio_shape = observation_space.spaces[audiogoal_sensor].shape
-            summary(self.audio_encoder.cnn, (audio_shape[2], audio_shape[0], audio_shape[1]), device='cpu')
 
         self.train()
 

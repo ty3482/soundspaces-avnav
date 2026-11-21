@@ -1,0 +1,224 @@
+"""Evaluate the matched Replica policies and the released depth checkpoint."""
+
+import argparse
+import json
+import math
+import os
+import random
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from habitat import VectorEnv
+from habitat.datasets import make_dataset
+
+from study.configuration import SCHEMES, replica_config
+from study.features import FrozenFeatures
+from study.policy import make_policy, recurrent_shape
+from study.worker import make_evaluation_worker
+
+
+def configure_runtime(seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.set_num_threads(1)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cudnn.benchmark = False
+    torch.backends.mha.set_fastpath_enabled(False)
+    torch.backends.cuda.enable_flash_sdp(False)
+    torch.backends.cuda.enable_mem_efficient_sdp(False)
+    torch.backends.cuda.enable_math_sdp(True)
+    torch.backends.cuda.enable_cudnn_sdp(False)
+
+
+def initial_state(policy, num_envs, device):
+    layers, width = recurrent_shape(policy)
+    state = torch.zeros(layers, num_envs, width, device=device)
+    actions = torch.zeros(num_envs, 1, dtype=torch.long, device=device)
+    masks = torch.zeros(num_envs, 1, device=device)
+    return state, actions, masks
+
+
+def build_policy(envs, config, features, scheme, device):
+    vision, audio, memory, _ = SCHEMES[scheme]
+    observation_space = features.observation_space(envs.observation_spaces[0])
+    return make_policy(
+        observation_space,
+        envs.action_spaces[0],
+        config.RL.PPO.hidden_size,
+        vision=vision,
+        audio=audio,
+        memory=memory,
+    ).to(device)
+
+
+def write_json(path, data):
+    temporary = path.with_suffix(f".{os.getpid()}.part")
+    temporary.write_text(json.dumps(data, allow_nan=False, indent=2) + "\n")
+    os.replace(temporary, path)
+
+
+def episode_key(episode):
+    return episode.scene_id, str(episode.episode_id)
+
+
+def evaluation_envs(config):
+    # The release stores validation and test episodes in a single file.
+    # The upstream launcher only shards splits with per-scene content files.
+    dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
+    scenes = sorted({episode.scene_id for episode in dataset.episodes})
+    count = min(config.NUM_PROCESSES, len(scenes))
+    if count == 0:
+        raise ValueError("Empty Replica split")
+    return VectorEnv(
+        make_env_fn=make_evaluation_worker,
+        env_fn_args=tuple((config, tuple(scenes[i::count]), i) for i in range(count)),
+        auto_reset_done=True,
+    )
+
+
+def sum_value_error(transitions, gamma):
+    value_error = 0.0
+    returns = 0.0
+    for value, reward in reversed(transitions):
+        returns = reward + gamma * returns
+        value_error += (value - returns) ** 2
+    return value_error
+
+
+@torch.no_grad()
+def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027, gamma=0.99):
+    started = time.monotonic()
+    episode_total = sum(envs.count_episodes())
+    if limit is not None:
+        episode_total = min(episode_total, limit)
+    if episode_total <= 0:
+        raise ValueError("Empty evaluation split")
+    observations = envs.reset()
+    current = envs.current_episodes()
+    if policy is not None:
+        state, previous, masks = initial_state(policy, len(current), device)
+    generator = random.Random(seed)
+    actions_per_environment = envs.action_spaces[0].n
+    result = {}
+    histories = [[] for _ in current]
+    while len(result) < episode_total:
+        if policy is not None:
+            values, actions, _, state = policy.act(
+                features(observations), state, previous, masks, deterministic=not sample
+            )
+            picks = actions.flatten().tolist()
+            estimates = values.flatten().tolist()
+        else:
+            picks = [generator.randrange(actions_per_environment) for _ in current]
+            estimates = [0.0] * len(picks)
+        observations, rewards, finished, infos = map(list, zip(*envs.step(picks)))
+        next_episodes = envs.current_episodes() if any(finished) else current
+        keep = []
+        for i, (episode, reward, done, info) in enumerate(zip(current, rewards, finished, infos)):
+            histories[i].append((estimates[i], float(reward)))
+            if done:
+                key = episode_key(episode)
+                if key not in result and len(result) < episode_total:
+                    metrics = {name: float(info[name])
+                               for name in ("success", "spl", "sna", "distance_to_goal")}
+                    if not all(math.isfinite(x) for x in metrics.values()):
+                        raise ValueError(f"Non-finite evaluation metric for {key}: {metrics}")
+                    result[key] = {
+                        "scene": Path(episode.scene_id).parts[-3],
+                        "episode": str(episode.episode_id),
+                        "sound": episode.info["sound"],
+                        **metrics,
+                        "steps": len(histories[i]),
+                        "reward": sum(reward_i for _, reward_i in histories[i]),
+                        "value_squared_error": sum_value_error(histories[i], gamma),
+                    }
+                histories[i] = []
+            if episode_key(next_episodes[i]) not in result:
+                keep.append(i)
+        if len(result) == episode_total:
+            break
+        for i in reversed(range(len(current))):
+            if i not in keep:
+                envs.pause_at(i)
+        if not keep:
+            raise RuntimeError(f"Only evaluated {len(result)} of {episode_total} episodes")
+        observations = [observations[i] for i in keep]
+        current = [next_episodes[i] for i in keep]
+        histories = [histories[i] for i in keep]
+        if policy is not None:
+            state = state[:, keep]
+            previous = actions[keep]
+            masks = torch.tensor([[not finished[i]] for i in keep], dtype=torch.float32, device=device)
+    rows = [result[key] for key in sorted(result)]
+    summary = {key: sum(row[key] for row in rows) / len(rows)
+               for key in ("success", "spl", "sna", "distance_to_goal", "reward")}
+    summary["episodes"] = len(rows)
+    if policy is not None:
+        summary["value_mse"] = sum(row["value_squared_error"] for row in rows) / sum(
+            row["steps"] for row in rows
+        )
+    return {"summary": summary, "episodes": rows, "evaluation_seconds": time.monotonic() - started}
+
+
+def load_policy(policy, checkpoint, official=False):
+    # Official v0.1.2 weights also contain a pickled YACS config.
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=not official)
+    weights = payload["state_dict"]
+    if official:
+        prefix = "actor_critic."
+        if not all(key.startswith(prefix) for key in weights):
+            raise RuntimeError(f"Unexpected keys in official checkpoint {checkpoint}")
+        weights = {key[len(prefix):]: tensor for key, tensor in weights.items()}
+    policy.load_state_dict(weights, strict=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--variant", choices=[*SCHEMES, "official", "random"], default="baseline")
+    parser.add_argument("--split", default="test_telephone")
+    parser.add_argument("--split-path", type=Path)
+    parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--seed", type=int, default=2027)
+    parser.add_argument("--render-live", action="store_true")
+    parser.add_argument("--sample", action="store_true")
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    configure_runtime(args.seed)
+    official = args.variant == "official"
+    variant = "baseline" if official or args.variant == "random" else args.variant
+    vision, audio, _, _ = SCHEMES[variant]
+    config = replica_config(
+        args.out, args.cache, args.split, split_path=args.split_path, seed=args.seed,
+        workers=args.workers, waveform=audio, official_depth=official,
+        rendered=not args.render_live,
+    )
+    device = torch.device("cuda:0")
+    envs = evaluation_envs(config)
+    try:
+        features = FrozenFeatures(device, vision, audio)
+        policy = None
+        if args.variant != "random":
+            if args.checkpoint is None:
+                parser.error("--checkpoint is required for trained policies")
+            policy = build_policy(envs, config, features, variant, device).eval()
+            load_policy(policy, args.checkpoint, official)
+        data = evaluate(
+            envs, policy, features, device, args.limit, args.sample, seed=args.seed
+        )
+        write_json(args.out / "metrics.json", data)
+        print(json.dumps(data["summary"], sort_keys=True), flush=True)
+    finally:
+        envs.close()
+
+
+if __name__ == "__main__":
+    main()
