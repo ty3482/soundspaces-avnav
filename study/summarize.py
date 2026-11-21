@@ -2,7 +2,10 @@
 
 import argparse
 import csv
+import gzip
+import hashlib
 import json
+import math
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -13,6 +16,7 @@ VARIANTS = ("baseline", "vision", "audio", "memory", "training", "combined")
 METRICS = ("success", "spl", "sna", "distance_to_goal")
 TESTS = ("heard", "unheard")
 SEEDS = (101, 202, 303)
+DEFAULT_SPLITS = Path(__file__).resolve().parents[1] / "splits" / "LATEST"
 
 
 def load_accounting(path):
@@ -29,7 +33,53 @@ def mean_std(samples):
     return {"mean": mean(samples), "sd": stdev(samples) if len(samples) > 1 else None}
 
 
-def aggregate(root, jobs):
+def expected_episodes(splits):
+    manifest = json.loads((splits / "manifest.json").read_text())
+    expected = {}
+    geometry = {}
+    for split in TESTS:
+        entry = manifest["tests"][split]
+        path = splits / entry["file"]
+        if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+            raise ValueError(f"Split payload differs from the manifest: {path}")
+        with gzip.open(path, "rt") as stream:
+            episodes = json.load(stream)["episodes"]
+        keys = {(Path(row["scene_id"]).parts[-3], str(row["episode_id"]),
+                 row["info"]["sound"]) for row in episodes}
+        if len(keys) != len(episodes) or len(keys) != entry["episodes"] or len(keys) != 1000:
+            raise ValueError(f"Invalid episode assignments in {path}")
+        expected[split] = keys
+        geometry[split] = {(row["scene_id"], row["episode_id"]): row for row in episodes}
+        for row in episodes:
+            del row["info"]["sound"]
+        if len(geometry[split]) != len(episodes):
+            raise ValueError(f"Duplicate episode geometry in {path}")
+    if geometry["heard"] != geometry["unheard"]:
+        raise ValueError("Fixed heard and unheard tests have different episode geometry")
+    return expected
+
+
+def verify_evaluation(path, expected):
+    metrics = json.loads(path.read_text())
+    episodes = metrics["episodes"]
+    keys = {(row["scene"], str(row["episode"]), row["sound"]) for row in episodes}
+    if keys != expected or len(episodes) != len(expected):
+        raise ValueError(f"Episode or sound assignments differ from the declared test: {path}")
+    summary = metrics["summary"]
+    if summary["episodes"] != len(expected) or not all(math.isfinite(x) for x in summary.values()):
+        raise ValueError(f"Invalid evaluation summary: {path}")
+    for metric in METRICS:
+        observations = [row[metric] for row in episodes]
+        maximum = math.inf if metric == "distance_to_goal" else 1.0
+        if not all(math.isfinite(value) and 0 <= value <= maximum for value in observations):
+            raise ValueError(f"Out-of-range {metric} in {path}")
+        if not math.isclose(mean(observations), summary[metric], rel_tol=1e-9, abs_tol=1e-12):
+            raise ValueError(f"Aggregated {metric} differs from per-episode values: {path}")
+    return summary
+
+
+def aggregate(root, jobs, splits=DEFAULT_SPLITS):
+    expected = expected_episodes(splits)
     by_split = defaultdict(dict)
     budgets = set()
     gpu_hours = defaultdict(dict)
@@ -46,16 +96,9 @@ def aggregate(root, jobs):
             budgets.add(recipe["steps"])
             segments = (run / "slurm-segments.tsv").read_text().splitlines()
             gpu_hours[variant][seed] = sum(jobs[row.split("\t")[0]] for row in segments)
-            paired = []
             for split in TESTS:
-                metrics = json.loads((run / f"test-{split}/metrics.json").read_text())
-                keys = {(row["scene"], str(row["episode"])) for row in metrics["episodes"]}
-                if len(keys) != 1000:
-                    raise ValueError(f"Incomplete {split} evaluation in {run}")
-                paired.append(keys)
-                by_split[(variant, split)][seed] = metrics["summary"]
-            if paired[0] != paired[1]:
-                raise ValueError(f"Unpaired test episodes in {run}")
+                path = run / f"test-{split}/metrics.json"
+                by_split[(variant, split)][seed] = verify_evaluation(path, expected[split])
     if len(budgets) > 1:
         raise ValueError(f"Different budgets in one formal matrix: {sorted(budgets)}")
 
@@ -95,10 +138,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--accounting", type=Path, required=True)
+    parser.add_argument("--splits", type=Path, default=DEFAULT_SPLITS)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--partial", action="store_true")
     args = parser.parse_args()
-    summary = aggregate(args.runs, load_accounting(args.accounting))
+    summary = aggregate(args.runs, load_accounting(args.accounting), splits=args.splits)
     if summary["missing_runs"] and not args.partial:
         raise RuntimeError(f"Unfinished runs: {summary['missing_runs']}")
     args.out.write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")

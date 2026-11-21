@@ -53,8 +53,11 @@ def evidence(summary, split):
     delta = best["spl_delta"]
     strongest = f"{LABEL[best['variant']]} had the highest observed single-swap SPL change"
     findings = [f"{strongest} ({fmt(delta)} percentage points, {len(best['spl_delta_by_seed'])} paired seeds)."]
-    if delta["mean"] <= 0 or delta["sd"] is None or abs(delta["mean"]) <= delta["sd"]:
-        findings.append("Evidence for a reproducible positive gain is inconclusive.")
+    if delta["mean"] <= 0:
+        findings.append("All measured single swaps had mean SPL changes at or below zero.")
+    elif delta["sd"] is not None:
+        improved = sum(value > 0 for value in best["spl_delta_by_seed"].values())
+        findings.append(f"That swap improved SPL in {improved} of {len(best['spl_delta_by_seed'])} seeds.")
     by_variant = {row["variant"]: row["spl_delta_by_seed"] for row in rows}
     audio, vision = by_variant.get("audio", {}), by_variant.get("vision", {})
     paired = [audio[seed] - vision[seed] for seed in sorted(audio.keys() & vision.keys())]
@@ -63,6 +66,8 @@ def evidence(summary, split):
         findings.append(f"Audio minus vision SPL was {difference} points across {len(paired)} matched seeds.")
     interaction = summary["combined_minus_sum_of_deltas"].get(split)
     if interaction:
+        combined = next(row for row in rows if row["variant"] == "combined")
+        findings.append(f"The combined policy changed SPL by {fmt(combined['spl_delta'])} points.")
         detail = interaction["mean_sd"]
         findings.append(
             f"The combined SPL change minus the sum of individual changes was {fmt(detail)} "
@@ -86,8 +91,8 @@ def report_text(summary, official, demo, curve=None):
         "",
         "## Experimental design",
         "",
-        budget_line + " Seeds 101, 202, and 303 are matched across configurations. Both modalities "
-        "use the same reward, action set, scene inputs, and evaluation episodes across configurations.",
+        budget_line + " Seeds 101, 202, and 303 are matched across configurations. The reward, "
+        "action set, scene inputs, and evaluation episodes are held fixed across configurations.",
         "",
         "- Baseline uses the SoundSpaces RGB-D CNN, binaural spectrogram CNN, GRU, and PPO.",
         "- Vision replaces the joint RGB-D CNN with frozen DINOv2 ViT-S/14 for RGB and a small "
@@ -145,7 +150,8 @@ def report_text(summary, official, demo, curve=None):
         result.extend(["", "The paired navigation demo shows RGB and the traversed path at the same "
                        "episode geometry. The two selectable audio tracks preserve the binaural stream "
                        "for each policy. Seed 101 was fixed ahead of evaluation. The two displayed cases "
-                       "illustrate opposing ends of the episode-level SPL difference."])
+                       "illustrate opposing ends of the episode-level SPL difference. "
+                       f"[Watch the demo]({demo.name})."])
     result.extend([
         "",
         "## Interpretation",
@@ -201,7 +207,7 @@ def slide_spec(summary, official, demo, curve=None):
          evidence(summary, "unheard") + [
              f"{budget:,} interactions per seed. {summary['allocated_gpu_hours']:.1f} GPU-hours "
              "in completed formal jobs." if budget else "Formal GPU cost is pending.",
-             "A small seed spread makes differences easier to interpret. Close rankings remain uncertain."
+          "Close rankings remain uncertain across three training seeds."
          ], None),
         ("Two policies, the same episode", "Trajectory demo",
          ["Baseline and combined first-person views with synchronized overhead paths.",
@@ -281,8 +287,7 @@ def render_deck(spec, pptx_path, pdf_path):
             draw_text(slide, "Mean SPL across three seeds. Shading shows ±1 sample standard deviation.",
                       56, 498, 850, 14, MUTE)
         elif grid is None:
-            size = 20 if len(body) > 4 else 23
-            gap = 12 if len(body) > 4 else 17
+            size, gap = (18, 10) if len(body) > 5 else (20, 12) if len(body) == 5 else (23, 17)
             for item in body:
                 draw_text(slide, "•", 51, y, 22, size - 2, TEAL, True)
                 y += draw_text(slide, item, 76, y, 805, size) + gap
@@ -324,6 +329,8 @@ def main():
     if args.learning_curve:
         curve = args.out / args.learning_curve.name
         shutil.copyfile(args.learning_curve, curve)
+    if args.demo:
+        (args.out / args.demo.name).symlink_to(args.demo.resolve(strict=True))
     summary = json.loads(args.summary.read_text())
     official = json.loads(args.official.read_text())["summary"] if args.official else None
     (args.out / "report.md").write_text(
