@@ -124,7 +124,8 @@ def report_text(summary, official, demo):
     if demo:
         result.extend(["", "The paired navigation demo shows RGB and the traversed path at the same "
                        "episode geometry. The two selectable audio tracks preserve the binaural stream "
-                       "for each policy."])
+                       "for each policy. Seed 101 was fixed ahead of evaluation. The two displayed cases "
+                       "illustrate opposing ends of the episode-level SPL difference."])
     result.extend([
         "",
         "## Interpretation",
@@ -210,6 +211,7 @@ def wrap(text, width, font, size):
 def render_deck(spec, pptx_path, pdf_path):
     from pptx import Presentation
     from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Inches, Pt
     from reportlab.lib.colors import HexColor
     from reportlab.pdfgen.canvas import Canvas
@@ -255,6 +257,10 @@ def render_deck(spec, pptx_path, pdf_path):
                     if row_id == 0:
                         pdf.setFillColor(HexColor("#" + LIGHT))
                         pdf.rect(x, 540-y-36, width, 36, fill=1, stroke=0)
+                        fill = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Pt(x), Pt(y), Pt(width), Pt(36))
+                        fill.fill.solid()
+                        fill.fill.fore_color.rgb = RGBColor.from_string(LIGHT)
+                        fill.line.fill.background()
                     draw_text(slide, cell, x + 7, y + 8, width - 10, 16,
                               TEAL if row_id == 0 else DARK, row_id == 0 or column == 0)
                     x += width
