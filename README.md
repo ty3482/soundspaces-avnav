@@ -1,79 +1,33 @@
-![](res/logo.png)
---------------------------------------------------------------------------------
-SoundSpaces is a realistic acoustic simulation platform for audio-visual embodied AI research. From audio-visual navigation and echolocation to audio-visual floor plan reconstruction, this platform expands embodied vision research to a broader scope of topics.
+# SoundSpaces AudioGoal on Replica
 
-<p align="center"><a href="https://youtu.be/4uiptTUyq30">
-  <img src="res/soundspaces-demo.gif"  height="400"></a>
-<br>
-Click on the gif to view the video. Listen with headphones to hear the spatial sound properly!
-</p>
+We are testing which changes help an embodied agent navigate to a sound source. The Replica study compares four single changes to an RGB-D and binaural-audio PPO baseline, then evaluates all four changes together.
 
-[comment]: <> ([<img src="https://i.imgur.com/BdhXQaZ.png" width="80%">]&#40;https://youtu.be/4uiptTUyq30&#41;)
-[comment]: <> (Presentation videos can be found at our [project page]&#40;http://vision.cs.utexas.edu/projects/audio_visual_navigation/&#41;.)
+## Current progress
 
-## Motivation
-Moving around in the world is naturally a multisensory experience, but today's embodied agents are deaf---restricted to solely their visual perception of the environment. We introduce audio-visual navigation for complex, acoustically and visually realistic 3D environments. We further build *SoundSpaces*: a first-of-its-kind dataset of audio renderings based on geometrical acoustic simulations for two sets of publicly available 3D environments (Matterport3D and Replica), and we instrument [Habitat](https://github.com/facebookresearch/habitat-api/blob/master/README.md) to support the new sensor, making it possible to insert arbitrary sound sources in an array of real-world scanned environments.
+As of November 26, 2026, all 18 runs in the six-configuration Replica study have completed training and testing. Each run used 4,999,500 environment transitions, with seeds 101, 202, and 303 shared across configurations. Checkpoints were selected by SPL on 500 validation episodes with unseen sounds.
 
-## Citing SoundSpaces
-If you use the SoundSpaces platform in your research, please cite the following [paper](https://arxiv.org/pdf/1912.11474.pdf):
-```
-@inproceedings{chen20soundspaces,
-  title     =     {SoundSpaces: Audio-Visual Navigaton in 3D Environments},
-  author    =     {Changan Chen and Unnat Jain and Carl Schissler and Sebastia Vicenc Amengual Gari and Ziad Al-Halah and Vamsi Krishna Ithapu and Philip Robinson and Kristen Grauman},
-  booktitle =     {ECCV},
-  year      =     {2020}
-}
-```
+The heard and unheard tests share 1,000 starts, headings, and goals across five held-out scenes. The heard test uses sound identities from training. The unheard test uses a separate pool of sounds. [Test split manifest](splits/v1.0.0/manifest.json)
 
-## Installation 
-1. Install [habitat-lab v0.1.7](https://github.com/facebookresearch/habitat-lab) and [habitat-sim v0.1.7](https://github.com/facebookresearch/habitat-sim)
-2. Install this repo into pip by running the following command:
-```
-pip install -e .
-```
-3. Following instructions on the [dataset](soundspaces/README.md) page to download the rendered audio data and datasets
+## Current test results
 
-## Usage
-This repo supports benchmarking PointGoal, AudioGoal and AudioPointGoal on Replica and Matterport3D datasets.
-We provide several baselines including a mapless end-to-end RL agent and a hierarchical model.  
+| Configuration | Heard SPL | Unheard SPL | Unheard Δ vs. baseline | A100 GPU-hours per seed |
+| --- | ---: | ---: | ---: | ---: |
+| RGB-D and binaural CNNs, GRU, PPO | 33.61 ± 0.76 | 25.12 ± 1.66 | — | 4.49 |
+| Frozen DINOv2 vision with a depth CNN | 32.66 ± 2.10 | 23.01 ± 1.86 | −2.11 ± 0.68 | 7.28 |
+| Frozen WavJEPA-Nat binaural audio | **35.55 ± 0.35** | **31.03 ± 1.16** | **+5.91 ± 1.14** | 15.64 |
+| 32-step causal Transformer memory | 28.69 ± 0.77 | 19.89 ± 0.63 | −5.22 ± 1.16 | 5.53 |
+| Behavior cloning + PPO | 32.27 ± 0.95 | 20.59 ± 1.57 | −4.53 ± 1.97 | 4.54 |
+| All four changes | 20.29 ± 0.73 | 16.17 ± 0.18 | −8.95 ± 1.61 | 20.42 |
 
-Below we show the commands for training and evaluating AudioGoal with Depth sensor on Replica, 
-but it applies to the other two tasks, other sensors and Matterport dataset as well. 
-1. Training
-```
-python ss_baselines/av_nav/run.py --exp-config ss_baselines/av_nav/config/audionav/replica/train_telephone/audiogoal_depth.yaml --model-dir data/models/replica/audiogoal_depth
-```
-2. Validation (evaluate each checkpoint and generate a validation curve)
-```
-python ss_baselines/av_nav/run.py --run-type eval --exp-config ss_baselines/av_nav/config/audionav/replica/val_telephone/audiogoal_depth.yaml --model-dir data/models/replica/audiogoal_depth
-```
-3. Test the best validation checkpoint based on validation curve
-```
-python ss_baselines/av_nav/run.py --run-type eval --exp-config ss_baselines/av_nav/config/audionav/replica/test_telephone/audiogoal_depth.yaml --model-dir data/models/replica/audiogoal_depth EVAL_CKPT_PATH_DIR data/models/replica/audiogoal_depth/data/ckpt.XXX.pth
-```
-4. Generate demo video with audio
-```
-python ss_baselines/av_nav/run.py --run-type eval --exp-config ss_baselines/av_nav/config/audionav/replica/test_telephone/audiogoal_depth.yaml --model-dir data/models/replica/audiogoal_depth EVAL_CKPT_PATH_DIR data/models/replica/audiogoal_depth/data/ckpt.220.pth VIDEO_OPTION [\"disk\"] TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS False TASK_CONFIG.TASK.SENSORS [\"POINTGOAL_WITH_GPS_COMPASS_SENSOR\",\"SPECTROGRAM_SENSOR\",\"AUDIOGOAL_SENSOR\"] SENSORS [\"RGB_SENSOR\",\"DEPTH_SENSOR\"] EXTRA_RGB True TASK_CONFIG.SIMULATOR.CONTINUOUS_VIEW_CHANGE True DISPLAY_RESOLUTION 512 TEST_EPISODE_COUNT 1
-```
-5. Interactive demo
-```
-python scripts/interactive_demo.py
-```
+SPL measures success weighted by path length, shown on a 0–100 scale. Values are means ± sample standard deviations across the three seeds. Deltas pair each run with the baseline from the same seed. GPU-hours include training, validation, and testing. The results file also includes success, success weighted by action count (SNA), and final distance to the goal. [Results JSON](study/results/v1.0.0/results.json)
 
-## Data
-We provide acoustically realistic audio renderings for Replica and Matterport3D datasets. 
-The audio renderings exist in the form of pre-rendered room impulse responses (RIR), which allows 
-users to convolve with any source sounds they wish during training. 
-See [dataset](soundspaces/README.md) for more details.  
-Note that we do not open source the rendering code at this time.
+- **Audio produced the clearest gain.** WavJEPA-Nat increased unheard-sound SPL in all three seeds. Mean success rose from 26.83% to 34.90%, at about 3.5× the baseline GPU cost.
+- **The combined effects fell below the additive reference.** The combined policy scored 8.04 SPL points below the prediction from adding the four individual changes on heard sounds, and 3.00 below it on unheard sounds. This comparison measures the interaction of the four changes as a group.
 
+## Validation curves
 
-## Contributing
-See the [CONTRIBUTING](CONTRIBUTING.md) file for how to help out.
+![Validation SPL versus environment transitions. Lines show means across three seeds and shading shows one sample standard deviation.](study/results/v1.0.0/validation-spl.png)
 
-## License
-SoundSpaces is CC-BY-4.0 licensed, as found in the [LICENSE](LICENSE) file.
+## Code and provenance
 
-The trained models and the task datasets are considered data derived from the correspondent scene datasets.
-- Matterport3D based task datasets and trained models are distributed with [Matterport3D Terms of Usehttp://kaldir.vc.in.tum.de/matterport/MP_TOS.pdf) and under [CC BY-NC-SA 3.0 US license](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).
-- Replica based task datasets, the code for generating such datasets, and trained models are under [Replica license](https://github.com/facebookresearch/Replica-Dataset/blob/master/LICENSE).
+The experiment commit is `ff293140cc5237d4d8d5ca192dc21a9e9a1ef802`. The implementation builds on SoundSpaces v0.1.2 and Habitat 0.1.7. [Study workflow](study/README.md) · [Versioned results](study/results/INDEX.md) · [Upstream SoundSpaces](https://github.com/facebookresearch/sound-spaces/blob/66563626acc141a636699394c2b1731ffa685704/README.md) · [License](LICENSE)
