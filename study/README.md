@@ -4,13 +4,46 @@ This study starts from SoundSpaces v0.1.2. It retains the discrete Replica
 navigation graph, simulator rewards, CNNs, GRU, and PPO implementation. The
 six variants are baseline, vision, audio, memory, training, and combined.
 
-## Inputs and preparation
+## Cluster setup
 
-Run the preparation shell scripts on Slurm from the repository root.
-stage_data.sh publishes the Replica archives under data/replica-v1 in
-project scratch. The local data link points at that version. build_env.sh
-and finish_env.sh provision the isolated Python 3.8 prefix for Habitat-Sim
-0.1.7 and CUDA PyTorch.
+Run from the repository root on the original Slurm cluster. This setup
+populates the scratch inputs used by the frozen experiment commit. It uses
+Python 3.8, Habitat-Sim 0.1.7, and PyTorch 2.4.1 with CUDA 12.4. The scripts
+use this cluster's scratch paths, Slurm partitions, and NVIDIA EGL libraries.
+
+```bash
+(
+  set -euo pipefail
+  export PATH="/cm/shared/apps/slurm/current/bin:$PATH"
+  root=/gpfs/scratch/th3482/projects/soundspaces_avnav
+  env_dir="$root/envs/habitat017-pytorch241-v1"
+  data_dir="$root/data/replica-v1"
+  cache="$root/data/observations-habitat017-v1"
+  mkdir -p "$root/logs"
+  cpu=(sbatch --wait -p cpu_long -c 8 --mem=24G -t 12:00:00)
+
+  [[ -f "$data_dir/.READY" ]] ||
+    "${cpu[@]}" -o "$root/logs/stage-data-%j.log" study/stage_data.sh
+  [[ -e data || -L data ]] || ln -s "$data_dir" data
+  [[ "$(readlink -f data)" == "$data_dir" ]]
+
+  [[ -f "$env_dir/.READY" ]] ||
+    "${cpu[@]}" -o "$root/logs/build-env-%j.log" study/build_env.sh
+  [[ -f "$env_dir/.STUDY_READY" ]] ||
+    "${cpu[@]}" -o "$root/logs/finish-env-%j.log" study/finish_env.sh
+  [[ -f "$env_dir/.FROZEN" ]] ||
+    "${cpu[@]}" -o "$root/logs/freeze-env-%j.log" study/freeze_env.sh
+  "${cpu[@]}" -o "$root/logs/stage-encoders-%j.log" \
+    --wrap='bash study/stage_weights.sh && bash study/adapt_wavjepa.sh'
+  [[ -f "$cache/.READY" ]] ||
+    sbatch --wait -p a100_short,a100_long --gres=gpu:a100:1 -c 10 --mem=12G \
+      -t 12:00:00 -o "$root/logs/cache-replica-%j.log" study/cache_job.sh
+)
+```
+
+The fixed heard and unheard test splits are included in this repository.
+For a different cluster, adapt the scratch and Slurm paths in the study
+scripts and use an A100 partition with the system NVIDIA EGL provider.
 
 stage_weights.sh and adapt_wavjepa.sh pin and verify the frozen backbone files.
 The audio adaptation postpones type annotation evaluation for Python 3.8.
@@ -72,12 +105,5 @@ The separate checkpoint audit records strict loading and tensor equality
 with the final continuation state. The retention receipt records the
 final weight paths and their SHA-256 hashes after cleanup.
 
-To launch a fresh campaign with the pinned inputs on this cluster, use
-a new run directory and a clean detached worktree of the recorded commit.
-Pass the forecast JSON from the accepted throughput measurement.
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -m study.submit_matrix \
-  --worktree "$submission_worktree" --runs "$new_run_directory" \
-  --gpu a100 --forecast "$forecast_json"
-```
+See the [reproduction commands](../README.md#reproduce) for the original
+18-run campaign and aggregation.
