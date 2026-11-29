@@ -2,17 +2,10 @@
 <p class="marker">3 / 3 · What we learned</p>
 <h2>Sampling test actions, as in training, doubled success and erased the audio gain.</h2>
 <div class="row" style="gap:80px;align-items:flex-start;">
-<div class="col" style="width:640px;gap:18px;">
-<p class="small">Baseline, unheard sounds: how 1,000 test episodes end</p>
-<p style="font-size:36px;font-weight:600;color:#1D1B17;">Greedy actions</p>
-<div class="seg-row" style="width:620px;height:60px;"><div style="width:166px;height:60px;background:#2A8A7A;"></div><div style="width:9px;height:60px;background:#C9A63A;"></div><div style="width:445px;height:60px;background:#CFC9BD;"></div></div>
-<p style="font-size:36px;font-weight:600;color:#1D1B17;margin-top:10px;">Sampled actions</p>
-<div class="seg-row" style="width:620px;height:60px;"><div style="width:422px;height:60px;background:#2A8A7A;"></div><div style="width:136px;height:60px;background:#C9A63A;"></div><div style="width:62px;height:60px;background:#CFC9BD;"></div></div>
-<div class="legend" style="flex-wrap:wrap;gap:12px 32px;margin-top:8px;">
-<p style="font-size:36px;"><span style="color:#2A8A7A;">■</span> success 27% → 68%</p>
-<p style="font-size:36px;"><span style="color:#C9A63A;">■</span> stopped wrong</p>
-<p style="font-size:36px;"><span style="color:#8E887E;">■</span> 500‑move timeout 72% → 10%</p>
-</div>
+<div class="col" style="width:620px;gap:16px;">
+<img class="fig" src="/_blob/21d98f0a1f5c7ffabe214808869dc15d" data-video="/_blob/569a859f2f78c70cc3c16b1ffc80bf5f" alt="Same trained baseline, same test episode. Left, greedy actions: it stops one cell short of the goal and flips right, left, right, left until the 500-move limit. Right, sampled actions: it reaches the goal and stops in 15 moves." style="width:600px;height:337px;object-fit:contain;">
+<p style="font-size:36px;color:#1D1B17;">Baseline, new sounds: success <b>27% → 68%</b></p>
+<p style="font-size:36px;color:#1D1B17;">500‑move timeouts <b>72% → 10%</b></p>
 </div>
 <div class="col" style="width:940px;gap:0;">
 <p class="small" style="margin-bottom:12px;">SPL change vs. same‑seed baseline · unheard sounds · sampled actions</p>
@@ -25,5 +18,5 @@
 </div>
 </div>
 <p class="conclusion">No swap beat the plain baseline. Evaluate a policy the way it was trained, and look at how episodes fail.</p>
-<aside>Greedy looping was the bottleneck, not perception, memory, or training. When the agent hesitates between turning left and right, the argmax repeats the same choice and it spins in place; sampling, which is how it acts during training, breaks the loop. Same checkpoints, nothing retrained: baseline success on new sounds goes from 27 to 68 percent and timeouts from 72 to 10 percent. Re-ranked this way, the WavJEPA gain is gone: on average minus 4.3 points with the seeds disagreeing. DINOv2, the transformer, imitation and the combination are worse under both rules. Agents with frozen pretrained encoders stop at the wrong place much more often (31 to 53 percent vs 22 percent), which points to the stop decision, for example WavJEPA's loudness normalization removing the distance cue; we are testing that next, along with longer training (we used one sixth of the reference budget). Close: our biggest lesson is about evaluation, not architecture.</aside>
+<aside>Let the clip play: same agent, same episode. On the left the greedy agent stops one cell short and flips right, left, right, left until move 500; on the right, sampling reaches the goal in 15 moves. Greedy looping was the bottleneck, not perception, memory, or training: once the view stops changing, the argmax repeats the same choice forever (two thirds of greedy episodes walk into a wall or flip left-right); sampling, which is how it acts during training, breaks the loop. Same checkpoints, nothing retrained: baseline success on new sounds goes from 27 to 68 percent and timeouts from 72 to 10 percent. Re-ranked this way, the WavJEPA gain is gone: on average minus 4.3 points with the seeds disagreeing. DINOv2, the transformer, imitation and the combination are worse under both rules. Agents with frozen pretrained encoders stop at the wrong place much more often (31 to 53 percent vs 22 percent), which points to the stop decision, for example WavJEPA's loudness normalization removing the distance cue; we are testing that next, along with longer training (we used one sixth of the reference budget). Close: our biggest lesson is about evaluation, not architecture.</aside>
 </section>
