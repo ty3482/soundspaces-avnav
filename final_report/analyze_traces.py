@@ -1,6 +1,6 @@
 """Classify step-level evaluation traces (study/trace_eval.py) into failure modes.
 
-Writes data/traces_summary.json. Categories for an episode that ends without success:
+Writes results/traces_summary.json. Categories for an episode that ends without success:
   stopped_wrong       - the agent chose STOP away from the goal
   walk_into_wall      - timeout; one grid cell for the last 100 steps and >=50% of
                         those actions are FORWARD (blocked by an obstacle)
@@ -18,7 +18,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path("/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/trace-v1")
-OUT = Path(__file__).resolve().parent / "data/traces_summary.json"
+OUT = Path(__file__).resolve().parent / "results/traces_summary.json"
 ACT = {0: "stop", 1: "forward", 2: "left", 3: "right"}
 
 

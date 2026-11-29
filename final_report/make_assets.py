@@ -1,4 +1,4 @@
-"""Generate LaTeX macros, tables and figures for the final report from data/results.json.
+"""Generate LaTeX macros, tables and figures for the final report from results/results.json.
 
 Run with any Python that has matplotlib (the frozen study env has 3.7.5):
     python -I final_report/make_assets.py
@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-D = json.load(open(HERE / "data/results.json"))
+D = json.load(open(HERE / "results/results.json"))
 A = D["agg"]
 GEN = HERE / "generated"
 FIG = HERE / "figures"
@@ -64,7 +64,7 @@ mac = {
     "OfficialSPL": f"{100 * D['official_sanity']['spl']:.1f}",
     "FormalGPUh": f"{sum(r['gpu_hours'] for r in D['runs'].values()):.1f}",
 }
-acc = HERE / "data/sampled_accounting.tsv"
+acc = HERE / "results/sampled_accounting.tsv"
 if acc.is_file():
     rows = list(csv.DictReader(open(acc), delimiter="\t"))
     mac["SampledGPUh"] = f"{sum(float(r['gpu_hours']) for r in rows):.1f}"

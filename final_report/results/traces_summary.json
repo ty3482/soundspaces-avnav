@@ -1,0 +1,114 @@
+{
+ "audio-101-unheard-sampled-2027": {
+  "episodes": 1000,
+  "success": 61.4,
+  "categories_pct": {
+   "stopped_wrong": 32.6,
+   "stuck_two_cells": 0.1,
+   "success": 61.4,
+   "wander": 5.9
+  },
+  "timeouts": 61,
+  "timeouts_that_passed_through_goal_pct": 60.65573770491803,
+  "timeout_last100_action_mix_pct": {
+   "stop": 0.01639344262295082,
+   "forward": 37.21311475409836,
+   "left": 34.47540983606557,
+   "right": 28.295081967213115
+  },
+  "timeout_median_step_first_stuck": 110,
+  "success_median_steps": 78.0
+ },
+ "baseline-101-unheard-greedy-2027": {
+  "episodes": 1000,
+  "success": 26.3,
+  "categories_pct": {
+   "left_right_flip": 25.1,
+   "other_in_place": 6.0,
+   "stopped_wrong": 1.3,
+   "stuck_two_cells": 1.3,
+   "success": 26.3,
+   "walk_into_wall": 35.2,
+   "wander": 4.8
+  },
+  "timeouts": 724,
+  "timeouts_that_passed_through_goal_pct": 10.359116022099448,
+  "timeout_last100_action_mix_pct": {
+   "forward": 53.28176795580111,
+   "left": 23.59254143646409,
+   "right": 23.125690607734807
+  },
+  "timeout_median_step_first_stuck": 6.0,
+  "success_median_steps": 19
+ },
+ "baseline-101-unheard-sampled-2027": {
+  "episodes": 1000,
+  "success": 70.9,
+  "categories_pct": {
+   "stopped_wrong": 24.4,
+   "success": 70.9,
+   "wander": 4.7
+  },
+  "timeouts": 47,
+  "timeouts_that_passed_through_goal_pct": 78.72340425531915,
+  "timeout_last100_action_mix_pct": {
+   "forward": 46.148936170212764,
+   "left": 29.127659574468087,
+   "right": 24.72340425531915
+  },
+  "timeout_median_step_first_stuck": 165.5,
+  "success_median_steps": 73
+ },
+ "baseline-101-unheard-sampled-2028": {
+  "episodes": 1000,
+  "success": 70.4,
+  "categories_pct": {
+   "stopped_wrong": 24.9,
+   "success": 70.4,
+   "wander": 4.7
+  },
+  "timeouts": 47,
+  "timeouts_that_passed_through_goal_pct": 76.59574468085107,
+  "timeout_last100_action_mix_pct": {
+   "forward": 45.61702127659574,
+   "left": 28.659574468085108,
+   "right": 25.72340425531915
+  },
+  "timeout_median_step_first_stuck": 72.5,
+  "success_median_steps": 74.0
+ },
+ "baseline-101-unheard-sampled-2029": {
+  "episodes": 1000,
+  "success": 70.4,
+  "categories_pct": {
+   "stopped_wrong": 24.5,
+   "success": 70.4,
+   "wander": 5.1
+  },
+  "timeouts": 51,
+  "timeouts_that_passed_through_goal_pct": 68.62745098039215,
+  "timeout_last100_action_mix_pct": {
+   "forward": 46.23529411764706,
+   "left": 27.627450980392158,
+   "right": 26.137254901960784
+  },
+  "timeout_median_step_first_stuck": 80.5,
+  "success_median_steps": 74.5
+ },
+ "eval_seed_noise_baseline101_unheard_success": {
+  "values": [
+   70.9,
+   70.4,
+   70.4
+  ],
+  "sd": 0.28867513459481287
+ },
+ "eval_seed_noise_baseline101_unheard_spl": {
+  "values": [
+   46.398913737260614,
+   46.66908766563072,
+   46.6812093210312
+  ],
+  "sd": 0.15959933307972474
+ }
+}

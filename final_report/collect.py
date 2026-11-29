@@ -128,7 +128,42 @@ for v in VARS:
 import collections
 scene_counts = dict(collections.Counter(e["scene"] for e in json.load(open(FORMAL / "baseline-101/test-unheard/metrics.json"))["episodes"]).most_common())
 sanity = json.load(open(HOME / "reports/LATEST/official-sanity.json"))["summary"]
-data = {"runs": runs, "agg": A, "diag_seed101": diag, "official_sanity": sanity, "scene_counts": scene_counts,
+traces_path = Path(__file__).resolve().parent / "results/traces_summary.json"
+traces = json.load(open(traces_path)) if traces_path.is_file() else {}
+reselect = {}
+RS = ROOT / "reselect-sampled-v1"
+for v in VARS:
+    for s in SEEDS:
+        base = RS / f"{v}-{s}"
+        if not base.is_dir():
+            continue
+        row = {}
+        for ck in ("best", "last"):
+            for sp in ("val", "heard", "unheard"):
+                f = base / ck / f"sampled-{sp}/metrics.json"
+                if f.is_file():
+                    row[f"{ck}.{sp}"] = 100 * json.load(open(f))["summary"]["spl"]
+        reselect[f"{v}-{s}"] = row
+# Sampled-protocol checkpoint choice among the two retained checkpoints: the one
+# with the higher sampled validation SPL (identical pairs need no choice).
+for v in VARS:
+    for s in SEEDS:
+        r = runs[f"{v}-{s}"]
+        rs = reselect.get(f"{v}-{s}")
+        for sp in ("heard", "unheard"):
+            if not rs:
+                r[f"{sp}_sel"] = r.get(sp + "_sampled", {}).get("spl")
+            elif "best.val" in rs and "last.val" in rs:
+                use_last = rs["last.val"] > rs["best.val"]
+                r[f"{sp}_sel"] = rs.get(f"last.{sp}") if use_last else r.get(sp + "_sampled", {}).get("spl")
+                r["sel_checkpoint"] = "last" if use_last else "best"
+            else:
+                r[f"{sp}_sel"] = None
+for sp in ("heard", "unheard"):
+    A[f"sel.{sp}.spl"] = agg_s(lambda r, sp=sp: r.get(f"{sp}_sel"))
+    A[f"sel.{sp}.dspl"] = agg_s(lambda r, sp=sp: (r[f"{sp}_sel"] - runs[f"baseline-{r['seed']}"][f"{sp}_sel"])
+                                if r.get(f"{sp}_sel") is not None and runs[f"baseline-{r['seed']}"].get(f"{sp}_sel") is not None else None)
+data = {"runs": runs, "agg": A, "traces": traces, "reselect": reselect, "diag_seed101": diag, "official_sanity": sanity, "scene_counts": scene_counts,
         "generated_from": {"formal_runs": str(FORMAL), "diag_runs": str(DIAG),
                            "formal_commit": "ff293140cc5237d4d8d5ca192dc21a9e9a1ef802"}}
 # cross-check with Codex's published aggregate
