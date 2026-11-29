@@ -22,7 +22,15 @@ def make_evaluation_worker(config, scenes, rank):
     np.random.seed(seed)
     torch.manual_seed(seed)
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
-    dataset.episodes = [episode for episode in dataset.episodes if episode.scene_id in scenes]
+    if isinstance(scenes, tuple) and len(scenes) == 2 and scenes[0] in ("scene", "episode"):
+        kind, members = scenes
+    else:  # formal-run call signature: a tuple of scene ids
+        kind, members = "scene", scenes
+    members = set(members)
+    if kind == "scene":
+        dataset.episodes = [episode for episode in dataset.episodes if episode.scene_id in members]
+    else:
+        dataset.episodes = [episode for episode in dataset.episodes if episode_id(episode) in members]
     env = AudioNavRLEnv(config, dataset)
     env.seed(seed)
     return env

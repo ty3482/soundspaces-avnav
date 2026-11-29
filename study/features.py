@@ -45,9 +45,12 @@ def audio_model_class(path):
 
 
 class FrozenFeatures:
-    def __init__(self, device, vision=False, audio=False, encoder_precision="float32"):
+    def __init__(self, device, vision=False, audio=False, encoder_precision="float32", loudness=False):
         if encoder_precision not in ("float32", "bfloat16"):
             raise ValueError(encoder_precision)
+        if loudness and not audio:
+            raise ValueError("loudness features need the audio encoder")
+        self.loudness = loudness
         self.device = device
         self.encoder_precision = encoder_precision
         self.vision = self.audio = None
@@ -73,7 +76,8 @@ class FrozenFeatures:
         if self.audio is not None:
             del result["audiogoal"]
             result["audio_features"] = spaces.Box(
-                -float("inf"), float("inf"), (2 * self.audio.encoder_embedding_dim,)
+                -float("inf"), float("inf"),
+                (2 * self.audio.encoder_embedding_dim + (2 if self.loudness else 0),)
             )
         return spaces.Dict(result)
 
@@ -111,6 +115,9 @@ class FrozenFeatures:
     def _encode_audio(self, audio):
         if audio.ndim != 3 or audio.shape[1:] != (2, 44100):
             raise ValueError(f"Expected 1s stereo at 44.1 kHz, got {tuple(audio.shape)}")
+        # Per-ear log10 RMS of the raw 44.1 kHz waveform: the absolute level that the
+        # normalisation below removes (a direct distance cue). Appended when enabled.
+        level = torch.log10(audio.float().square().mean(-1).sqrt() + 1e-6)
         audio = self.resample(audio)
         rms = audio.square().mean((-1, -2), keepdim=True).sqrt()
         # Shared gain preserves the relative level between ears.
@@ -133,4 +140,13 @@ class FrozenFeatures:
         if model.post_extraction_mapper is not None:
             local = model.post_extraction_mapper(local)
         encoded = model.encoder((local + position).flatten(1, 2))
-        return encoded.reshape(batch, 2, kept, -1).mean(2).flatten(1).float()
+        pooled = encoded.reshape(batch, 2, kept, -1).mean(2).flatten(1).float()
+        return torch.cat((pooled, level), dim=1) if self.loudness else pooled
+
+
+def features_for(variant, device, encoder_precision="float32"):
+    """Frozen feature extractor for a variant name (formal or extended)."""
+    from study.configuration import SCHEMES, extras
+    vision, audio, _, _ = SCHEMES[variant]
+    return FrozenFeatures(device, vision=vision, audio=audio, encoder_precision=encoder_precision,
+                          loudness=extras(variant).get("loudness", False))

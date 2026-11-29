@@ -16,6 +16,18 @@ SCHEMES = {
     "training": (False, False, False, True),
     "combined": (True, True, True, True),
 }
+# Variants added after the formal 5M campaign. Each keeps the (vision, audio, memory,
+# bc) switches above and may set extra options; the six formal variants have none.
+SCHEMES["audio_loud"] = (False, True, False, False)
+EXTRAS = {
+    "audio_loud": {"loudness": True},
+}
+
+
+def extras(variant):
+    return EXTRAS.get(variant, {})
+
+
 OBSERVATIONS = ("rgb", "depth", "spectrogram")
 STEPS_PER_UPDATE = 750
 

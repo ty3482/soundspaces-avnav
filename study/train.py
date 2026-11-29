@@ -19,7 +19,7 @@ from ss_baselines.common.env_utils import construct_envs
 from ss_baselines.common.rollout_storage import RolloutStorage
 from study.configuration import SCHEMES, STEPS_PER_UPDATE, replica_config
 from study.evaluate import build_policy, configure_runtime, evaluate, evaluation_envs, write_json
-from study.features import FrozenFeatures
+from study.features import features_for
 from study.policy import recurrent_shape
 from study.worker import StudyEnv
 
@@ -122,11 +122,11 @@ def make_ppo(policy, cfg):
     )
 
 
-def validation(policy, features, audio, run_dir, cache, device, limit, sample=False):
+def validation(policy, features, audio, run_dir, cache, device, limit, sample=False, sharding="scene"):
     config = replica_config(
         run_dir, cache, "val_multiple_unheard", seed=2027, workers=4, waveform=audio
     )
-    envs = evaluation_envs(config)
+    envs = evaluation_envs(config, sharding)
     policy.eval()
     try:
         if not sample:
@@ -199,6 +199,10 @@ def train(args):
         recipe["val_action_selection"] = "sampled"
     if args.keep_val_weights:
         recipe["keep_val_weights"] = True
+    if args.encoder_precision != "float32":
+        recipe["encoder_precision"] = args.encoder_precision
+    if args.eval_sharding != "scene":
+        recipe["eval_sharding"] = args.eval_sharding
     if args.resume:
         if json.loads(recipe_path.read_text()) != recipe:
             raise ValueError("Checkpoint recipe differs from the existing run")
@@ -207,7 +211,7 @@ def train(args):
     device = torch.device("cuda:0")
     envs = construct_envs(config.clone(), StudyEnv)
     try:
-        features = FrozenFeatures(device, vision, audio)
+        features = features_for(args.variant, device, args.encoder_precision)
         policy = build_policy(envs, config, features, args.variant, device)
         agent = make_ppo(policy, cfg)
         bc_optimizer = torch.optim.Adam(policy.parameters(), lr=cfg.lr, eps=cfg.eps) if bc_steps else None
@@ -288,7 +292,7 @@ def train(args):
             if update in val_updates:
                 start_validation = time.monotonic()
                 scores = validation(policy, features, audio, args.out, args.cache, device, args.val_limit,
-                                    sample=args.val_sample)
+                                    sample=args.val_sample, sharding=args.eval_sharding)
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]
@@ -339,6 +343,8 @@ def main():
     parser.add_argument("--stop-after", type=int)
     parser.add_argument("--val-sample", action="store_true",
                         help="select checkpoints by sampled-action validation SPL")
+    parser.add_argument("--encoder-precision", choices=("float32", "bfloat16"), default="float32")
+    parser.add_argument("--eval-sharding", choices=("scene", "episode"), default="scene")
     parser.add_argument("--keep-val-weights", action="store_true",
                         help="keep the weights of every validation checkpoint")
     args = parser.parse_args()

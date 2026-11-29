@@ -14,7 +14,7 @@ from habitat import VectorEnv
 from habitat.datasets import make_dataset
 
 from study.configuration import SCHEMES, replica_config
-from study.features import FrozenFeatures
+from study.features import FrozenFeatures, features_for
 from study.policy import make_policy, recurrent_shape
 from study.worker import make_evaluation_worker
 
@@ -66,19 +66,37 @@ def episode_key(episode):
     return episode.scene_id, str(episode.episode_id)
 
 
-def evaluation_envs(config):
+def evaluation_envs(config, sharding="scene"):
     # The release stores validation and test episodes in a single file.
     # The upstream launcher only shards splits with per-scene content files.
+    # "scene" (formal runs) gives each worker whole scenes; "episode" deals episodes
+    # round-robin so an unbalanced split (646 of 1000 test episodes in one scene) is
+    # spread evenly. Metrics are per episode, so both give the same greedy results.
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
-    scenes = sorted({episode.scene_id for episode in dataset.episodes})
-    count = min(config.NUM_PROCESSES, len(scenes))
+    if sharding == "scene":
+        scenes = sorted({episode.scene_id for episode in dataset.episodes})
+        count = min(config.NUM_PROCESSES, len(scenes))
+        groups = [("scene", tuple(scenes[i::count])) for i in range(count)]
+    elif sharding == "episode":
+        keys = sorted(episode_key(episode) for episode in dataset.episodes)
+        count = min(config.NUM_PROCESSES, len(keys))
+        groups = [("episode", tuple(keys[i::count])) for i in range(count)]
+    else:
+        raise ValueError(sharding)
     if count == 0:
         raise ValueError("Empty Replica split")
     return VectorEnv(
         make_env_fn=make_evaluation_worker,
-        env_fn_args=tuple((config, tuple(scenes[i::count]), i) for i in range(count)),
+        env_fn_args=tuple((config, groups[i], i) for i in range(count)),
         auto_reset_done=True,
     )
+
+
+def run_options(checkpoint):
+    """Evaluation options recorded in the run's recipe (absent for the formal runs)."""
+    recipe = Path(checkpoint).parent / "recipe.json"
+    data = json.loads(recipe.read_text()) if recipe.is_file() else {}
+    return data.get("encoder_precision", "float32"), data.get("eval_sharding", "scene")
 
 
 def sum_value_error(transitions, gamma):
@@ -190,6 +208,8 @@ def main():
     parser.add_argument("--seed", type=int, default=2027)
     parser.add_argument("--render-live", action="store_true")
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--eval-sharding", choices=("scene", "episode"),
+                        help="override the run recipe's sharding")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     configure_runtime(args.seed)
@@ -202,9 +222,12 @@ def main():
         rendered=not args.render_live,
     )
     device = torch.device("cuda:0")
-    envs = evaluation_envs(config)
+    precision, sharding = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene")
+    if args.eval_sharding:
+        sharding = args.eval_sharding
+    envs = evaluation_envs(config, sharding)
     try:
-        features = FrozenFeatures(device, vision, audio)
+        features = features_for(variant, device, precision)
         policy = None
         if args.variant != "random":
             if args.checkpoint is None:
