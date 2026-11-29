@@ -1,0 +1,29 @@
+<section id="lesson">
+<p class="marker">3 / 3 · What we learned</p>
+<h2>Sampling test actions, as in training, doubled success and erased the audio gain.</h2>
+<div class="row" style="gap:80px;align-items:flex-start;">
+<div class="col" style="width:640px;gap:18px;">
+<p class="small">Baseline, unheard sounds: how 1,000 test episodes end</p>
+<p style="font-size:36px;font-weight:600;color:#1D1B17;">Greedy actions</p>
+<div class="seg-row" style="width:620px;height:60px;"><div style="width:166px;height:60px;background:#2A8A7A;"></div><div style="width:9px;height:60px;background:#C9A63A;"></div><div style="width:445px;height:60px;background:#CFC9BD;"></div></div>
+<p style="font-size:36px;font-weight:600;color:#1D1B17;margin-top:10px;">Sampled actions</p>
+<div class="seg-row" style="width:620px;height:60px;"><div style="width:422px;height:60px;background:#2A8A7A;"></div><div style="width:136px;height:60px;background:#C9A63A;"></div><div style="width:62px;height:60px;background:#CFC9BD;"></div></div>
+<div class="legend" style="flex-wrap:wrap;gap:12px 32px;margin-top:8px;">
+<p style="font-size:36px;"><span style="color:#2A8A7A;">■</span> success 27% → 68%</p>
+<p style="font-size:36px;"><span style="color:#C9A63A;">■</span> stopped wrong</p>
+<p style="font-size:36px;"><span style="color:#8E887E;">■</span> 500‑move timeout 72% → 10%</p>
+</div>
+</div>
+<div class="col" style="width:940px;gap:0;">
+<p class="small" style="margin-bottom:12px;">SPL change vs. same‑seed baseline · unheard sounds · sampled actions</p>
+<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">DINOv2 vision</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:182px;top:16px;width:164px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−7.6</p></div>
+<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;"><b>WavJEPA audio</b></p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:253px;top:16px;width:93px;height:40px;background:#C9621A;border-radius:4px;opacity:0.55;"></div></div><p class="bar-val" style="color:#C9621A;">−4.3*</p></div>
+<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">Transformer memory</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:186px;top:16px;width:160px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−7.4</p></div>
+<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">Imitate, then PPO</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:236px;top:16px;width:110px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−5.1</p></div>
+<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">All four</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:22px;top:16px;width:324px;height:40px;background:#8E887E;border-radius:4px;"></div></div><p class="bar-val">−15.0</p></div>
+<p class="small" style="margin-top:12px;">* seeds disagree: −11.7, −1.9, +0.8</p>
+</div>
+</div>
+<p class="conclusion">No swap beat the plain baseline. Evaluate a policy the way it was trained, and look at how episodes fail.</p>
+<aside>Greedy looping was the bottleneck, not perception, memory, or training. When the agent hesitates between turning left and right, the argmax repeats the same choice and it spins in place; sampling, which is how it acts during training, breaks the loop. Same checkpoints, nothing retrained: baseline success on new sounds goes from 27 to 68 percent and timeouts from 72 to 10 percent. Re-ranked this way, the WavJEPA gain is gone: on average minus 4.3 points with the seeds disagreeing. DINOv2, the transformer, imitation and the combination are worse under both rules. Agents with frozen pretrained encoders stop at the wrong place much more often (31 to 53 percent vs 22 percent), which points to the stop decision, for example WavJEPA's loudness normalization removing the distance cue; we are testing that next, along with longer training (we used one sixth of the reference budget). Close: our biggest lesson is about evaluation, not architecture.</aside>
+</section>

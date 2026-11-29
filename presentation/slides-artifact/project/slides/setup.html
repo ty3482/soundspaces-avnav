@@ -1,0 +1,19 @@
+<section id="setup">
+<p class="marker">1 / 3 · Setup</p>
+<h2>An agent hears a sound and must walk to it. We swap one part at a time.</h2>
+<div class="row">
+<div class="col" style="width:860px;">
+<img class="fig" src="/_blob/bc8f9e60c71775cebd111de508a805d4" alt="Left: the agent's first-person RGB view in a Replica apartment. Right: top-down map with the agent's path, ending next to the yellow goal ring." style="width:860px;height:435px;object-fit:contain;">
+<p class="small">What the agent gets: first‑person RGB‑D + 1 s of two‑ear audio. It wins only if it stops on the source (yellow ring) within 500 moves.</p>
+</div>
+<div class="col" style="width:760px;gap:0;">
+<div class="swap"><p class="from">Vision CNN</p><p class="to">→ frozen DINOv2</p></div>
+<div class="swap"><p class="from">Hearing CNN</p><p class="to">→ frozen WavJEPA</p></div>
+<div class="swap"><p class="from">GRU memory</p><p class="to">→ Transformer</p></div>
+<div class="swap"><p class="from">PPO only</p><p class="to">→ imitate expert, then PPO</p></div>
+<div class="swap all"><p class="from">Combined</p><p class="to">→ all four at once</p></div>
+</div>
+</div>
+<p class="foot">Replica, 18 scenes · 6 configs × 3 seeds · 5M steps each · same seeds and budget · 174 A100‑hours</p>
+<aside>Our question: in the standard SoundSpaces agent, which part limits navigation — seeing, hearing, remembering, or how it is trained? Earlier papers changed several parts at once, so nobody could say. We swap exactly one block at a time, keep everything else fixed, use the same 3 seeds and the same 5 million steps, and also try all four swaps together. Two test sets share the same 1,000 start and goal positions: one with sounds seen in training, one with new sounds. Transition: so which swap helped?</aside>
+</section>
