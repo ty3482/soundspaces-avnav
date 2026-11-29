@@ -45,8 +45,11 @@ def audio_model_class(path):
 
 
 class FrozenFeatures:
-    def __init__(self, device, vision=False, audio=False):
+    def __init__(self, device, vision=False, audio=False, encoder_precision="float32"):
+        if encoder_precision not in ("float32", "bfloat16"):
+            raise ValueError(encoder_precision)
         self.device = device
+        self.encoder_precision = encoder_precision
         self.vision = self.audio = None
         if vision:
             self.vision = load_backbone(WEIGHTS / VISION_ASSET).to(device)
@@ -74,6 +77,20 @@ class FrozenFeatures:
             )
         return spaces.Dict(result)
 
+    def _encoder_context(self):
+        """Frozen-encoder numerics. float32 keeps the global settings of the formal runs
+        (math SDPA, no TF32). bfloat16 autocasts only the frozen encoders and lets their
+        attention use the flash / memory-efficient kernels; the trained policy is untouched."""
+        import contextlib
+        if self.encoder_precision == "float32":
+            return contextlib.nullcontext()
+        from torch.nn.attention import SDPBackend, sdpa_kernel
+        stack = contextlib.ExitStack()
+        stack.enter_context(torch.autocast("cuda", dtype=torch.bfloat16))
+        stack.enter_context(sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION,
+                                         SDPBackend.MATH]))
+        return stack
+
     @torch.no_grad()
     def __call__(self, raw):
         allowed = {"rgb", "depth", "spectrogram", "audiogoal"}
@@ -84,9 +101,11 @@ class FrozenFeatures:
             rgb = F.interpolate(rgb, size=(126, 126), mode="bicubic",
                                 align_corners=False, antialias=True)
             normalized = (rgb - self.rgb_mean) / self.rgb_std
-            obs["vision_features"] = self.vision(normalized).last_hidden_state[:, 0].float()
+            with self._encoder_context():
+                obs["vision_features"] = self.vision(normalized).last_hidden_state[:, 0].float()
         if self.audio is not None:
-            obs["audio_features"] = self._encode_audio(obs.pop("audiogoal"))
+            with self._encoder_context():
+                obs["audio_features"] = self._encode_audio(obs.pop("audiogoal"))
         return obs
 
     def _encode_audio(self, audio):
