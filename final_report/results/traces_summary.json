@@ -1,4 +1,26 @@
 {
+ "audio-101-unheard-greedy-2027": {
+  "episodes": 1000,
+  "success": 33.9,
+  "categories_pct": {
+   "left_right_flip": 10.6,
+   "other_in_place": 15.5,
+   "stopped_wrong": 8.4,
+   "stuck_two_cells": 5.6,
+   "success": 33.9,
+   "walk_into_wall": 22.0,
+   "wander": 4.0
+  },
+  "timeouts": 577,
+  "timeouts_that_passed_through_goal_pct": 11.785095320623917,
+  "timeout_last100_action_mix_pct": {
+   "forward": 51.0,
+   "left": 27.138648180242633,
+   "right": 21.861351819757367
+  },
+  "timeout_median_step_first_stuck": 9.0,
+  "success_median_steps": 28
+ },
  "audio-101-unheard-sampled-2027": {
   "episodes": 1000,
   "success": 61.4,

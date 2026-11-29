@@ -2933,7 +2933,7 @@
    "entropy_end": 0.8823890727758408,
    "bc_updates": 0,
    "ppo_updates": 6666,
-   "heard_sel": null,
+   "heard_sel": 46.615265932274546,
    "sel_checkpoint": "last",
    "unheard_sel": null
   },
@@ -4193,7 +4193,7 @@
    "ppo_updates": 6666,
    "heard_sel": 56.91303546687207,
    "sel_checkpoint": "last",
-   "unheard_sel": null
+   "unheard_sel": 37.225766672930476
   },
   "memory-202": {
    "variant": "memory",
@@ -4613,7 +4613,7 @@
    "ppo_updates": 6666,
    "heard_sel": 55.78646410525291,
    "sel_checkpoint": "last",
-   "unheard_sel": null
+   "unheard_sel": 40.08864954803065
   },
   "memory-303": {
    "variant": "memory",
@@ -9528,6 +9528,15 @@
      52.85870729307952
     ]
    },
+   "audio": {
+    "mean": 47.52769083447525,
+    "sd": 0.9306428006539195,
+    "by_seed": [
+     46.615265932274546,
+     48.47553996117253,
+     47.492266609978685
+    ]
+   },
    "memory": {
     "mean": 55.146686176819316,
     "sd": 2.1585589873479853,
@@ -9575,6 +9584,15 @@
      1.6973391661923003
     ]
    },
+   "audio": {
+    "mean": -6.909824993102973,
+    "sd": 2.949025851305848,
+    "by_seed": [
+     -9.435745666224221,
+     -7.6246277961761635,
+     -3.6691015169085333
+    ]
+   },
    "memory": {
     "mean": 0.7091703492410867,
     "sd": 0.9556597355695229,
@@ -9613,6 +9631,15 @@
      40.60472594718735
     ]
    },
+   "memory": {
+    "mean": 38.203792067426804,
+    "sd": 1.6327225463718744,
+    "by_seed": [
+     37.225766672930476,
+     40.08864954803065,
+     37.296959981319276
+    ]
+   },
    "training": {
     "mean": 39.143410107097,
     "sd": 1.505770440576627,
@@ -9642,6 +9669,15 @@
      0.0
     ]
    },
+   "memory": {
+    "mean": -5.6365333165380305,
+    "sd": 2.8306561561446575,
+    "by_seed": [
+     -8.787181386197155,
+     -4.814652597548864,
+     -3.3077659658680716
+    ]
+   },
    "training": {
     "mean": -4.696915276867834,
     "sd": 2.1616239152807264,
@@ -9663,6 +9699,28 @@
   }
  },
  "traces": {
+  "audio-101-unheard-greedy-2027": {
+   "episodes": 1000,
+   "success": 33.9,
+   "categories_pct": {
+    "left_right_flip": 10.6,
+    "other_in_place": 15.5,
+    "stopped_wrong": 8.4,
+    "stuck_two_cells": 5.6,
+    "success": 33.9,
+    "walk_into_wall": 22.0,
+    "wander": 4.0
+   },
+   "timeouts": 577,
+   "timeouts_that_passed_through_goal_pct": 11.785095320623917,
+   "timeout_last100_action_mix_pct": {
+    "forward": 51.0,
+    "left": 27.138648180242633,
+    "right": 21.861351819757367
+   },
+   "timeout_median_step_first_stuck": 9.0,
+   "success_median_steps": 28
+  },
   "audio-101-unheard-sampled-2027": {
    "episodes": 1000,
    "success": 61.4,
@@ -9796,17 +9854,20 @@
   },
   "audio-101": {
    "best.val": 43.36286014601435,
-   "last.val": 47.724806976441755
+   "last.val": 47.724806976441755,
+   "last.heard": 46.615265932274546
   },
   "memory-101": {
    "best.val": 37.578517569565136,
    "last.val": 43.665561924605086,
-   "last.heard": 56.91303546687207
+   "last.heard": 56.91303546687207,
+   "last.unheard": 37.225766672930476
   },
   "memory-202": {
    "best.val": 38.647434813723635,
    "last.val": 42.449936618179336,
-   "last.heard": 55.78646410525291
+   "last.heard": 55.78646410525291,
+   "last.unheard": 40.08864954803065
   },
   "training-202": {
    "best.val": 35.45023181719033,
