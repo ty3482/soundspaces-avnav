@@ -1,0 +1,15 @@
+\begin{table*}[t]\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l ccccc c ccccc@{}}\toprule
+& \multicolumn{5}{c}{Heard sounds} && \multicolumn{4}{c}{Unheard sounds}\\\cmidrule(lr){2-6}\cmidrule(l){8-12}
+Config & Success & SPL & SNA & Dist.\,(m) & $\Delta$SPL && Success & SPL & SNA & Dist.\,(m) & $\Delta$SPL\\\midrule
+Baseline (AV-Nav) & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\\midrule
+Vision: DINOv2 & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
+Audio: WavJEPA & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
+Memory: Transformer & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
+Training: BC+PPO & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
+All four & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
+\bottomrule\end{tabular}
+\caption{Main results with sampled actions (upstream protocol). Mean\,$\pm$\,sample SD over 3 seeds; 1{,}000 paired test episodes per split. $\Delta$SPL is the paired difference to the same-seed baseline; bold marks a clear difference (95\% paired-$t$ interval excludes zero).}
+\label{tab:main}
+\end{table*}

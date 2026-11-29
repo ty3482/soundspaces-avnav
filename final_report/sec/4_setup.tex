@@ -1,0 +1,54 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Data and splits.}
+We use the official SoundSpaces Replica release. Training uses the
+\texttt{train\_multiple} episodes in 9 scenes with 73 sounds; checkpoint
+selection uses the official \texttt{val\_multiple\_unheard} split (500 episodes,
+4 other scenes, 11 other sounds). For testing we keep the 1{,}000 start/goal
+geometries of the official \texttt{test\_telephone} split (5 further scenes)
+and build two \emph{paired} tests that differ only in the sound: \emph{heard}
+draws from the 73 training sounds and \emph{unheard} from 18 sounds never
+used in navigation training (fixed assignment seeds, hashes in the repository).
+``Unheard'' refers to navigation training only; pretrained encoders may have
+heard similar sounds. The test geometries are very unbalanced:
+\SceneShareTop\% of episodes come from two scenes (\texttt{apartment\_1}: \SceneA,
+\texttt{frl\_apartment\_4}: \SceneB).
+
+\paragraph{Training budget and protocol.}
+Every configuration is trained for 4{,}999{,}500 environment steps
+(6{,}666 rollouts of $5$ environments $\times$ 150 steps; 4 PPO epochs of one
+full-batch minibatch; Adam, lr $2.5{\times}10^{-4}$ and clip $0.1$ both
+linearly decayed; entropy 0.2; $\gamma{=}0.99$, GAE $\lambda{=}0.95$), with
+seeds 101, 202 and 303 shared across configurations. These settings are the
+upstream Replica defaults; only the total length differs (upstream: 40{,}000
+rollouts, $\approx$30M steps), so every agent here is trained with one sixth of
+the reference budget. All runs use one A100, FP32 with TF32 disabled, and ran
+uninterrupted in a single Slurm job each.
+
+\paragraph{Checkpoint selection and evaluation.}
+We validate every $\approx$1M steps (5 points) and keep the checkpoint with the
+highest validation SPL; test sets are touched only once, with that checkpoint.
+At test time an agent can either take the most likely action
+(\emph{greedy}) or sample from its policy (\emph{sampled}). The original
+campaign used greedy actions for validation and testing; the upstream trainer
+and our sanity check of the released checkpoint sample. We report both and
+treat sampled evaluation as primary (Sec.~\ref{sec:greedy}); validation-based
+checkpoint selection remained greedy.
+
+\paragraph{Metrics and statistics.}
+We report Success, SPL~\cite{anderson2018evaluation} (success weighted by
+shortest-path length over the larger of taken and shortest path), SNA
+(the same with action counts) and final geodesic distance to the goal.
+Each configuration is compared with the baseline of the \emph{same seed};
+we report the mean and sample standard deviation of the three paired
+differences and call a difference \emph{clear} when the two-sided 95\%
+paired-$t$ interval (df$=$2, i.e.\ $|\bar\Delta|>2.48\,s_\Delta$) excludes
+zero. With three seeds this captures training randomness only and is
+conservative; it does not account for the finite test set.
+
+\paragraph{Sanity check.}
+The released AV-Nav depth checkpoint, evaluated with our simulator, cache and
+evaluator on the original 1{,}000 telephone test episodes with sampled
+actions, reaches \OfficialSuccess\% success and \OfficialSPL{} SPL, which
+validates the environment pipeline.

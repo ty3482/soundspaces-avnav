@@ -1,0 +1,52 @@
+\section{Task and Agents}
+\label{sec:method}
+
+\paragraph{AudioGoal on Replica.}
+An episode starts at a random grid location; a sound source plays
+continuously at the goal. At every step the agent receives a
+$128{\times}128$ RGB image, a $128{\times}128$ depth map and 1\,s of binaural
+audio (2 channels at 44.1\,kHz) obtained by convolving the source sound with
+the precomputed RIR between source and the agent's position and heading.
+Actions are \textsc{Stop}, \textsc{Forward} (0.5\,m) and turns of $\pm90^\circ$;
+Replica acoustics exist only on a 0.5\,m grid and four headings. An episode
+ends with \textsc{Stop} or after 500 actions and is successful only if the
+agent stops at the goal. The reward is $+1$ per metre of geodesic progress,
+$-0.01$ per step and $+10$ for success.
+
+\paragraph{Baseline (AV-Nav).}
+RGB and depth are stacked and encoded by a 3-layer CNN to 512-d.
+The binaural input is converted to a log-magnitude STFT
+($n_\text{fft}{=}512$, hop 160, window 400, $4{\times}4$ average pooling),
+giving a $65{\times}69{\times}2$ spectrogram that keeps absolute level, and is
+encoded by a 3-layer CNN to 512-d. The concatenated 1024-d vector feeds a
+1-layer GRU (512-d) whose state drives a linear actor over 4 actions and a
+linear critic.
+
+\paragraph{The four swaps.}
+Each swap replaces exactly one block and keeps everything else, including
+all PPO hyper-parameters, unchanged (\cref{tab:configs}).
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+\item \textbf{Vision (DINOv2).} RGB is resized to $126{\times}126$, normalised
+  and passed through a frozen DINOv2 ViT-S/14; its CLS token (384-d) is
+  projected to 256-d. Depth gets its own CNN (256-d).
+\item \textbf{Audio (WavJEPA).} The waveform is resampled to 16\,kHz, both ears
+  are scaled by one shared gain to $-14$\,dB RMS (interaural level
+  differences survive, absolute loudness does not) and standardised. A frozen
+  WavJEPA-Nat (conv. feature extractor per channel, 12-layer 768-d transformer
+  attending across both ears) produces per-ear tokens that are time-averaged
+  and concatenated (1536-d), then linearly projected to 512-d.
+\item \textbf{Memory (Transformer).} The GRU is replaced by a 2-layer, 4-head
+  causal transformer (width 256, pre-norm, no dropout) over a sliding window
+  of the last 32 fused observations with learned positions; tokens from
+  previous episodes are masked.
+\item \textbf{Training (BC\,+\,PPO).} The first 10\% of the interaction budget
+  (499{,}500 steps, 666 updates) follows the simulator's shortest-path expert
+  and performs one behaviour-cloning gradient step (negative log-likelihood of
+  the expert action) per 750-step rollout; the remaining budget is ordinary
+  PPO. Only the actor and shared encoders receive BC gradients.
+\item \textbf{Combined.} All four swaps at once. It was fixed before any
+  result was seen, to test additivity of the whole set rather than to pick
+  winners.
+\end{itemize}
+
+\input{generated/tab_configs}

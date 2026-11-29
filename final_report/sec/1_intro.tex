@@ -1,0 +1,38 @@
+\section{Introduction}
+\label{sec:intro}
+
+An audio-visual navigation agent must turn what it sees and hears into a
+sequence of moves that ends next to a sound source. The standard SoundSpaces
+AV-Nav agent~\cite{chen2020soundspaces} has three replaceable parts: small
+CNN encoders trained from scratch for vision and binaural audio, a GRU
+memory, and an on-policy PPO training recipe. Later agents improved on it by
+changing several of these parts at once~\cite{chen2021waypoints,chen2021savi},
+so it is unclear which part actually limits performance. Meanwhile, strong
+pretrained image encoders and spatial audio encoders have become available,
+but spatial audio encoders are almost always evaluated on static
+classification or localisation, not on whether they help an agent \emph{act}.
+
+We ask two questions on the SoundSpaces AudioGoal task in Replica:
+\emph{which single component swap helps most}, and \emph{do the gains add up
+when swaps are combined}? We swap one block at a time under an identical
+interaction budget and identical seeds: a frozen DINOv2 image encoder, a
+frozen WavJEPA-Nat waveform encoder, a causal transformer memory, and a
+behaviour-cloning warm start; and we also train all four together.
+Eighteen runs (6 configurations $\times$ 3 seeds, 5M steps each) are
+evaluated on paired heard- and unheard-sound test sets.
+
+Our contributions are:
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+\item A controlled, fully reproducible swap study (pinned code, environment,
+  weights, splits and checkpoints) of AV-Nav on Replica.
+\item The finding that, at this budget, upgrading \emph{hearing} is the only
+  swap that helps: frozen WavJEPA-Nat improves unheard-sound SPL by
+  \SUDsplAudio{} points over the same-seed baseline, whereas the vision,
+  memory and BC swaps do not help, and the four swaps together are clearly
+  worse than the sum of their parts.
+\item A methodological lesson: evaluating the same checkpoints with greedy
+  instead of sampled actions makes most episodes run into the 500-step limit
+  and cuts baseline unheard success from \SUSuccBaseline\% to
+  \GUSuccBaseline\%. We quantify how this choice changes absolute numbers and
+  which conclusions survive it.
+\end{itemize}

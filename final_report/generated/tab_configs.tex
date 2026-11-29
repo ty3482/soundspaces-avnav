@@ -1,0 +1,18 @@
+\begin{table}[t]\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllll@{}}\toprule
+Config & Vision & Audio & Memory & Training\\\midrule
+Baseline & RGB-D CNN & spec.\ CNN & GRU & PPO\\
+DINOv2 & \textbf{DINOv2}+depth CNN & spec.\ CNN & GRU & PPO\\
+WavJEPA & RGB-D CNN & \textbf{WavJEPA} & GRU & PPO\\
+Transformer & RGB-D CNN & spec.\ CNN & \textbf{Transf.} & PPO\\
+BC+PPO & RGB-D CNN & spec.\ CNN & GRU & \textbf{BC}+PPO\\
+All four & \textbf{DINOv2}+depth & \textbf{WavJEPA} & \textbf{Transf.} & \textbf{BC}+PPO\\\bottomrule
+\end{tabular}
+\caption{The six configurations; bold marks the swapped block. Pretrained
+encoders are frozen. Every row uses the same PPO settings, 4{,}999{,}500
+environment steps and seeds 101/202/303. GPU-hours per seed (training,
+validation, greedy tests):
+Baseline 4.5, DINOv2 7.3, WavJEPA 15.6, Transformer 5.5, BC+PPO 4.5, All four 20.4.}
+\label{tab:configs}
+\end{table}

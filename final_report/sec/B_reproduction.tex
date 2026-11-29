@@ -1,0 +1,25 @@
+\section{Reproduction}
+\label{app:repro}
+
+All 18 formal runs were produced by commit \texttt{ff29314} (tree
+\texttt{97cf78b}) of the repository. Each Slurm job copied that commit into a
+read-only snapshot, verified per-file SHA-256 hashes and re-executed itself
+from the snapshot (\texttt{study/run\_job.sh}). The environment
+(Python 3.8, Habitat-Lab/Sim 0.1.7, PyTorch 2.4.1+cu124) is frozen with an
+exact Conda/pip manifest; the DINOv2 (\texttt{facebook/dinov2-small} rev.\
+\texttt{ed25f3a}) and WavJEPA-Nat (\texttt{labhamlet/wavjepa-nat-base} rev.\
+\texttt{15d95ff}) weights, the observation caches, the splits and every retained
+checkpoint are pinned by SHA-256.
+
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+\item Training and greedy testing: \texttt{python -m study.submit\_matrix}
+  $\rightarrow$ \texttt{study/run\_job.sh} $\rightarrow$ \texttt{study.train},
+  \texttt{study.evaluate}. Configuration switches: \texttt{study/configuration.py}.
+\item Sampled re-evaluation of a trained run: \texttt{study/eval\_sampled.sh
+  <variant>-<seed> <out> <code-snapshot>}.
+\item All numbers in this report: \texttt{python3 final\_report/collect.py
+  final\_report/data/results.json} then \texttt{python3
+  final\_report/make\_assets.py}.
+\end{itemize}
+Formal compute was \FormalGPUh{} A100 GPU-hours for training, validation and
+greedy testing; sampled re-evaluation added \SampledGPUh{} GPU-hours.
