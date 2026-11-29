@@ -1,1 +1,104 @@
-% TODO: written after sampled re-evaluation completes
+\section{Agent Log}
+\label{app:agentlog}
+
+This project follows the Agent Track. The log below is reconstructed from the
+coding agents' session transcripts, the running task record
+(\texttt{TASK\_STATE.md}) and the Git history; every item can be traced to a
+timestamped entry in those sources. Times are US Eastern.
+
+\subsection{Tools and division of labour}
+
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+\item \textbf{Codex} (VS Code extension, Nov 21--29) did the planning,
+  environment and data setup, all code in \texttt{study/} (first formal commit
+  \texttt{ff29314}, 35 files), the 18 Slurm training runs, monitoring,
+  greedy evaluation, a first English report and demo, storage retention and
+  the first private GitHub push. A Codex ``guardian'' sub-agent approved each
+  escalated shell command.
+\item \textbf{Claude Code} (from Nov 29) reviewed Codex's work, found the
+  evaluation-protocol problem (\cref{sec:greedy}), re-evaluated all checkpoints
+  with sampled actions, recomputed every number from raw outputs, wrote this
+  report, the slides and a progress page, and migrated the repository.
+\item \textbf{Team members} set the scope and deadline (finish by Dec~8 for the
+  Dec~10 talk; 3 modules; local logging only; no hard GPU cap but a 5-day
+  wall-clock target), approved the plan, decided to re-test every checkpoint
+  with sampling and chose the report format. \TODO{Add who on the team did
+  what, and any analysis, reading or writing you did yourselves.}
+\end{itemize}
+
+\subsection{Where the tools failed}
+
+\paragraph{A wrong evaluation protocol shipped with confident numbers.}
+Codex evaluated all 18 runs with greedy actions (\texttt{evaluate(sample=False)}),
+while its own sanity check of the released checkpoint used sampling, as the
+upstream trainer does. The delivered report and README stated greedy numbers
+(baseline unheard success 26.8\%) without mentioning the protocol, and the
+agent noted that 71.7\% of baseline test episodes hit the 500-action limit
+without investigating why. This was the most consequential failure: it
+roughly halved the absolute numbers (\cref{tab:greedy} vs.\ \cref{tab:main}).
+
+\paragraph{Design and reporting choices that were disclosed but under-explained.}
+The proposal combined the \emph{best} variant per component; the agent's plan
+fixed ``all four swaps'' in advance to fit the schedule. This was written in the
+plan the team approved, but its consequence (three of the four swaps were
+individually harmful) was not discussed. The agent also did not report that
+WavJEPA-Nat is pretrained on simulated Matterport3D acoustics, that 97\% of
+test episodes come from two scenes, or that all agents receive one sixth of
+the reference training budget.
+
+\paragraph{Engineering failures (all caught by the agent itself).}
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+\item Habitat's EGL context creation failed because Conda and system GL
+  libraries were mixed; fixed with process-level GLVND preloads and one
+  renderer process per scene.
+\item A new entry point forgot to import SoundSpaces, so the \texttt{AudioNav}
+  task was unregistered; Transformers' remote-code loader copied WavJEPA's
+  nested modules incompletely; the official evaluation split made four workers
+  evaluate the same 500 episodes (``Only evaluated 500 of 2000'').
+\item Monitoring processes were killed twice by the tool sandbox (SIGTERM) and
+  once by a Slurm query timeout; training was unaffected after the monitor was
+  moved into its own Slurm job with retries.
+\item Resuming the combined agent was not step-exact; a control showed that
+  two uninterrupted runs also diverge (GPU non-determinism), so all formal runs
+  were kept as single uninterrupted jobs.
+\item A depth-1 clone (used to work around a broken Git HTTPS helper and a
+  home-directory file quota) later made the first GitHub push fail.
+\end{itemize}
+
+\paragraph{Claude Code's own failures.}
+Its first re-evaluation jobs pointed at a source snapshot that had already been
+removed by the storage-retention policy and failed at start-up; they were
+resubmitted from a byte-identical archive of the formal commit. It initially
+treated the progress page and the submitted report as one deliverable until a
+team member corrected it.
+
+\paragraph{Misstatements corrected by team members.}
+Codex estimated ``about 28 hours'' for the whole campaign without saying that
+this assumed 7 GPUs in parallel; a team member's follow-up question exposed it.
+Codex also misquoted the team's own storage rule as ``wait three days after the
+last write''; a team member challenged it and the agent corrected the quote.
+
+\subsection{What team members diagnosed or verified}
+
+The team's interventions were about scope and process rather than code. Team
+members asked which results were surprising, which led to the additivity
+analysis (\cref{sec:additivity}); asked whether every proposal item was done,
+which produced the list of omitted comparisons; caught that the first GitHub
+push exposed the wrong README; stopped an agent from contacting another agent
+directly; and requested the independent review of Codex's work that uncovered
+the greedy-evaluation problem. No team member found a code bug in the agents'
+transcripts.
+
+\TODO{Team: list what you checked yourselves before submission, e.g.\ reading
+\texttt{study/evaluate.py} to confirm the action-selection flag, watching the
+demo video, re-running \texttt{final\_report/collect.py} and comparing a table
+row with a raw \texttt{metrics.json}. Only list checks you actually did.}
+
+\paragraph{How we know the final system works.}
+The released AV-Nav checkpoint reproduces its published behaviour in our
+pipeline (\OfficialSuccess\% success). Every test file contains exactly the
+expected 1{,}000 (scene, episode, sound) triples; metrics are recomputed from
+per-episode records; all checkpoints load strictly and match their training
+state tensor-for-tensor; and every number in this report is regenerated from
+raw run directories by one script whose greedy results match the agents'
+earlier summary exactly.
