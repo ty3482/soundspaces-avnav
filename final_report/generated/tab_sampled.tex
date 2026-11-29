@@ -1,15 +1,15 @@
 \begin{table*}[t]\centering\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l ccccc c ccccc@{}}\toprule
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}l ccccc c ccccc@{}}\toprule
 & \multicolumn{5}{c}{Heard sounds} && \multicolumn{4}{c}{Unheard sounds}\\\cmidrule(lr){2-6}\cmidrule(l){8-12}
 Config & Success & SPL & SNA & Dist.\,(m) & $\Delta$SPL && Success & SPL & SNA & Dist.\,(m) & $\Delta$SPL\\\midrule
-Baseline (AV-Nav) & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\\midrule
-Vision: DINOv2 & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
-Audio: WavJEPA & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
-Memory: Transformer & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
-Training: BC+PPO & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
-All four & -- & -- & -- & -- & -- &  & -- & -- & -- & -- & --\\
-\bottomrule\end{tabular}
+Baseline (AV-Nav) & 80.2\,$\pm$\,2.4 & 54.1\,$\pm$\,3.4 & 24.8\,$\pm$\,1.4 & 0.65\,$\pm$\,0.23 & -- &  & 68.0\,$\pm$\,3.7 & 44.3\,$\pm$\,2.5 & 19.9\,$\pm$\,0.5 & 0.93\,$\pm$\,0.40 & --\\\midrule
+Vision: DINOv2 & 68.9\,$\pm$\,5.1 & 47.6\,$\pm$\,4.6 & 23.1\,$\pm$\,2.4 & 1.17\,$\pm$\,0.34 & $-$6.4\,$\pm$\,3.3 &  & 56.1\,$\pm$\,2.6 & 36.7\,$\pm$\,2.9 & 16.9\,$\pm$\,1.4 & 1.48\,$\pm$\,0.29 & \textbf{$-$7.6\,$\pm$\,2.9}\\
+Audio: WavJEPA & 68.7\,$\pm$\,3.8 & 45.1\,$\pm$\,5.0 & 19.6\,$\pm$\,2.6 & 1.36\,$\pm$\,0.16 & $-$8.9\,$\pm$\,7.0 &  & 64.9\,$\pm$\,3.2 & 40.0\,$\pm$\,4.6 & 17.0\,$\pm$\,2.4 & 1.49\,$\pm$\,0.20 & $-$4.3\,$\pm$\,6.6\\
+Memory: Transformer & 75.3\,$\pm$\,4.1 & 50.5\,$\pm$\,2.7 & 22.7\,$\pm$\,1.3 & 1.19\,$\pm$\,0.16 & $-$3.6\,$\pm$\,5.6 &  & 59.1\,$\pm$\,4.9 & 36.9\,$\pm$\,0.8 & 16.2\,$\pm$\,0.5 & 1.39\,$\pm$\,0.28 & $-$7.4\,$\pm$\,3.1\\
+Training: BC+PPO & 77.3\,$\pm$\,1.5 & 51.2\,$\pm$\,0.6 & 23.4\,$\pm$\,1.1 & 0.84\,$\pm$\,0.19 & $-$2.9\,$\pm$\,2.9 &  & 62.4\,$\pm$\,4.2 & 39.1\,$\pm$\,1.5 & 17.1\,$\pm$\,0.7 & 1.00\,$\pm$\,0.23 & \textbf{$-$5.1\,$\pm$\,2.0}\\
+All four & 50.6\,$\pm$\,4.0 & 33.1\,$\pm$\,1.8 & 14.7\,$\pm$\,0.8 & 2.76\,$\pm$\,0.44 & \textbf{$-$21.0\,$\pm$\,5.2} &  & 45.7\,$\pm$\,5.8 & 29.3\,$\pm$\,2.6 & 12.6\,$\pm$\,0.9 & 3.03\,$\pm$\,0.48 & \textbf{$-$15.0\,$\pm$\,5.0}\\
+\bottomrule\end{tabular}}
 \caption{Main results with sampled actions (upstream protocol). Mean\,$\pm$\,sample SD over 3 seeds; 1{,}000 paired test episodes per split. $\Delta$SPL is the paired difference to the same-seed baseline; bold marks a clear difference (95\% paired-$t$ interval excludes zero).}
 \label{tab:main}
 \end{table*}

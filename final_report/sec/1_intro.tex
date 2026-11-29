@@ -25,14 +25,14 @@ Our contributions are:
 \begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
 \item A controlled, fully reproducible swap study (pinned code, environment,
   weights, splits and checkpoints) of AV-Nav on Replica.
-\item The finding that, at this budget, upgrading \emph{hearing} is the only
-  swap that helps: frozen WavJEPA-Nat improves unheard-sound SPL by
-  \SUDsplAudio{} points over the same-seed baseline, whereas the vision,
-  memory and BC swaps do not help, and the four swaps together are clearly
-  worse than the sum of their parts.
-\item A methodological lesson: evaluating the same checkpoints with greedy
-  instead of sampled actions makes most episodes run into the 500-step limit
-  and cuts baseline unheard success from \SUSuccBaseline\% to
-  \GUSuccBaseline\%. We quantify how this choice changes absolute numbers and
-  which conclusions survive it.
+\item The finding that, at this budget, none of the swaps improves the
+  baseline: the vision, memory, BC and combined agents are worse under both
+  evaluation protocols, and frozen WavJEPA-Nat is indistinguishable from the
+  baseline on unheard sounds (\SUDsplAudio{} SPL points, seeds disagree).
+\item A methodological lesson with a mechanism: evaluating the same
+  checkpoints with greedy instead of sampled actions cuts baseline unheard
+  success from \SUSuccBaseline\% to \GUSuccBaseline\%, because greedy agents
+  get stuck in deterministic loops (walking into walls, flipping left and
+  right). This rule alone made pretrained audio look like the only helpful
+  swap and the combination look sub-additive.
 \end{itemize}

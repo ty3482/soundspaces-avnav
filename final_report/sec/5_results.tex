@@ -1,1 +1,111 @@
-% TODO: written after sampled re-evaluation completes
+\section{Results}
+\label{sec:results}
+
+\input{generated/tab_sampled}
+
+\subsection{No swap beats the baseline}
+\label{sec:main}
+
+\Cref{tab:main} reports all six configurations under sampled evaluation. The
+unmodified AV-Nav baseline is the best configuration on both test sets
+(unheard SPL \SUSplBaseline{}$\pm$\SUSplBaselineSd, heard
+\SHSplBaseline{}$\pm$\SHSplBaselineSd). DINOv2 vision
+(\SUDsplVision{} unheard SPL), the transformer memory (\SUDsplMemory) and the
+BC warm start (\SUDsplTraining) all lower unheard SPL in every seed, and the
+combined agent is worst (\SUDsplCombined). Frozen WavJEPA-Nat is the only
+swap whose sign depends on the seed: \SUDsplAudio{}$\pm$\SUDsplAudioSd{} points
+on unheard sounds (seeds: \SUDsplAudioSeeds) and \SHDsplAudio{}$\pm$\SHDsplAudioSd{}
+on heard sounds. At this budget, therefore, none of the modern components
+we tried improves the agent.
+
+Failures under sampling are mostly \emph{wrong stops}, \ie stopping away from
+the goal. Agents with frozen pretrained encoders stop wrongly far more often
+than the baseline on unheard sounds (DINOv2 \SUFailstopVision\%, WavJEPA
+\SUFailstopAudio\%, combined \SUFailstopCombined\% vs.\ \SUFailstopBaseline\%).
+The baseline's spectrogram keeps the absolute sound level, a direct cue for
+distance to the source, whereas our WavJEPA input normalisation removes it;
+this is a plausible but untested explanation for the audio arm, and it does
+not explain the vision arm.
+
+\subsection{Greedy evaluation reverses the audio result}
+\label{sec:greedy}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/delta}
+  \caption{Paired SPL change against the same-seed baseline for each swap,
+  with greedy (open) and sampled (filled) test actions. Bars: 95\% paired-$t$
+  interval over 3 seeds. Only the audio swap changes sign.}
+  \label{fig:delta}
+\end{figure}
+
+\input{generated/tab_greedy}
+
+Our original campaign evaluated with greedy actions (\cref{tab:greedy}).
+Under that protocol every number is roughly halved, and the ranking differs:
+WavJEPA appears to be the only helpful swap
+(\GUDsplAudio{}$\pm$\GUDsplAudioSd{} unheard SPL, positive in all seeds), and
+the combined agent appears clearly sub-additive. \Cref{fig:delta} shows that
+the audio swap is the only one whose sign flips between protocols.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/outcomes}
+  \caption{How unheard test episodes end, greedy vs.\ sampled actions (mean
+  over 3 seeds). Greedy failures are almost all 500-step timeouts.}
+  \label{fig:outcomes}
+\end{figure}
+
+The symptom is visible in \cref{fig:outcomes}: with greedy actions
+\GUTimeoutBaseline\% of the baseline's unheard episodes run to the 500-step
+limit, although the same policy succeeds in \TrainSuccBaseline\% of its
+training episodes. Step-level traces of the seed-101 baseline explain why.
+In \TrInPlace\% of all episodes the agent stays in a single grid cell for its
+last 100 steps: it keeps walking forward into an obstacle (\TrWall\%), strictly
+alternates left and right turns (\TrFlip\%), or loops otherwise
+(\TrOtherPlace\%), typically getting stuck after only \TrFirstStuck{} steps.
+Once the observation stops changing, an argmax policy repeats the same action
+or the same pair of actions forever; sampling, which is how the policy acts
+during training, escapes. Under sampling these in-place loops disappear
+entirely. Evaluation randomness is negligible: three evaluation seeds of the
+same checkpoint give SPL \EvalNoiseVals{} (SD \EvalNoiseSd).
+
+WavJEPA looked better under greedy evaluation mainly because it falls into
+these loops less often (\GUTimeoutAudio\% vs.\ \GUTimeoutBaseline\% timeouts),
+not because it localises the source better. The lesson is general: an
+evaluation rule that differs from how the policy is trained can create a
+ranking that reflects robustness to that rule rather than navigation skill.
+
+\subsection{Do the swaps add up?}
+\label{sec:additivity}
+
+If the four swaps acted independently, the combined agent's SPL would equal the
+baseline plus the sum of the four single-swap changes. Under greedy
+evaluation the combined agent falls short of this prediction
+(\GHResid{}$\pm$\GHResidSd{} heard, \GUResid{}$\pm$\GUResidSd{} unheard).
+Under sampled evaluation the residual becomes \SUResid{}$\pm$\SUResidSd{}
+on unheard sounds (seeds \SUResidSeeds) and \SHResid{}$\pm$\SHResidSd{} on
+heard sounds. Because each swap hurts on its own, the additive prediction is
+very low, and the combined agent does not fall as far: the losses saturate
+rather than compound. With only the full combination trained, we cannot
+attribute this to a particular pair of swaps.
+
+\subsection{Budget and checkpoint selection}
+\label{sec:budget}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/curves}
+  \caption{Validation SPL (greedy, 500 episodes) every $\approx$1M steps; mean
+  and $\pm$1 SD over 3 seeds. Most curves are still rising at 5M steps.}
+  \label{fig:curves}
+\end{figure}
+
+All agents receive one sixth of the upstream training budget, and most
+validation curves are still rising at 5M steps (\cref{fig:curves}), the
+combined agent fastest. Checkpoints were selected by \emph{greedy} validation
+SPL. Only the best and last checkpoints were kept; for the \ReselN{} runs in
+which they differ, sampled validation prefers the last (5M-step) checkpoint in
+\ReselLast{} cases, again indicating that the agents were still improving.
+Our conclusions therefore describe this low-budget regime; whether WavJEPA
+would overtake the baseline with longer training is open (\cref{sec:discussion}).

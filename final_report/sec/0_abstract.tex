@@ -1,1 +1,17 @@
-% TODO: written after sampled re-evaluation completes
+\begin{abstract}
+Audio-visual navigation agents must turn egocentric vision and binaural
+hearing into actions that reach a sound source. We break the SoundSpaces
+AV-Nav agent into perception, memory and training components and replace one
+at a time with a modern alternative: a frozen DINOv2 image encoder, a frozen
+WavJEPA-Nat binaural waveform encoder, a causal transformer memory, and
+behaviour-cloning warm-up, plus all four together. Eighteen agents
+(6 configurations $\times$ 3 seeds, 5M steps each) are tested on paired heard-
+and unheard-sound episodes in Replica. With sampled test-time actions, the
+protocol under which the policy is trained, the unmodified baseline is best
+(unheard SPL \SUSplBaseline), and no swap improves it. Our original greedy
+evaluation told a different story: it halved every score, made pretrained
+audio look like the only helpful swap and the combination look sub-additive.
+Step-level traces show why: greedy agents get stuck walking into walls or
+flipping left and right in place in \TrInPlace\% of episodes. The main lesson
+is that the test-time action rule can matter more than the architecture.
+\end{abstract}

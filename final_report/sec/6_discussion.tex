@@ -1,1 +1,43 @@
-% TODO: written after sampled re-evaluation completes
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\paragraph{What we learned.}
+The most consequential choice in this study was not an architecture but the
+test-time action rule. Greedy evaluation of a stochastic navigation policy
+measures, to a large extent, whether the policy falls into deterministic loops,
+and it inverted our headline conclusion about pretrained audio. We recommend
+evaluating such agents the way they are trained (sampled actions), reporting
+the failure-mode breakdown (timeouts vs.\ wrong stops) alongside SPL, and
+checking any surprising gap between training-time and test-time success
+before interpreting a ranking.
+
+\paragraph{Limitations.}
+(i) \emph{Budget}: 5M steps is one sixth of the reference budget and most
+agents were still improving; rankings may change with longer training.
+(ii) \emph{Checkpoint selection} used greedy validation, which we could only
+partly correct among two retained checkpoints.
+(iii) \emph{Single implementations}: each negative result comes from one
+untuned implementation (CLS-only DINOv2 at 126\,px; WavJEPA with
+loudness normalisation; a 32-step transformer with GRU-tuned PPO settings and
+no gating; one BC pass per expert batch without critic training), and frozen
+encoders were not compared with fine-tuned ones.
+(iv) \emph{Test set}: \SceneShareTop\% of the inherited test geometries come
+from two scenes, so results mostly reflect those two houses.
+(v) \emph{Statistics}: three training seeds give wide intervals; the
+evaluation itself is precise (\cref{sec:greedy}).
+(vi) \emph{Pretraining overlap}: WavJEPA-Nat was pretrained on simulated
+Matterport3D acoustics, and ``unheard'' refers only to navigation training.
+
+\paragraph{Next steps.}
+Train the baseline and WavJEPA agents to 15M steps with sampled-action
+checkpoint selection (code ready); restore an absolute-loudness feature next to
+WavJEPA to test the wrong-stop explanation; and replace the DINOv2 CLS token by
+spatial patch features.
+
+\section{Conclusion}
+In a controlled swap study of SoundSpaces AudioGoal on Replica, no modern
+component improved the AV-Nav baseline at a 5M-step budget, and the two
+conclusions that first looked most interesting, a gain from pretrained
+spatial audio and sub-additive combination, were artifacts of greedy
+test-time action selection. Evaluating as the policy is trained doubled
+measured success and changed the ranking.
