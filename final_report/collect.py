@@ -105,6 +105,19 @@ for sp in ("heard", "unheard"):
         resid.append(runs[f"combined-{s}"][sp]["spl"] - p)
     A[f"{sp}.additive_pred"] = {"mean": st.mean(pred), "sd": st.stdev(pred), "by_seed": pred}
     A[f"{sp}.additive_resid"] = {"mean": st.mean(resid), "sd": st.stdev(resid), "by_seed": resid}
+for sp in ("heard", "unheard"):
+    key = sp + "_sampled"
+    if all(key in runs[f"{v}-{s}"] for v in VARS for s in SEEDS):
+        resid, pred = [], []
+        for s in SEEDS:
+            b = runs[f"baseline-{s}"][key]["spl"]
+            p = b + sum(runs[f"{v}-{s}"][key]["spl"] - b for v in ("vision", "audio", "memory", "training"))
+            pred.append(p)
+            resid.append(runs[f"combined-{s}"][key]["spl"] - p)
+        A[f"sampled.{sp}.additive_pred"] = {"mean": st.mean(pred), "sd": st.stdev(pred), "by_seed": pred}
+        A[f"sampled.{sp}.additive_resid"] = {"mean": st.mean(resid), "sd": st.stdev(resid), "by_seed": resid}
+        amv = [runs[f"audio-{s}"][key]["spl"] - runs[f"vision-{s}"][key]["spl"] for s in SEEDS]
+        A[f"sampled.{sp}.audio_minus_vision"] = {"mean": st.mean(amv), "sd": st.stdev(amv), "by_seed": amv}
 A["audio_minus_vision"] = {sp: agg(lambda r, sp=sp: r[sp]["spl"] - runs[f"vision-{r['seed']}"][sp]["spl"], ["audio"])["audio"] for sp in ("heard", "unheard")}
 # sampled diagnostic (seed 101 only)
 diag = {}
