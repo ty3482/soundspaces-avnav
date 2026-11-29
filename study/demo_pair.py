@@ -84,6 +84,9 @@ def render(sides, labels, index, shown, font, small):
     canvas = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(canvas)
     d.text((40, 26), "Same trained agent  ·  same episode  ·  sound never heard in training", font=font, fill=INK)
+    d.text((40, 625), "↑ forward    ↺ turn left    ↻ turn right    ■ stop", font=small, fill=MUTED)
+    d.text((40, 660), "Greedy: always take the most likely move.   Sampled: draw a move from the policy.",
+           font=small, fill=MUTED)
     for p, (side, label, color) in enumerate(zip(sides, labels, SIDE_COLORS)):
         x0 = 40 + p * 620
         n = len(side["frames"])
@@ -115,6 +118,9 @@ def render(sides, labels, index, shown, font, small):
         else:
             status = f"stopped at the wrong place · {side['steps']} steps"
         d.text((x0, 440), status, font=small, fill=INK if index >= n - 1 else MUTED)
+        glyph = {0: "■", 1: "↑", 2: "↺", 3: "↻"}
+        recent = side["actions"][max(0, i - 12):i]
+        d.text((x0, 530), "last moves  " + " ".join(glyph[a] for a in recent), font=font, fill=color)
         if index >= shown - 1 and n - 1 > shown - 1:
             d.text((x0, 476), f"(clip cut at step {shown - 1}; the episode runs to step {n - 1})",
                    font=small, fill=MUTED)

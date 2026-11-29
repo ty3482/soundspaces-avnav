@@ -1,11 +1,13 @@
 """Classify step-level evaluation traces (study/trace_eval.py) into failure modes.
 
 Writes data/traces_summary.json. Categories for an episode that ends without success:
-  stopped_wrong   - the agent chose STOP away from the goal
-  spin_in_place   - timeout; in the last 100 steps it never changed grid cell
-  stuck_two_cells - timeout; the last 100 steps visit at most 2 cells (back-and-forth)
-  blocked_forward - timeout; >=50% of the last 100 actions are FORWARD that did not move
-  wander          - timeout; anything else (moves around without stopping)
+  stopped_wrong       - the agent chose STOP away from the goal
+  walk_into_wall      - timeout; one grid cell for the last 100 steps and >=50% of
+                        those actions are FORWARD (blocked by an obstacle)
+  left_right_flip     - timeout; one grid cell, last 100 actions strictly alternate LEFT/RIGHT
+  other_in_place      - timeout; one grid cell for the last 100 steps, any other pattern
+  stuck_two_cells     - timeout; the last 100 steps visit exactly 2 cells (back-and-forth)
+  wander              - timeout; anything else (moves around without stopping)
 Also reports how often the timeout episodes were ever next to the goal (distance 0).
 """
 
@@ -28,13 +30,13 @@ def classify(e):
     cells = [tuple(c) for c in e["cells"][-101:]]
     acts = e["actions"][-100:]
     if len(set(cells)) == 1:
-        return "spin_in_place"
-    if len(set(cells)) <= 2:
+        if sum(a == 1 for a in acts) >= 50:
+            return "walk_into_wall"
+        if all(a in (2, 3) for a in acts) and all(x != y for x, y in zip(acts, acts[1:])):
+            return "left_right_flip"
+        return "other_in_place"
+    if len(set(cells)) == 2:
         return "stuck_two_cells"
-    tail_cells = e["cells"][-101:]
-    blocked = sum(1 for t, a in enumerate(acts) if a == 1 and tail_cells[t] == tail_cells[t + 1])
-    if blocked >= 50:
-        return "blocked_forward"
     return "wander"
 
 
