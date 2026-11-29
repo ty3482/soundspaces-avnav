@@ -10,11 +10,45 @@ from ss_baselines.av_nav.models.visual_cnn import VisualCNN
 from ss_baselines.av_nav.ppo.policy import AudioNavBaselinePolicy, Policy
 
 
+class GRUGate(nn.Module):
+    """GTrXL gating (Parisotto et al., 2020): replaces the residual x + y by a GRU-style
+    gate; the update-gate bias starts at 2 so each block starts close to the identity."""
+
+    def __init__(self, width, bias=2.0):
+        super().__init__()
+        self.wr, self.ur = nn.Linear(width, width, bias=False), nn.Linear(width, width, bias=False)
+        self.wz, self.uz = nn.Linear(width, width, bias=False), nn.Linear(width, width, bias=False)
+        self.wg, self.ug = nn.Linear(width, width, bias=False), nn.Linear(width, width, bias=False)
+        self.bias = nn.Parameter(torch.full((width,), bias))
+
+    def forward(self, x, y):
+        r = torch.sigmoid(self.wr(y) + self.ur(x))
+        z = torch.sigmoid(self.wz(y) + self.uz(x) - self.bias)
+        h = torch.tanh(self.wg(y) + self.ug(r * x))
+        return (1 - z) * x + z * h
+
+
+class GatedBlock(nn.Module):
+    def __init__(self, width, heads):
+        super().__init__()
+        self.norm1, self.norm2 = nn.LayerNorm(width), nn.LayerNorm(width)
+        self.attn = nn.MultiheadAttention(width, heads, dropout=0.0, batch_first=True)
+        self.ff = nn.Sequential(nn.Linear(width, 2 * width), nn.ReLU(), nn.Linear(2 * width, width))
+        self.gate1, self.gate2 = GRUGate(width), GRUGate(width)
+
+    def forward(self, x, mask):
+        h = self.norm1(x)
+        y = self.attn(h, h, h, attn_mask=mask, need_weights=False)[0]
+        x = self.gate1(x, torch.relu(y))
+        return self.gate2(x, torch.relu(self.ff(self.norm2(x))))
+
+
 class CausalWindow(nn.Module):
     """Recompute the same independent windows during rollout and PPO updates."""
 
-    def __init__(self, input_size, output_size, width=256, length=32, heads=4):
+    def __init__(self, input_size, output_size, width=256, length=32, heads=4, layers=2, gated=False):
         super().__init__()
+        self.gated = gated
         self.length = length
         self.heads = heads
         self.state_width = width + 1
@@ -23,10 +57,13 @@ class CausalWindow(nn.Module):
         self.output = nn.Linear(width, output_size)
         self.positions = nn.Parameter(torch.empty(length, width))
         nn.init.normal_(self.positions, std=0.02)
-        layer = nn.TransformerEncoderLayer(
-            width, heads, 2 * width, dropout=0.0, batch_first=True, norm_first=True
-        )
-        self.transformer = nn.TransformerEncoder(layer, num_layers=2, enable_nested_tensor=False)
+        if gated:
+            self.blocks = nn.ModuleList(GatedBlock(width, heads) for _ in range(layers))
+        else:
+            layer = nn.TransformerEncoderLayer(
+                width, heads, 2 * width, dropout=0.0, batch_first=True, norm_first=True
+            )
+            self.transformer = nn.TransformerEncoder(layer, num_layers=layers, enable_nested_tensor=False)
         self.register_buffer("causal", torch.ones(length, length, dtype=torch.bool).tril())
         self.register_buffer("diagonal", torch.eye(length, dtype=torch.bool))
 
@@ -54,7 +91,12 @@ class CausalWindow(nn.Module):
         # Valid queries cannot attend to padding or an earlier episode.
         blocked = ~(self.causal & valid_keys | self.diagonal)
         blocked = blocked.repeat_interleave(self.heads, dim=0)
-        encoded = self.transformer(windows, mask=blocked)
+        if self.gated:
+            encoded = windows
+            for block in self.blocks:
+                encoded = block(encoded, blocked)
+        else:
+            encoded = self.transformer(windows, mask=blocked)
         new_state = torch.cat((
             tokens[-(self.length - 1):],
             valid[-1, :, 1:].T.unsqueeze(-1).to(tokens.dtype),
@@ -83,8 +125,10 @@ class AudioProjection(nn.Module):
 
 
 class SwappedNet(nn.Module):
-    def __init__(self, observation_space, hidden_size, vision=False, audio=False, memory=False):
+    def __init__(self, observation_space, hidden_size, vision=False, audio=False, memory=False,
+                 options=None):
         super().__init__()
+        options = options or {}
         self.output_size = hidden_size
         self.visual_encoder = (
             DepthAndVision(observation_space, hidden_size)
@@ -94,10 +138,14 @@ class SwappedNet(nn.Module):
             AudioProjection(observation_space, hidden_size)
             if audio else AudioCNN(observation_space, hidden_size, "spectrogram")
         )
-        self.state_encoder = (
-            CausalWindow(hidden_size * 2, hidden_size)
-            if memory else RNNStateEncoder(hidden_size * 2, hidden_size)
-        )
+        if memory:
+            self.state_encoder = CausalWindow(
+                hidden_size * 2, hidden_size, width=options.get("tf_width", 256),
+                length=options.get("tf_window", 32), layers=options.get("tf_layers", 2),
+                gated=options.get("tf_gated", False))
+        else:
+            self.state_encoder = RNNStateEncoder(hidden_size * 2, hidden_size,
+                                                 num_layers=options.get("gru_layers", 1))
 
     @property
     def num_recurrent_layers(self):
@@ -108,10 +156,15 @@ class SwappedNet(nn.Module):
         return self.state_encoder(fused, state, masks)
 
 
-def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False):
-    if not (vision or audio or memory):
+ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers")
+
+
+def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,
+                options=None):
+    arch = {k: v for k, v in (options or {}).items() if k in ARCH_OPTIONS}
+    if not (vision or audio or memory or arch):
         return AudioNavBaselinePolicy(observations, actions, "spectrogram", hidden_size)
-    net = SwappedNet(observations, hidden_size, vision=vision, audio=audio, memory=memory)
+    net = SwappedNet(observations, hidden_size, vision=vision, audio=audio, memory=memory, options=arch)
     return Policy(net, actions.n)
 
 

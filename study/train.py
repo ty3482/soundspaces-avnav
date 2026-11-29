@@ -17,7 +17,7 @@ import torch
 from ss_baselines.av_nav.ppo.ppo import PPO
 from ss_baselines.common.env_utils import construct_envs
 from ss_baselines.common.rollout_storage import RolloutStorage
-from study.configuration import SCHEMES, STEPS_PER_UPDATE, replica_config
+from study.configuration import SCHEMES, STEPS_PER_UPDATE, extras, replica_config
 from study.evaluate import build_policy, configure_runtime, evaluate, evaluation_envs, write_json
 from study.features import features_for
 from study.policy import recurrent_shape
@@ -55,7 +55,8 @@ def storage(envs, features, policy, steps, device, checkpoint=None):
 
 
 @torch.no_grad()
-def collect(envs, policy, features, rollouts, recent, ongoing, expert=False, trace=False):
+def collect(envs, policy, features, rollouts, recent, ongoing, expert=False, trace=False,
+            expert_prob=1.0, mix_rng=None):
     device = rollouts.masks.device
     digest = hashlib.sha256()
     for i in range(rollouts.num_steps):
@@ -68,11 +69,17 @@ def collect(envs, policy, features, rollouts, recent, ongoing, expert=False, tra
         batch = {sensor: values[i] for sensor, values in rollouts.observations.items()}
         values, actions, log_prob, state = policy.act(
             batch, rollouts.recurrent_hidden_states[i], rollouts.prev_actions[i],
-            rollouts.masks[i], deterministic=expert,
+            rollouts.masks[i], deterministic=expert and expert_prob >= 1.0,
         )
         if expert:
-            picks = envs.call(["expert_action"] * envs.num_envs)
-            actions = torch.as_tensor(picks, dtype=torch.long, device=device).view(-1, 1)
+            labels = envs.call([("expert_action" if expert_prob >= 1.0 else "expert_action_closed_loop")]
+                               * envs.num_envs)
+            if expert_prob >= 1.0:
+                picks = labels
+            else:  # DAgger: act with the expert with probability expert_prob, label with the expert
+                own = actions.flatten().tolist()
+                picks = [e if mix_rng.random() < expert_prob else a for e, a in zip(labels, own)]
+            actions = torch.as_tensor(labels, dtype=torch.long, device=device).view(-1, 1)
         else:
             picks = actions.flatten().tolist()
         observations, rewards, done, infos = zip(*envs.step(picks))
@@ -89,17 +96,29 @@ def collect(envs, policy, features, rollouts, recent, ongoing, expert=False, tra
     return digest.hexdigest() if trace else None
 
 
-def bc_update(policy, optimizer, rollouts, max_grad_norm):
+def bc_update(policy, optimizer, rollouts, max_grad_norm, epochs=1, critic=False, cfg=None):
+    """Behaviour cloning on the expert labels of one rollout. With critic=True the value
+    head also regresses the discounted returns of the rollout (GAE targets), so PPO does
+    not start from an untrained critic."""
+    if critic:
+        with torch.no_grad():
+            last = {sensor: values[-1] for sensor, values in rollouts.observations.items()}
+            next_value = policy.get_value(last, rollouts.recurrent_hidden_states[-1],
+                                          rollouts.prev_actions[-1], rollouts.masks[-1]).detach()
+        rollouts.compute_returns(next_value, cfg.use_gae, cfg.gamma, cfg.tau)
     dummy_advantages = torch.zeros_like(rollouts.rewards)
-    batch, state, actions, previous, _, _, masks, _, _ = next(
-        rollouts.recurrent_generator(dummy_advantages, 1)
-    )
-    _, log_prob, _, _ = policy.evaluate_actions(batch, state, previous, masks, actions)
-    loss = -log_prob.mean()
-    optimizer.zero_grad()
-    loss.backward()
-    torch.nn.utils.clip_grad_norm_(policy.parameters(), max_grad_norm)
-    optimizer.step()
+    for _ in range(epochs):
+        batch, state, actions, previous, _, returns, masks, _, _ = next(
+            rollouts.recurrent_generator(dummy_advantages, 1)
+        )
+        value, log_prob, _, _ = policy.evaluate_actions(batch, state, previous, masks, actions)
+        loss = -log_prob.mean()
+        if critic:
+            loss = loss + 0.5 * (returns - value).pow(2).mean()
+        optimizer.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(policy.parameters(), max_grad_norm)
+        optimizer.step()
     return float(loss.item())
 
 
@@ -164,10 +183,17 @@ def snapshot_state(envs, rollouts, agent, bc_optimizer, update, best, recent, on
 
 def train(args):
     configure_runtime(args.seed)
-    config = replica_config(args.out, args.cache, seed=args.seed, waveform=SCHEMES[args.variant][1])
+    ex = extras(args.variant)
+    config = replica_config(args.out, args.cache, seed=args.seed, waveform=SCHEMES[args.variant][1],
+                            workers=ex.get("num_envs", 5))
+    config.defrost()
+    for key in ("lr", "entropy_coef", "clip_param", "ppo_epoch", "num_mini_batch", "value_loss_coef"):
+        if key in ex:
+            config.RL.PPO[key] = ex[key]
+    config.freeze()
     cfg = config.RL.PPO
     steps_per_update = config.NUM_PROCESSES * cfg.num_steps
-    assert steps_per_update == STEPS_PER_UPDATE
+    assert steps_per_update == STEPS_PER_UPDATE or "num_envs" in ex
     total = args.steps // steps_per_update
     if total < 1:
         raise ValueError("Training budget must include a complete rollout")
@@ -175,7 +201,7 @@ def train(args):
     config.NUM_UPDATES = total
     config.freeze()
     vision, audio, _, bc = SCHEMES[args.variant]
-    bc_steps = total // 10 if bc else 0
+    bc_steps = int(total * ex.get("bc_fraction", 0.1)) if bc else 0
     if args.smoke and bc:
         if total < 2:
             raise ValueError("BC smoke requires at least two updates")
@@ -199,6 +225,8 @@ def train(args):
         recipe["val_action_selection"] = "sampled"
     if args.keep_val_weights:
         recipe["keep_val_weights"] = True
+    if ex:
+        recipe["extras"] = ex
     if args.encoder_precision != "float32":
         recipe["encoder_precision"] = args.encoder_precision
     if args.eval_sharding != "scene":
@@ -213,6 +241,7 @@ def train(args):
     try:
         features = features_for(args.variant, device, args.encoder_precision)
         policy = build_policy(envs, config, features, args.variant, device)
+        mix_rng = random.Random(args.seed * 7919 + 17)  # DAgger mixing, derived from the seed only
         agent = make_ppo(policy, cfg)
         bc_optimizer = torch.optim.Adam(policy.parameters(), lr=cfg.lr, eps=cfg.eps) if bc_steps else None
         state_paths = [args.out / f"resume-{slot}.pth" for slot in (0, 1)]
@@ -251,18 +280,25 @@ def train(args):
         for update in range(prior + 1, total + 1):
             use_expert = update <= bc_steps
             before_rollout = time.monotonic()
+            expert_prob = 1.0
+            if use_expert and ex.get("dagger"):
+                expert_prob = 1.0 - (update - 1) / max(1, bc_steps)
             trace = collect(envs, policy, features, rollouts, recent, ongoing, use_expert,
-                            trace=args.trace)
+                            trace=args.trace, expert_prob=expert_prob, mix_rng=mix_rng)
             after_rollout = time.monotonic()
             if use_expert:
-                losses = {"bc_loss": bc_update(policy, bc_optimizer, rollouts, cfg.max_grad_norm)}
+                losses = {"bc_loss": bc_update(policy, bc_optimizer, rollouts, cfg.max_grad_norm,
+                                               epochs=ex.get("bc_epochs", 1),
+                                               critic=ex.get("bc_critic", False), cfg=cfg)}
             else:
                 decay = 1.0 - (update - bc_steps - 1) / (total - bc_steps)
+                warm = ex.get("lr_warmup_updates", 0)
+                warm_factor = min(1.0, (update - bc_steps) / warm) if warm else 1.0
                 if cfg.use_linear_clip_decay:
                     agent.clip_param = cfg.clip_param * decay
                 if cfg.use_linear_lr_decay:
                     for group in agent.optimizer.param_groups:
-                        group["lr"] = cfg.lr * decay
+                        group["lr"] = cfg.lr * decay * warm_factor
                 losses = ppo_update(agent, rollouts, cfg)
             rollouts.after_update()
             if not all(math.isfinite(loss) for loss in losses.values()):

@@ -13,7 +13,7 @@ import torch
 from habitat import VectorEnv
 from habitat.datasets import make_dataset
 
-from study.configuration import SCHEMES, replica_config
+from study.configuration import SCHEMES, extras, replica_config
 from study.features import FrozenFeatures, features_for
 from study.policy import make_policy, recurrent_shape
 from study.worker import make_evaluation_worker
@@ -53,6 +53,7 @@ def build_policy(envs, config, features, scheme, device):
         vision=vision,
         audio=audio,
         memory=memory,
+        options=extras(scheme),
     ).to(device)
 
 

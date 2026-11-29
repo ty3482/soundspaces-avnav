@@ -60,6 +60,30 @@ class StudyEnv(AudioNavRLEnv):
             raise RuntimeError("No oracle action for this training transition")
         return int(action)
 
+    def expert_action_closed_loop(self):
+        """Shortest-path action from the agent's *current* node and heading (state
+        dependent), using the same geometry as the simulator's compute_oracle_actions.
+        The simulator's get_oracle_action replays a list computed at episode start, which
+        is only valid while the expert itself is driving; DAgger needs this version."""
+        import networkx as nx
+        sim = self.habitat_env.sim
+        here, goal = sim._receiver_position_index, sim._source_position_index
+        if here == goal:
+            return 0  # STOP
+        key = (here, goal)
+        cache = self.__dict__.setdefault("_next_node_cache", {})
+        if key not in cache:
+            cache[key] = nx.shortest_path(sim.graph, source=here, target=goal)[1]
+        p1 = sim.graph.nodes[here]["point"]
+        p2 = sim.graph.nodes[cache[key]]["point"]
+        direction = int(np.around(np.rad2deg(np.arctan2(p2[2] - p1[2], p2[0] - p1[0])))) % 360
+        turn = (direction - sim.get_orientation()) % 360
+        if turn == 0:
+            return 1  # MOVE_FORWARD
+        if turn == 270:
+            return 2  # TURN_LEFT
+        return 3  # TURN_RIGHT (90 degrees, or the first of two for 180)
+
     def trace(self):
         rng = (random.getstate(), np.random.get_state(), torch.get_rng_state().numpy())
         return (episode_id(self.habitat_env.current_episode), tuple(self.history),

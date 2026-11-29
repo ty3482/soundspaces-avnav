@@ -22,6 +22,26 @@ SCHEMES["audio_loud"] = (False, True, False, False)
 EXTRAS = {
     "audio_loud": {"loudness": True},
 }
+# Stage-A screening variants (docs/research-plan.md). Memory:
+SCHEMES["mem_gtrxl"] = (False, False, True, False)
+EXTRAS["mem_gtrxl"] = {"tf_gated": True, "lr_warmup_updates": 100}
+SCHEMES["mem_gtrxl_lr1e4"] = (False, False, True, False)
+EXTRAS["mem_gtrxl_lr1e4"] = {"tf_gated": True, "lr_warmup_updates": 100, "lr": 1.0e-4}
+SCHEMES["mem_tf512"] = (False, False, True, False)
+EXTRAS["mem_tf512"] = {"tf_width": 512, "tf_window": 64}
+SCHEMES["mem_gru2"] = (False, False, False, False)
+EXTRAS["mem_gru2"] = {"gru_layers": 2}
+# Training:
+SCHEMES["bc_critic"] = (False, False, False, True)
+EXTRAS["bc_critic"] = {"bc_critic": True, "bc_epochs": 4}
+SCHEMES["bc_dagger"] = (False, False, False, True)
+EXTRAS["bc_dagger"] = {"bc_critic": True, "bc_epochs": 4, "dagger": True, "bc_fraction": 0.2}
+SCHEMES["ppo_ent05"] = (False, False, False, False)
+EXTRAS["ppo_ent05"] = {"entropy_coef": 0.05}
+SCHEMES["ppo_ent10"] = (False, False, False, False)
+EXTRAS["ppo_ent10"] = {"entropy_coef": 0.1}
+SCHEMES["ppo_env9"] = (False, False, False, False)
+EXTRAS["ppo_env9"] = {"num_envs": 9}  # 9 training scenes; upstream needs one scene per env
 
 
 def extras(variant):
