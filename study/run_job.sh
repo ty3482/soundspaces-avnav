@@ -87,4 +87,13 @@ for split in heard unheard; do
       --split-path "splits/LATEST/test_paired_$split.json.gz"
   fi
 done
+# Sampled-action tests (upstream protocol); added after the formal 5M campaign,
+# so runs launched from this commit on report both protocols.
+for split in heard unheard; do
+  if [[ ! -f "$run_dir/test-sampled-$split/metrics.json" ]]; then
+    bash study/runtime.sh study.evaluate --cache "$cache" --out "$run_dir/test-sampled-$split" \
+      --variant "$variant" --checkpoint "$run_dir/best.pth" --split "test_paired_$split" \
+      --split-path "splits/LATEST/test_paired_$split.json.gz" --sample --seed 2027
+  fi
+done
 touch "$run_dir/.COMPLETE"

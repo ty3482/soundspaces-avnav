@@ -122,14 +122,21 @@ def make_ppo(policy, cfg):
     )
 
 
-def validation(policy, features, audio, run_dir, cache, device, limit):
+def validation(policy, features, audio, run_dir, cache, device, limit, sample=False):
     config = replica_config(
         run_dir, cache, "val_multiple_unheard", seed=2027, workers=4, waveform=audio
     )
     envs = evaluation_envs(config)
     policy.eval()
     try:
-        return evaluate(envs, policy, features, device, limit=limit, gamma=config.RL.PPO.gamma)
+        if not sample:
+            return evaluate(envs, policy, features, device, limit=limit, gamma=config.RL.PPO.gamma)
+        # Sampled validation draws actions from the global torch RNG. Fork it so the
+        # training stream is unchanged and every validation uses the same action noise.
+        with torch.random.fork_rng(devices=[device]):
+            torch.manual_seed(2027)
+            return evaluate(envs, policy, features, device, limit=limit, sample=True,
+                            gamma=config.RL.PPO.gamma)
     finally:
         envs.close()
         policy.train()
@@ -186,6 +193,12 @@ def train(args):
         "attention": "math_sdpa", "mha_fastpath": False,
         "smoke": args.smoke,
     }
+    # Keys added after the formal 5M campaign appear only when non-default, so the
+    # recipes of earlier runs remain byte-identical.
+    if args.val_sample:
+        recipe["val_action_selection"] = "sampled"
+    if args.keep_val_weights:
+        recipe["keep_val_weights"] = True
     if args.resume:
         if json.loads(recipe_path.read_text()) != recipe:
             raise ValueError("Checkpoint recipe differs from the existing run")
@@ -274,10 +287,14 @@ def train(args):
                 print(json.dumps(update_row, allow_nan=False), flush=True)
             if update in val_updates:
                 start_validation = time.monotonic()
-                scores = validation(policy, features, audio, args.out, args.cache, device, args.val_limit)
+                scores = validation(policy, features, audio, args.out, args.cache, device, args.val_limit,
+                                    sample=args.val_sample)
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]
+                if args.keep_val_weights:
+                    save_torch({"state_dict": policy.state_dict(), "steps": interaction,
+                                "val_spl": val_spl}, args.out / f"val-{interaction:09d}.pth")
                 if val_spl > best:
                     best = val_spl
                     save_torch({"state_dict": policy.state_dict(), "steps": interaction,
@@ -320,6 +337,10 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--trace", action="store_true")
     parser.add_argument("--stop-after", type=int)
+    parser.add_argument("--val-sample", action="store_true",
+                        help="select checkpoints by sampled-action validation SPL")
+    parser.add_argument("--keep-val-weights", action="store_true",
+                        help="keep the weights of every validation checkpoint")
     args = parser.parse_args()
     if (args.out / "recipe.json").exists() and not args.resume:
         raise FileExistsError(f"Training output already exists: {args.out}")
