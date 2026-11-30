@@ -40,6 +40,12 @@ EXTRAS["bc_dagger"] = {"bc_critic": True, "bc_epochs": 4, "dagger": True, "bc_fr
 # the first scene switch); bc_dagger_v2 is the same recipe with the fixed expert.
 SCHEMES["bc_dagger_v2"] = (False, False, False, True)
 EXTRAS["bc_dagger_v2"] = dict(EXTRAS["bc_dagger"])
+# BC then PPO with a weaker entropy bonus: in bc_critic the upstream coefficient (0.2)
+# drove entropy from 0.29 to ~1.0 within ~100 PPO updates and erased the imitation policy.
+SCHEMES["bc_critic_ent05"] = (False, False, False, True)
+EXTRAS["bc_critic_ent05"] = {"bc_critic": True, "bc_epochs": 4, "entropy_coef": 0.05}
+SCHEMES["bc_critic_ent01"] = (False, False, False, True)
+EXTRAS["bc_critic_ent01"] = {"bc_critic": True, "bc_epochs": 4, "entropy_coef": 0.01}
 SCHEMES["ppo_ent05"] = (False, False, False, False)
 EXTRAS["ppo_ent05"] = {"entropy_coef": 0.05}
 SCHEMES["ppo_ent10"] = (False, False, False, False)
