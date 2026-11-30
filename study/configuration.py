@@ -46,6 +46,12 @@ SCHEMES["bc_critic_ent05"] = (False, False, False, True)
 EXTRAS["bc_critic_ent05"] = {"bc_critic": True, "bc_epochs": 4, "entropy_coef": 0.05}
 SCHEMES["bc_critic_ent01"] = (False, False, False, True)
 EXTRAS["bc_critic_ent01"] = {"bc_critic": True, "bc_epochs": 4, "entropy_coef": 0.01}
+# bc_dagger_v2: training success fell from 0.96 to 0.31 as the expert share decayed and
+# the policy validated at SPL 0 after DAgger; the critic term (noisy returns under mixed
+# control) likely dominated the clipped gradient. v3: actor-only DAgger, entropy 0.05.
+SCHEMES["bc_dagger_v3"] = (False, False, False, True)
+EXTRAS["bc_dagger_v3"] = {"bc_critic": False, "bc_epochs": 4, "dagger": True, "bc_fraction": 0.2,
+                          "entropy_coef": 0.05}
 SCHEMES["ppo_ent05"] = (False, False, False, False)
 EXTRAS["ppo_ent05"] = {"entropy_coef": 0.05}
 SCHEMES["ppo_ent10"] = (False, False, False, False)
