@@ -70,7 +70,7 @@ class StudyEnv(AudioNavRLEnv):
         here, goal = sim._receiver_position_index, sim._source_position_index
         if here == goal:
             return 0  # STOP
-        key = (here, goal)
+        key = (sim.current_scene_name, here, goal)  # node ids are per scene
         cache = self.__dict__.setdefault("_next_node_cache", {})
         if key not in cache:
             cache[key] = nx.shortest_path(sim.graph, source=here, target=goal)[1]

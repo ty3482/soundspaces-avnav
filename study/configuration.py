@@ -36,6 +36,10 @@ SCHEMES["bc_critic"] = (False, False, False, True)
 EXTRAS["bc_critic"] = {"bc_critic": True, "bc_epochs": 4}
 SCHEMES["bc_dagger"] = (False, False, False, True)
 EXTRAS["bc_dagger"] = {"bc_critic": True, "bc_epochs": 4, "dagger": True, "bc_fraction": 0.2}
+# bc_dagger runs from commits before the scene-keyed expert cache are void (KeyError on
+# the first scene switch); bc_dagger_v2 is the same recipe with the fixed expert.
+SCHEMES["bc_dagger_v2"] = (False, False, False, True)
+EXTRAS["bc_dagger_v2"] = dict(EXTRAS["bc_dagger"])
 SCHEMES["ppo_ent05"] = (False, False, False, False)
 EXTRAS["ppo_ent05"] = {"entropy_coef": 0.05}
 SCHEMES["ppo_ent10"] = (False, False, False, False)
