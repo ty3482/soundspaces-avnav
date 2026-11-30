@@ -104,12 +104,27 @@ class CausalWindow(nn.Module):
         return self.output(encoded[:, -1]), new_state
 
 
+class PatchHead(nn.Module):
+    """Spatial head over a frozen patch grid: 1x1 conv to 64 channels, then a linear map."""
+
+    def __init__(self, shape, out):
+        super().__init__()
+        channels, h, w = shape
+        self.net = nn.Sequential(nn.Conv2d(channels, 64, 1), nn.ReLU(), nn.Flatten(),
+                                 nn.Linear(64 * h * w, out), nn.ReLU())
+
+    def forward(self, x):
+        return self.net(x)
+
+
 class DepthAndVision(nn.Module):
     def __init__(self, observation_space, hidden_size):
         super().__init__()
         depth_space = spaces.Dict({"depth": observation_space["depth"]})
         self.depth = VisualCNN(depth_space, hidden_size // 2, False)
-        self.vision = nn.Linear(observation_space["vision_features"].shape[0], hidden_size // 2)
+        shape = observation_space["vision_features"].shape
+        self.vision = (nn.Linear(shape[0], hidden_size // 2) if len(shape) == 1
+                       else PatchHead(shape, hidden_size // 2))
 
     def forward(self, observations):
         return torch.cat((self.depth(observations), self.vision(observations["vision_features"])), dim=1)
@@ -118,10 +133,33 @@ class DepthAndVision(nn.Module):
 class AudioProjection(nn.Module):
     def __init__(self, observation_space, hidden_size):
         super().__init__()
-        self.project = nn.Linear(observation_space["audio_features"].shape[0], hidden_size)
+        shape = observation_space["audio_features"].shape
+        self.tokens = len(shape) == 3
+        if self.tokens:  # (ears, time, width): learned attention pooling over time per ear
+            self.score = nn.Linear(shape[2], 1)
+            self.project = nn.Linear(shape[0] * shape[2], hidden_size)
+        else:
+            self.project = nn.Linear(shape[0], hidden_size)
 
     def forward(self, observations):
-        return self.project(observations["audio_features"])
+        x = observations["audio_features"]
+        if self.tokens:
+            weights = torch.softmax(self.score(x), dim=2)
+            x = (weights * x).sum(2).flatten(1)
+        return self.project(x)
+
+
+class HybridAudio(nn.Module):
+    """Upstream spectrogram CNN and the WavJEPA projection side by side."""
+
+    def __init__(self, observation_space, hidden_size):
+        super().__init__()
+        self.cnn = AudioCNN(observation_space, hidden_size, "spectrogram")
+        self.jepa = AudioProjection(observation_space, hidden_size)
+        self.output_size = 2 * hidden_size
+
+    def forward(self, observations):
+        return torch.cat((self.cnn(observations), self.jepa(observations)), dim=1)
 
 
 class SwappedNet(nn.Module):
@@ -134,17 +172,20 @@ class SwappedNet(nn.Module):
             DepthAndVision(observation_space, hidden_size)
             if vision else VisualCNN(observation_space, hidden_size, False)
         )
-        self.audio_encoder = (
-            AudioProjection(observation_space, hidden_size)
-            if audio else AudioCNN(observation_space, hidden_size, "spectrogram")
-        )
+        if audio and options.get("audio_hybrid"):
+            self.audio_encoder = HybridAudio(observation_space, hidden_size)
+        elif audio:
+            self.audio_encoder = AudioProjection(observation_space, hidden_size)
+        else:
+            self.audio_encoder = AudioCNN(observation_space, hidden_size, "spectrogram")
+        fused = hidden_size * (3 if options.get("audio_hybrid") else 2)
         if memory:
             self.state_encoder = CausalWindow(
-                hidden_size * 2, hidden_size, width=options.get("tf_width", 256),
+                fused, hidden_size, width=options.get("tf_width", 256),
                 length=options.get("tf_window", 32), layers=options.get("tf_layers", 2),
                 gated=options.get("tf_gated", False))
         else:
-            self.state_encoder = RNNStateEncoder(hidden_size * 2, hidden_size,
+            self.state_encoder = RNNStateEncoder(fused, hidden_size,
                                                  num_layers=options.get("gru_layers", 1))
 
     @property
@@ -156,7 +197,7 @@ class SwappedNet(nn.Module):
         return self.state_encoder(fused, state, masks)
 
 
-ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers")
+ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid")
 
 
 def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,

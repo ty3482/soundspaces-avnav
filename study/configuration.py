@@ -42,6 +42,29 @@ SCHEMES["ppo_ent10"] = (False, False, False, False)
 EXTRAS["ppo_ent10"] = {"entropy_coef": 0.1}
 SCHEMES["ppo_env9"] = (False, False, False, False)
 EXTRAS["ppo_env9"] = {"num_envs": 9}  # 9 training scenes; upstream needs one scene per env
+# Vision:
+SCHEMES["vis_dino_patch"] = (True, False, False, False)
+EXTRAS["vis_dino_patch"] = {"vision_mode": "patch", "vision_res": 126}
+SCHEMES["vis_dino_patch224"] = (True, False, False, False)
+EXTRAS["vis_dino_patch224"] = {"vision_mode": "patch", "vision_res": 224}
+SCHEMES["vis_clip_patch224"] = (True, False, False, False)
+EXTRAS["vis_clip_patch224"] = {"vision_backbone": "clip", "vision_mode": "patch", "vision_res": 224}
+# Audio:
+SCHEMES["aud_tokens"] = (False, True, False, False)
+EXTRAS["aud_tokens"] = {"audio_mode": "tokens"}
+SCHEMES["aud_hybrid"] = (False, True, False, False)
+EXTRAS["aud_hybrid"] = {"audio_hybrid": True}
+SCHEMES["aud_gram"] = (False, True, False, False)
+EXTRAS["aud_gram"] = {"audio_backbone": "gram"}
+SCHEMES["aud_gram_loud"] = (False, True, False, False)
+EXTRAS["aud_gram_loud"] = {"audio_backbone": "gram", "loudness": True}
+
+
+def waveform_mode(variant):
+    """Audio inputs a variant needs: False (spectrogram), True (waveform) or 'both'."""
+    if not SCHEMES[variant][1]:
+        return False
+    return "both" if extras(variant).get("audio_hybrid") else True
 
 
 def extras(variant):
@@ -83,7 +106,10 @@ def replica_config(
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
-    if waveform:
+    if waveform == "both":  # waveform for WavJEPA plus the upstream spectrogram
+        config.TASK_CONFIG.TASK.SENSORS = ["SPECTROGRAM_SENSOR", "AUDIOGOAL_SENSOR"]
+        config.TASK_CONFIG.TASK.GOAL_SENSOR_UUID = "audiogoal"
+    elif waveform:
         config.TASK_CONFIG.TASK.SENSORS = ["AUDIOGOAL_SENSOR"]
         config.TASK_CONFIG.TASK.GOAL_SENSOR_UUID = "audiogoal"
     config.freeze()

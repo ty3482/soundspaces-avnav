@@ -13,7 +13,7 @@ import torch
 from habitat import VectorEnv
 from habitat.datasets import make_dataset
 
-from study.configuration import SCHEMES, extras, replica_config
+from study.configuration import SCHEMES, extras, replica_config, waveform_mode
 from study.features import FrozenFeatures, features_for
 from study.policy import make_policy, recurrent_shape
 from study.worker import make_evaluation_worker
@@ -97,7 +97,8 @@ def run_options(checkpoint):
     """Evaluation options recorded in the run's recipe (absent for the formal runs)."""
     recipe = Path(checkpoint).parent / "recipe.json"
     data = json.loads(recipe.read_text()) if recipe.is_file() else {}
-    return data.get("encoder_precision", "float32"), data.get("eval_sharding", "scene")
+    return (data.get("encoder_precision", "float32"), data.get("eval_sharding", "scene"),
+            data.get("feature_cache", False))
 
 
 def sum_value_error(transitions, gamma):
@@ -219,16 +220,16 @@ def main():
     vision, audio, _, _ = SCHEMES[variant]
     config = replica_config(
         args.out, args.cache, args.split, split_path=args.split_path, seed=args.seed,
-        workers=args.workers, waveform=audio, official_depth=official,
+        workers=args.workers, waveform=waveform_mode(variant), official_depth=official,
         rendered=not args.render_live,
     )
     device = torch.device("cuda:0")
-    precision, sharding = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene")
+    precision, sharding, cache = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene", False)
     if args.eval_sharding:
         sharding = args.eval_sharding
     envs = evaluation_envs(config, sharding)
     try:
-        features = features_for(variant, device, precision)
+        features = features_for(variant, device, precision, cache_vision=cache)
         policy = None
         if args.variant != "random":
             if args.checkpoint is None:

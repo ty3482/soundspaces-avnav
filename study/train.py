@@ -17,7 +17,7 @@ import torch
 from ss_baselines.av_nav.ppo.ppo import PPO
 from ss_baselines.common.env_utils import construct_envs
 from ss_baselines.common.rollout_storage import RolloutStorage
-from study.configuration import SCHEMES, STEPS_PER_UPDATE, extras, replica_config
+from study.configuration import SCHEMES, STEPS_PER_UPDATE, extras, replica_config, waveform_mode
 from study.evaluate import build_policy, configure_runtime, evaluate, evaluation_envs, write_json
 from study.features import features_for
 from study.policy import recurrent_shape
@@ -184,7 +184,7 @@ def snapshot_state(envs, rollouts, agent, bc_optimizer, update, best, recent, on
 def train(args):
     configure_runtime(args.seed)
     ex = extras(args.variant)
-    config = replica_config(args.out, args.cache, seed=args.seed, waveform=SCHEMES[args.variant][1],
+    config = replica_config(args.out, args.cache, seed=args.seed, waveform=waveform_mode(args.variant),
                             workers=ex.get("num_envs", 5))
     config.defrost()
     for key in ("lr", "entropy_coef", "clip_param", "ppo_epoch", "num_mini_batch", "value_loss_coef"):
@@ -229,6 +229,8 @@ def train(args):
         recipe["extras"] = ex
     if args.encoder_precision != "float32":
         recipe["encoder_precision"] = args.encoder_precision
+    if args.feature_cache:
+        recipe["feature_cache"] = True
     if args.eval_sharding != "scene":
         recipe["eval_sharding"] = args.eval_sharding
     if args.resume:
@@ -239,7 +241,7 @@ def train(args):
     device = torch.device("cuda:0")
     envs = construct_envs(config.clone(), StudyEnv)
     try:
-        features = features_for(args.variant, device, args.encoder_precision)
+        features = features_for(args.variant, device, args.encoder_precision, cache_vision=args.feature_cache)
         policy = build_policy(envs, config, features, args.variant, device)
         mix_rng = random.Random(args.seed * 7919 + 17)  # DAgger mixing, derived from the seed only
         agent = make_ppo(policy, cfg)
@@ -327,7 +329,8 @@ def train(args):
                 print(json.dumps(update_row, allow_nan=False), flush=True)
             if update in val_updates:
                 start_validation = time.monotonic()
-                scores = validation(policy, features, audio, args.out, args.cache, device, args.val_limit,
+                scores = validation(policy, features, waveform_mode(args.variant), args.out, args.cache,
+                                    device, args.val_limit,
                                     sample=args.val_sample, sharding=args.eval_sharding)
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
@@ -381,6 +384,8 @@ def main():
                         help="select checkpoints by sampled-action validation SPL")
     parser.add_argument("--encoder-precision", choices=("float32", "bfloat16"), default="float32")
     parser.add_argument("--eval-sharding", choices=("scene", "episode"), default="scene")
+    parser.add_argument("--feature-cache", action="store_true",
+                        help="encode each distinct frame once with the frozen vision encoder")
     parser.add_argument("--keep-val-weights", action="store_true",
                         help="keep the weights of every validation checkpoint")
     args = parser.parse_args()
