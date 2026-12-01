@@ -15,11 +15,16 @@ def main():
     rng = np.random.default_rng(0)
     noise = rng.standard_normal(44100 + 10)
     wave = np.stack([noise[10:], 0.5 * noise[:-10]])
-    gpu = BinauralCues(torch.device("cuda:0"))(torch.from_numpy(wave[None]).float().cuda())[0].cpu().numpy()
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    gpu = BinauralCues(device)(torch.from_numpy(wave[None]).float().to(device))[0].cpu().numpy()
     ref = binaural_features(wave)
     ild, ic = gpu[:24] * 10, gpu[48:72]
     assert np.allclose(ild, 20 * np.log10(2), atol=0.3), ild
-    assert (ic > 0.95).all(), ic
+    # A pure delay keeps coherence near 1 only where the band's phase spread is small: the
+    # 10-sample (0.23 ms) delay rotates the cross-spectrum across wide high bands, which
+    # lowers band-averaged coherence there (physically expected, same in the scipy version).
+    low = np.geomspace(100.0, 16000.0, 25)[1:] <= 2000.0
+    assert (ic[low] > 0.95).all(), ic
     pairs = {"ild": (gpu[:24] * 10, ref["ild"]), "ic": (ic, ref["ic"]),
              "ipd_cos": (gpu[72:96], ref["ipd_cos"]), "ipd_sin": (gpu[96:], ref["ipd_sin"])}
     for name, (a, b) in pairs.items():
