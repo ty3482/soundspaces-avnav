@@ -110,8 +110,26 @@ def sum_value_error(transitions, gamma):
     return value_error
 
 
+def choose_actions(policy, observations, state, previous, masks, sample, temperature):
+    """Greedy (mode), sampled, or temperature-scaled sampled actions.
+
+    temperature=None keeps the upstream behaviour (Policy.act). Otherwise actions are drawn
+    from softmax(logits / temperature): 1 matches ordinary sampling in distribution, values
+    towards 0 approach the greedy policy while keeping some randomness to escape loops.
+    """
+    if temperature is None:
+        values, actions, _, state = policy.act(
+            observations, state, previous, masks, deterministic=not sample)
+        return values, actions, state
+    hidden, state = policy.net(observations, state, previous, masks)
+    logits = policy.action_distribution(hidden).logits
+    probabilities = torch.softmax(logits / temperature, dim=-1)
+    return policy.critic(hidden), torch.multinomial(probabilities, 1), state
+
+
 @torch.no_grad()
-def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027, gamma=0.99):
+def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027, gamma=0.99,
+             temperature=None):
     started = time.monotonic()
     episode_total = sum(envs.count_episodes())
     if limit is not None:
@@ -128,8 +146,8 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
     histories = [[] for _ in current]
     while len(result) < episode_total:
         if policy is not None:
-            values, actions, _, state = policy.act(
-                features(observations), state, previous, masks, deterministic=not sample
+            values, actions, state = choose_actions(
+                policy, features(observations), state, previous, masks, sample, temperature
             )
             picks = actions.flatten().tolist()
             estimates = values.flatten().tolist()
@@ -210,6 +228,8 @@ def main():
     parser.add_argument("--seed", type=int, default=2027)
     parser.add_argument("--render-live", action="store_true")
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--temperature", type=float,
+                        help="sample actions from softmax(logits / T); implies sampling")
     parser.add_argument("--eval-sharding", choices=("scene", "episode"),
                         help="override the run recipe's sharding")
     args = parser.parse_args()
@@ -236,9 +256,14 @@ def main():
                 parser.error("--checkpoint is required for trained policies")
             policy = build_policy(envs, config, features, variant, device).eval()
             load_policy(policy, args.checkpoint, official)
+        if args.temperature is not None and not args.temperature > 0:
+            parser.error("--temperature must be positive")
         data = evaluate(
-            envs, policy, features, device, args.limit, args.sample, seed=args.seed
+            envs, policy, features, device, args.limit, args.sample, seed=args.seed,
+            temperature=args.temperature,
         )
+        data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
+                            "temperature": args.temperature}
         write_json(args.out / "metrics.json", data)
         print(json.dumps(data["summary"], sort_keys=True), flush=True)
     finally:
