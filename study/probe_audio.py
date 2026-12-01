@@ -61,6 +61,9 @@ def binaural_features(wave, rate=44100, n_fft=1024, hop=512):
     out = {"ild": [], "ild_std": [], "ic": [], "ipd_cos": [], "ipd_sin": []}
     for lo, hi in zip(BANDS[:-1], BANDS[1:]):
         band = (freqs >= lo) & (freqs < hi)
+        if not band.any():  # narrow low bands can fall between FFT bins (43 Hz spacing)
+            band = np.zeros_like(band)
+            band[np.argmin(np.abs(freqs - np.sqrt(lo * hi)))] = True
         l, r = left[band], right[band]
         pl, pr = (np.abs(l) ** 2).mean(), (np.abs(r) ** 2).mean()
         cross = (l * np.conj(r)).mean()
@@ -71,7 +74,11 @@ def binaural_features(wave, rate=44100, n_fft=1024, hop=512):
         phase = np.angle(cross)
         out["ipd_cos"].append(np.cos(phase))
         out["ipd_sin"].append(np.sin(phase))
-    return {k: np.asarray(v, dtype=np.float32) for k, v in out.items()}
+    out = {k: np.asarray(v, dtype=np.float32) for k, v in out.items()}
+    for k, v in out.items():
+        if not np.isfinite(v).all():
+            raise ValueError(f"non-finite binaural feature {k}")
+    return out
 
 
 def expert_step(sim):
