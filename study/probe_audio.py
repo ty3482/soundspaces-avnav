@@ -42,6 +42,18 @@ def ground_truth(sim):
     return quadrant, nodes
 
 
+def expert_step(sim):
+    """Closed-loop shortest-path action (as StudyEnv.expert_action_closed_loop); None at goal."""
+    here, goal = sim._receiver_position_index, sim._source_position_index
+    if here == goal:
+        return None
+    nxt = nx.shortest_path(sim.graph, source=here, target=goal)[1]
+    p1, p2 = sim.graph.nodes[here]["point"], sim.graph.nodes[nxt]["point"]
+    direction = int(np.around(np.rad2deg(np.arctan2(p2[2] - p1[2], p2[0] - p1[0])))) % 360
+    turn = (direction - sim.get_orientation()) % 360
+    return 1 if turn == 0 else (2 if turn == 270 else 3)
+
+
 def collect(args, label, split_file, checkpoints, device):
     config = replica_config(args.out / f"env-{label}", args.cache, label, split_path=split_file,
                             seed=2027, workers=1)
@@ -82,7 +94,14 @@ def collect(args, label, split_file, checkpoints, device):
                 rows["quadrant"].append(quadrant)
                 rows["nodes"].append(nodes)
                 rows["episode"].append(seen[key])
-                action = int(rng.choice([1, 2, 3], p=[0.6, 0.2, 0.2]))
+                # 70% shortest-path step toward the goal, 30% random; random once at the
+                # goal, so samples cover every distance including 0 and 1 node. Decisions
+                # depend only on the episode-seeded rng and geometry, never on the audio.
+                expert = expert_step(sim)
+                if expert is None or rng.random() < 0.3:
+                    action = int(rng.choice([1, 2, 3], p=[0.6, 0.2, 0.2]))
+                else:
+                    action = expert
                 obs, _, done, _ = env.step(action=action)
                 if done:
                     break
@@ -108,6 +127,10 @@ def probes(heard, unheard, n_models, train_fraction=0.7):
     feats = {f"cnn{i}": f"cnn{i}" for i in range(n_models)}
     feats.update({"ild": "ild", "level": "level", "ild+level": ("ild", "level")})
     results = {}
+
+    def safe(metric, y, *rest):
+        return metric(y, *rest) if len(np.unique(y)) > 1 else float("nan")
+
     for name, cols in feats.items():
         def x(d):
             return np.hstack([d[c] for c in cols]) if isinstance(cols, tuple) else d[cols]
@@ -121,10 +144,12 @@ def probes(heard, unheard, n_models, train_fraction=0.7):
             res[f"quadrant_bacc_{tag}"] = balanced_accuracy_score(d["quadrant"][m], clf.predict(x(d)[m]))
         # within one node of the goal (the stop decision)
         near = lambda d: (d["nodes"] <= 1).astype(int)
-        clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0))
-        clf.fit(x(heard)[train], near(heard)[train])
-        for tag, d in (("heard", heard), ("unheard", unheard)):
-            res[f"near_auc_{tag}"] = roc_auc_score(near(d)[test], clf.predict_proba(x(d)[test])[:, 1])
+        if len(np.unique(near(heard)[train])) > 1:
+            clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0))
+            clf.fit(x(heard)[train], near(heard)[train])
+            for tag, d in (("heard", heard), ("unheard", unheard)):
+                res[f"near_auc_{tag}"] = safe(roc_auc_score, near(d)[test],
+                                              clf.predict_proba(x(d)[test])[:, 1])
         # log geodesic distance
         reg = make_pipeline(StandardScaler(), Ridge(alpha=1.0))
         reg.fit(x(heard)[train], np.log1p(heard["nodes"][train]))
@@ -157,7 +182,9 @@ def main():
     results = probes(data["heard"], data["unheard"], len(args.checkpoints))
     results["_meta"] = {"samples": int(len(data["heard"]["nodes"])), "episodes": args.episodes,
                         "steps": args.steps, "checkpoints": [str(p) for p in args.checkpoints],
-                        "quadrant_counts": np.bincount(data["heard"]["quadrant"] + 1).tolist()}
+                        "quadrant_counts": np.bincount(data["heard"]["quadrant"] + 1).tolist(),
+                        "near_goal_fraction": float((data["heard"]["nodes"] <= 1).mean()),
+                        "walk": "70% closed-loop expert, 30% random (fwd .6/left .2/right .2)"}
     (args.out / "probe-results.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
 
