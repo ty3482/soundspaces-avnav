@@ -190,6 +190,8 @@ def train(args):
     for key in ("lr", "entropy_coef", "clip_param", "ppo_epoch", "num_mini_batch", "value_loss_coef"):
         if key in ex:
             config.RL.PPO[key] = ex[key]
+    if "gain_aug_db" in ex:  # training environments only; validation builds its own config
+        config.STUDY_GAIN_AUG_DB = float(ex["gain_aug_db"])
     config.freeze()
     cfg = config.RL.PPO
     steps_per_update = config.NUM_PROCESSES * cfg.num_steps

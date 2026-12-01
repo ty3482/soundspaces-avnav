@@ -141,3 +141,9 @@ SCHEMES["cmb_gram_ent10"] = (False, True, False, False)
 EXTRAS["cmb_gram_ent10"] = {**EXTRAS["aud_gram"], **EXTRAS["ppo_ent10"]}
 SCHEMES["cmb_dino_tok_ent10"] = (True, True, False, False)
 EXTRAS["cmb_dino_tok_ent10"] = {**EXTRAS["vis_dino_patch"], **EXTRAS["aud_tokens"], **EXTRAS["ppo_ent10"]}
+
+
+# Sound-generalisation probe (2026-12-01 bottleneck analysis): per-episode source gain,
+# uniform in +-12 dB, during training only, on the plain baseline recipe.
+SCHEMES["aug_gain12"] = (False, False, False, False)
+EXTRAS["aug_gain12"] = {"gain_aug_db": 12.0}

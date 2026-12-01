@@ -38,6 +38,14 @@ def make_evaluation_worker(config, scenes, rank):
 
 class StudyEnv(AudioNavRLEnv):
     def __init__(self, config, dataset=None):
+        # Training-only source-gain augmentation: every episode scales the source sound by
+        # a gain drawn uniformly in [-R, +R] dB (R = STUDY_GAIN_AUG_DB, 0 disables). Absolute
+        # loudness then no longer identifies distance, while interaural and step-to-step
+        # level changes are unaffected. The gain stream is seeded from the worker seed only.
+        self._gain_range_db = float(config.get("STUDY_GAIN_AUG_DB", 0.0))
+        self._gain = 1.0
+        self._forced_gain = None
+        self._gain_rng = None
         super().__init__(config, dataset)
         self.history = []
         self.by_index = tuple(sorted(self.habitat_env.episodes, key=episode_id))
@@ -45,14 +53,43 @@ class StudyEnv(AudioNavRLEnv):
         if len(self.by_id) != len(self.by_index):
             raise ValueError("Replica episode IDs must be unique within each scene")
 
+    def seed(self, seed=None):
+        super().seed(seed)
+        if self._gain_range_db > 0:
+            self._gain_rng = np.random.default_rng([int(seed), 0x6A1])
+
+    def _augment(self, observations):
+        if self._gain == 1.0:
+            return observations
+        observations = dict(observations)  # never modify the simulator's cached arrays
+        if "spectrogram" in observations:
+            # The spectrogram is log1p of block-averaged STFT magnitudes, which are linear
+            # in the waveform, so a waveform gain g maps it exactly to log1p(g * expm1(s)).
+            spectrogram = observations["spectrogram"]
+            observations["spectrogram"] = np.log1p(
+                self._gain * np.expm1(spectrogram)).astype(spectrogram.dtype)
+        if "audiogoal" in observations:
+            observations["audiogoal"] = (observations["audiogoal"] * self._gain).astype(
+                observations["audiogoal"].dtype)
+        return observations
+
     def reset(self):
         self.history = []
-        return super().reset()
+        if self._gain_range_db > 0:
+            if self._forced_gain is not None:
+                self._gain = self._forced_gain
+            else:
+                if self._gain_rng is None:
+                    raise RuntimeError("Gain augmentation requires seed() before reset()")
+                db = self._gain_rng.uniform(-self._gain_range_db, self._gain_range_db)
+                self._gain = float(10.0 ** (db / 20.0))
+        return self._augment(super().reset())
 
     def step(self, *args, **kwargs):
         action = kwargs["action"]
         self.history.append(int(action["action"] if isinstance(action, dict) else action))
-        return super().step(*args, **kwargs)
+        observations, reward, done, info = super().step(*args, **kwargs)
+        return self._augment(observations), reward, done, info
 
     def expert_action(self):
         action = self.habitat_env.sim.get_oracle_action()
@@ -86,6 +123,8 @@ class StudyEnv(AudioNavRLEnv):
 
     def trace(self):
         rng = (random.getstate(), np.random.get_state(), torch.get_rng_state().numpy())
+        if self._gain_rng is not None:
+            rng = rng + (self._gain, self._gain_rng.bit_generator.state)
         return (episode_id(self.habitat_env.current_episode), tuple(self.history),
                 hashlib.sha256(pickle.dumps(rng, protocol=4)).hexdigest())
 
@@ -97,7 +136,7 @@ class StudyEnv(AudioNavRLEnv):
         indices = np.fromiter(
             (self.by_id[episode_id(ep)] for ep in copy.copy(cursor._iterator)), dtype=np.uint32
         )
-        return {
+        snapshot = {
             "current": self.by_id[episode_id(env.current_episode)],
             "actions": tuple(self.history),
             "iterator_state": iterator_state,
@@ -109,6 +148,10 @@ class StudyEnv(AudioNavRLEnv):
             "numpy_rng": np.random.get_state(),
             "torch_rng": torch.get_rng_state().numpy().copy(),
         }
+        if self._gain_rng is not None:  # only with augmentation: older snapshots unchanged
+            snapshot["gain"] = self._gain
+            snapshot["gain_rng"] = self._gain_rng.bit_generator.state
+        return snapshot
 
     def restore(self, snapshot):
         env = self.habitat_env
@@ -116,11 +159,16 @@ class StudyEnv(AudioNavRLEnv):
         # Replaying one in-progress episode also reconstructs task measures,
         # simulator orientation, current reward distance, and oracle cursor.
         env.episode_iterator = iter((self.by_index[snapshot["current"]],))
+        if self._gain_rng is not None:
+            self._forced_gain = snapshot["gain"]  # replay with the episode's own gain
         observations = self.reset()
+        self._forced_gain = None
         for action in snapshot["actions"]:
             observations, _, done, _ = self.step(action=action)
             if done:
                 raise RuntimeError("Resume replay reached a terminal step")
+        if self._gain_rng is not None:
+            self._gain_rng.bit_generator.state = snapshot["gain_rng"]
         for key, value in snapshot["iterator_state"].items():
             setattr(cursor, key, value)
         cursor.episodes = [self.by_index[i] for i in snapshot["cycle"]]
