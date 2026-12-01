@@ -162,6 +162,30 @@ class HybridAudio(nn.Module):
         return torch.cat((self.cnn(observations), self.jepa(observations)), dim=1)
 
 
+class BinauralMLP(nn.Module):
+    """MLP over the per-band interaural cues (study.features.BinauralCues)."""
+
+    def __init__(self, observation_space, hidden_size):
+        super().__init__()
+        width = observation_space.spaces["binaural_features"].shape[0]
+        self.net = nn.Sequential(nn.Linear(width, 256), nn.ReLU(), nn.Linear(256, hidden_size), nn.ReLU())
+
+    def forward(self, observations):
+        return self.net(observations["binaural_features"])
+
+
+class CnnAndBinaural(nn.Module):
+    """Upstream spectrogram CNN and the binaural-cue MLP side by side."""
+
+    def __init__(self, observation_space, hidden_size):
+        super().__init__()
+        self.cnn = AudioCNN(observation_space, hidden_size, "spectrogram")
+        self.binaural = BinauralMLP(observation_space, hidden_size)
+
+    def forward(self, observations):
+        return torch.cat((self.cnn(observations), self.binaural(observations)), dim=1)
+
+
 class SwappedNet(nn.Module):
     def __init__(self, observation_space, hidden_size, vision=False, audio=False, memory=False,
                  options=None):
@@ -172,13 +196,18 @@ class SwappedNet(nn.Module):
             DepthAndVision(observation_space, hidden_size)
             if vision else VisualCNN(observation_space, hidden_size, False)
         )
+        wide = options.get("audio_hybrid") or options.get("binaural_with_cnn")
         if audio and options.get("audio_hybrid"):
             self.audio_encoder = HybridAudio(observation_space, hidden_size)
         elif audio:
             self.audio_encoder = AudioProjection(observation_space, hidden_size)
+        elif options.get("binaural_with_cnn"):
+            self.audio_encoder = CnnAndBinaural(observation_space, hidden_size)
+        elif options.get("audio_binaural"):
+            self.audio_encoder = BinauralMLP(observation_space, hidden_size)
         else:
             self.audio_encoder = AudioCNN(observation_space, hidden_size, "spectrogram")
-        fused = hidden_size * (3 if options.get("audio_hybrid") else 2)
+        fused = hidden_size * (3 if wide else 2)
         if memory:
             self.state_encoder = CausalWindow(
                 fused, hidden_size, width=options.get("tf_width", 256),
@@ -197,7 +226,8 @@ class SwappedNet(nn.Module):
         return self.state_encoder(fused, state, masks)
 
 
-ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid")
+ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid",
+                "audio_binaural", "binaural_with_cnn")
 
 
 def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,

@@ -63,10 +63,61 @@ def audio_model_class(path, package="_replica_wavjepa_nat", module="modeling_wav
     return getattr(importlib.import_module(f"{package}.{module}"), name)
 
 
+BINAURAL_BANDS = 24
+BINAURAL_DIM = 5 * BINAURAL_BANDS
+
+
+class BinauralCues:
+    """Source-invariant interaural cues per band, on the GPU (study/probe_audio.py's
+    binaural_features in batched torch form): ILD/10 dB, std over frames of the frame ILD/10,
+    interaural coherence, and cos/sin of the cross-spectrum phase, for 24 log-spaced bands
+    between 100 Hz and 16 kHz. Ratios between the ears cancel the source level and spectrum
+    of a single static source; coherence falls with the reverberant (distance) share."""
+
+    def __init__(self, device, rate=44100, n_fft=1024, hop=512):
+        self.n_fft, self.hop = n_fft, hop
+        self.window = torch.hann_window(n_fft, device=device)
+        freqs = np.linspace(0, rate / 2, n_fft // 2 + 1)
+        edges = np.geomspace(100.0, 16000.0, BINAURAL_BANDS + 1)
+        masks = np.zeros((BINAURAL_BANDS, len(freqs)), dtype=np.float32)
+        for k, (lo, hi) in enumerate(zip(edges[:-1], edges[1:])):
+            band = (freqs >= lo) & (freqs < hi)
+            if not band.any():  # narrow low bands can fall between bins
+                band[np.argmin(np.abs(freqs - np.sqrt(lo * hi)))] = True
+            masks[k] = band / band.sum()
+        self.masks = torch.from_numpy(masks).to(device)  # (bands, freq), rows average
+
+    def __call__(self, wave):
+        if wave.ndim != 3 or wave.shape[1] != 2:
+            raise ValueError(f"Expected (batch, 2, samples), got {tuple(wave.shape)}")
+        batch = wave.shape[0]
+        with torch.autocast("cuda", enabled=False):
+            spec = torch.stft(wave.float().reshape(batch * 2, -1), self.n_fft, self.hop,
+                              window=self.window, center=False, return_complex=True)
+            spec = spec.reshape(batch, 2, *spec.shape[-2:])  # (B, ears, freq, frames)
+            eps = 1e-10
+            power = spec.real.square() + spec.imag.square()
+            band_power = torch.einsum("bcft,kf->bckt", power, self.masks)  # (B, ears, bands, frames)
+            left, right = band_power[:, 0].mean(-1), band_power[:, 1].mean(-1)
+            ild = 10 * torch.log10((left + eps) / (right + eps))
+            frame_ild = 10 * torch.log10((band_power[:, 0] + eps) / (band_power[:, 1] + eps))
+            cross = spec[:, 0] * spec[:, 1].conj()
+            cross_re = torch.einsum("bft,kf->bk", cross.real, self.masks) / spec.shape[-1]
+            cross_im = torch.einsum("bft,kf->bk", cross.imag, self.masks) / spec.shape[-1]
+            magnitude = torch.sqrt(cross_re.square() + cross_im.square())
+            coherence = magnitude / torch.sqrt(left * right + eps)
+            phase = torch.atan2(cross_im, cross_re)
+            cues = torch.cat((ild / 10, frame_ild.std(-1) / 10, coherence, phase.cos(), phase.sin()), 1)
+        if not torch.isfinite(cues).all():
+            raise ValueError("non-finite binaural cues")
+        return cues
+
+
 class FrozenFeatures:
     def __init__(self, device, vision=False, audio=False, encoder_precision="float32", loudness=False,
                  vision_mode="cls", vision_res=126, audio_mode="mean", cache_vision=False,
-                 audio_backbone="wavjepa", vision_backbone="dinov2"):
+                 audio_backbone="wavjepa", vision_backbone="dinov2", binaural=False):
+        self.binaural = BinauralCues(device) if binaural else None
         if encoder_precision not in ("float32", "bfloat16"):
             raise ValueError(encoder_precision)
         if loudness and not audio:
@@ -131,6 +182,9 @@ class FrozenFeatures:
             else:
                 shape = (2, self._audio_tokens(), self.audio.encoder_embedding_dim)
             result["audio_features"] = spaces.Box(-float("inf"), float("inf"), shape)
+        if self.binaural is not None:
+            result.pop("audiogoal", None)
+            result["binaural_features"] = spaces.Box(-float("inf"), float("inf"), (BINAURAL_DIM,))
         return spaces.Dict(result)
 
     def _encoder_context(self):
@@ -163,6 +217,10 @@ class FrozenFeatures:
                 obs["vision_features"] = torch.stack([self._vision_cache[key] for key in keys])
             else:
                 obs["vision_features"] = self._encode_vision(rgb)
+        if self.binaural is not None:
+            obs["binaural_features"] = self.binaural(obs["audiogoal"])
+            if self.audio is None:
+                obs.pop("audiogoal")
         if self.audio is not None:
             with self._encoder_context():
                 obs["audio_features"] = self._encode_audio(obs.pop("audiogoal"))
@@ -246,4 +304,5 @@ def features_for(variant, device, encoder_precision="float32", cache_vision=Fals
                           loudness=ex.get("loudness", False), vision_mode=ex.get("vision_mode", "cls"),
                           vision_res=ex.get("vision_res", 126), audio_mode=ex.get("audio_mode", "mean"),
                           cache_vision=cache_vision, audio_backbone=ex.get("audio_backbone", "wavjepa"),
-                          vision_backbone=ex.get("vision_backbone", "dinov2"))
+                          vision_backbone=ex.get("vision_backbone", "dinov2"),
+                          binaural=ex.get("audio_binaural", False))

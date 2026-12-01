@@ -78,9 +78,14 @@ EXTRAS["aud_gram_loud"] = {"audio_backbone": "gram", "loudness": True}
 
 def waveform_mode(variant):
     """Audio inputs a variant needs: False (spectrogram), True (waveform) or 'both'."""
+    ex = extras(variant)
+    if ex.get("binaural_with_cnn"):
+        return "both"  # spectrogram for the CNN, waveform for the interaural cues
+    if ex.get("audio_binaural"):
+        return True
     if not SCHEMES[variant][1]:
         return False
-    return "both" if extras(variant).get("audio_hybrid") else True
+    return "both" if ex.get("audio_hybrid") else True
 
 
 def extras(variant):
@@ -147,3 +152,13 @@ EXTRAS["cmb_dino_tok_ent10"] = {**EXTRAS["vis_dino_patch"], **EXTRAS["aud_tokens
 # uniform in +-12 dB, during training only, on the plain baseline recipe.
 SCHEMES["aug_gain12"] = (False, False, False, False)
 EXTRAS["aug_gain12"] = {"gain_aug_db": 12.0}
+
+
+# Source-invariant interaural cues (2026-12-02 probes): the binaural waveform is reduced to
+# per-band ILD, ILD std, interaural coherence and IPD (study.features.BinauralCues).
+# aud_binaural replaces the spectrogram CNN with an MLP on these cues; aud_cnn_binaural keeps
+# the CNN and adds the cues. Training recipe otherwise identical to the baseline.
+SCHEMES["aud_binaural"] = (False, False, False, False)
+EXTRAS["aud_binaural"] = {"audio_binaural": True}
+SCHEMES["aud_cnn_binaural"] = (False, False, False, False)
+EXTRAS["aud_cnn_binaural"] = {"audio_binaural": True, "binaural_with_cnn": True}
