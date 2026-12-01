@@ -42,6 +42,38 @@ def ground_truth(sim):
     return quadrant, nodes
 
 
+BANDS = np.geomspace(100.0, 16000.0, 25)  # 24 log-spaced bands
+
+
+def binaural_features(wave, rate=44100, n_fft=1024, hop=512):
+    """Source-invariant interaural cues per band from the 2-channel waveform.
+
+    For each band: ILD (dB), its std over frames, interaural coherence |E[L R*]| /
+    sqrt(E|L|^2 E|R|^2) (lower with more reverberation, i.e. distance), and the
+    interaural phase difference of the cross-spectrum as cos/sin. Ratios between the
+    ears cancel the source spectrum and level for a single static source.
+    """
+    from scipy.signal import stft
+    _, _, spec = stft(wave, fs=rate, nperseg=n_fft, noverlap=n_fft - hop, axis=-1)
+    left, right = spec[0], spec[1]  # (freq, frames)
+    freqs = np.linspace(0, rate / 2, left.shape[0])
+    eps = 1e-12
+    out = {"ild": [], "ild_std": [], "ic": [], "ipd_cos": [], "ipd_sin": []}
+    for lo, hi in zip(BANDS[:-1], BANDS[1:]):
+        band = (freqs >= lo) & (freqs < hi)
+        l, r = left[band], right[band]
+        pl, pr = (np.abs(l) ** 2).mean(), (np.abs(r) ** 2).mean()
+        cross = (l * np.conj(r)).mean()
+        frame_ild = 10 * np.log10(((np.abs(l) ** 2).mean(0) + eps) / ((np.abs(r) ** 2).mean(0) + eps))
+        out["ild"].append(10 * np.log10((pl + eps) / (pr + eps)))
+        out["ild_std"].append(frame_ild.std())
+        out["ic"].append(np.abs(cross) / np.sqrt(pl * pr + eps))
+        phase = np.angle(cross)
+        out["ipd_cos"].append(np.cos(phase))
+        out["ipd_sin"].append(np.sin(phase))
+    return {k: np.asarray(v, dtype=np.float32) for k, v in out.items()}
+
+
 def expert_step(sim):
     """Closed-loop shortest-path action (as StudyEnv.expert_action_closed_loop); None at goal."""
     here, goal = sim._receiver_position_index, sim._source_position_index
@@ -56,7 +88,7 @@ def expert_step(sim):
 
 def collect(args, label, split_file, checkpoints, device):
     config = replica_config(args.out / f"env-{label}", args.cache, label, split_path=split_file,
-                            seed=2027, workers=1)
+                            seed=2027, workers=1, waveform="both")
     from habitat.datasets import make_dataset
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
     every = sorted(episode_id(e) for e in dataset.episodes)
@@ -74,7 +106,7 @@ def collect(args, label, split_file, checkpoints, device):
         load_policy(policy, path)
         encoders.append(policy.net.audio_encoder)
     rows = {"cnn": [[] for _ in encoders], "ild": [], "level": [], "quadrant": [], "nodes": [],
-            "episode": []}
+            "episode": [], "bin_ild": [], "bin_ild_std": [], "bin_ic": [], "bin_ipd": []}
     seen = {}
     with torch.no_grad():
         for _ in range(len(keys)):
@@ -90,6 +122,11 @@ def collect(args, label, split_file, checkpoints, device):
                     rows["cnn"][i].append(encoder(batch)[0].float().cpu().numpy())
                 rows["ild"].append((spec[:, :, 0] - spec[:, :, 1]).mean(axis=1))
                 rows["level"].append(spec.mean(axis=1).reshape(-1))
+                cues = binaural_features(np.asarray(obs["audiogoal"], dtype=np.float64))
+                rows["bin_ild"].append(cues["ild"])
+                rows["bin_ild_std"].append(cues["ild_std"])
+                rows["bin_ic"].append(cues["ic"])
+                rows["bin_ipd"].append(np.concatenate([cues["ipd_cos"], cues["ipd_sin"]]))
                 quadrant, nodes = ground_truth(sim)
                 rows["quadrant"].append(quadrant)
                 rows["nodes"].append(nodes)
@@ -125,7 +162,10 @@ def probes(heard, unheard, n_models, train_fraction=0.7):
     train = heard["episode"] < int(train_fraction * n_eps)
     test = ~train
     feats = {f"cnn{i}": f"cnn{i}" for i in range(n_models)}
-    feats.update({"ild": "ild", "level": "level", "ild+level": ("ild", "level")})
+    feats.update({"ild": "ild", "level": "level", "ild+level": ("ild", "level"),
+                  "bin_ic": "bin_ic", "bin_ipd": "bin_ipd",
+                  "binaural": ("bin_ild", "bin_ild_std", "bin_ic", "bin_ipd"),
+                  "cnn0+binaural": ("cnn0", "bin_ild", "bin_ild_std", "bin_ic", "bin_ipd")})
     results = {}
 
     def safe(metric, y, *rest):
