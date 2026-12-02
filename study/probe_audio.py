@@ -81,6 +81,36 @@ def binaural_features(wave, rate=44100, n_fft=1024, hop=512):
     return out
 
 
+TF_BANDS = np.geomspace(100.0, 16000.0, 65)  # 64 log-spaced bands
+TF_POOL = 4  # frames averaged together
+
+
+def tf_features(wave, rate=44100, n_fft=1024, hop=512):
+    """Generic time-frequency binaural input, no hand-made cue formulas: per (band, frame)
+    the log power of each ear and the phase of the band-averaged cross-spectrum (cos, sin).
+    Channels: [log|L|^2, log|R|^2, cos IPD, sin IPD]; float16, shape (4, 64, frames/4)."""
+    from scipy.signal import stft
+    _, _, spec = stft(wave, fs=rate, nperseg=n_fft, noverlap=n_fft - hop, axis=-1)
+    freqs = np.linspace(0, rate / 2, spec.shape[1])
+    frames = spec.shape[-1] // TF_POOL * TF_POOL
+    spec = spec[..., :frames]
+    out = np.zeros((4, len(TF_BANDS) - 1, frames // TF_POOL), dtype=np.float32)
+    for k, (lo, hi) in enumerate(zip(TF_BANDS[:-1], TF_BANDS[1:])):
+        band = (freqs >= lo) & (freqs < hi)
+        if not band.any():
+            band = np.zeros_like(band)
+            band[np.argmin(np.abs(freqs - np.sqrt(lo * hi)))] = True
+        l, r = spec[0, band], spec[1, band]  # (bins, frames)
+        pool = lambda x: x.reshape(x.shape[0], -1, TF_POOL).mean(axis=(0, 2))
+        out[0, k] = np.log10(pool(np.abs(l) ** 2) + 1e-12)
+        out[1, k] = np.log10(pool(np.abs(r) ** 2) + 1e-12)
+        cross = pool(l * np.conj(r))
+        out[2, k], out[3, k] = np.cos(np.angle(cross)), np.sin(np.angle(cross))
+    if not np.isfinite(out).all():
+        raise ValueError("non-finite tf features")
+    return out.astype(np.float16)
+
+
 def expert_step(sim):
     """Closed-loop shortest-path action (as StudyEnv.expert_action_closed_loop); None at goal."""
     here, goal = sim._receiver_position_index, sim._source_position_index
@@ -113,7 +143,7 @@ def collect(args, label, split_file, checkpoints, device):
         load_policy(policy, path)
         encoders.append(policy.net.audio_encoder)
     rows = {"cnn": [[] for _ in encoders], "ild": [], "level": [], "quadrant": [], "nodes": [],
-            "episode": [], "bin_ild": [], "bin_ild_std": [], "bin_ic": [], "bin_ipd": []}
+            "episode": [], "bin_ild": [], "bin_ild_std": [], "bin_ic": [], "bin_ipd": [], "tf": []}
     seen = {}
     with torch.no_grad():
         for _ in range(len(keys)):
@@ -134,6 +164,7 @@ def collect(args, label, split_file, checkpoints, device):
                 rows["bin_ild_std"].append(cues["ild_std"])
                 rows["bin_ic"].append(cues["ic"])
                 rows["bin_ipd"].append(np.concatenate([cues["ipd_cos"], cues["ipd_sin"]]))
+                rows["tf"].append(tf_features(np.asarray(obs["audiogoal"], dtype=np.float64)))
                 quadrant, nodes = ground_truth(sim)
                 rows["quadrant"].append(quadrant)
                 rows["nodes"].append(nodes)
