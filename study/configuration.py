@@ -79,6 +79,8 @@ EXTRAS["aud_gram_loud"] = {"audio_backbone": "gram", "loudness": True}
 def waveform_mode(variant):
     """Audio inputs a variant needs: False (spectrogram), True (waveform) or 'both'."""
     ex = extras(variant)
+    if ex.get("pointgoal"):
+        return "pointgoal"
     if ex.get("binaural_with_cnn"):
         return "both"  # spectrogram for the CNN, waveform for the interaural cues
     if ex.get("audio_binaural"):
@@ -127,7 +129,12 @@ def replica_config(
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
-    if waveform == "both":  # waveform for WavJEPA plus the upstream spectrogram
+    if waveform == "pointgoal":  # navigation ceiling: goal vector instead of any audio
+        config.TASK_CONFIG.TASK.SENSORS = ["POINTGOAL_WITH_GPS_COMPASS_SENSOR"]
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.DIMENSIONALITY = 2
+        config.TASK_CONFIG.TASK.GOAL_SENSOR_UUID = "pointgoal_with_gps_compass"
+    elif waveform == "both":  # waveform for WavJEPA plus the upstream spectrogram
         config.TASK_CONFIG.TASK.SENSORS = ["SPECTROGRAM_SENSOR", "AUDIOGOAL_SENSOR"]
         config.TASK_CONFIG.TASK.GOAL_SENSOR_UUID = "audiogoal"
     elif waveform:
@@ -179,3 +186,19 @@ SCHEMES["aud_bin_no_ipd"] = (False, False, False, False)
 EXTRAS["aud_bin_no_ipd"] = {"audio_binaural": True, "binaural_groups": ["ild", "ild_std", "ic"]}
 SCHEMES["aud_bin_no_ild"] = (False, False, False, False)
 EXTRAS["aud_bin_no_ild"] = {"audio_binaural": True, "binaural_groups": ["ic", "ipd"]}
+
+
+# 2026-12-02: with hearing fixed by binaural cues, the remaining failures are navigation
+# failures on episodes whose path bends around walls (path/euclid > 1.6). Re-test the
+# proposal's vision and memory upgrades on top of the binaural audio (bottleneck shift).
+SCHEMES["bin_dino"] = (True, False, False, False)
+EXTRAS["bin_dino"] = {"audio_binaural": True, "vision_mode": "patch", "vision_res": 126}
+SCHEMES["bin_gru2"] = (False, False, False, False)
+EXTRAS["bin_gru2"] = {"audio_binaural": True, "gru_layers": 2}
+SCHEMES["bin_gtrxl"] = (False, False, True, False)
+EXTRAS["bin_gtrxl"] = {"audio_binaural": True, "tf_gated": True, "lr_warmup_updates": 100}
+
+# Navigation ceiling: same RGB-D CNN / GRU / PPO agent given the true goal vector
+# (GPS+compass, polar) instead of audio. Its SPL bounds what perfect hearing could reach.
+SCHEMES["pointgoal_nav"] = (False, False, False, False)
+EXTRAS["pointgoal_nav"] = {"pointgoal": True}

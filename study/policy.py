@@ -227,12 +227,14 @@ class SwappedNet(nn.Module):
 
 
 ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid",
-                "audio_binaural", "binaural_with_cnn")
+                "audio_binaural", "binaural_with_cnn", "pointgoal")
 
 
 def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,
                 options=None):
     arch = {k: v for k, v in (options or {}).items() if k in ARCH_OPTIONS}
+    if arch.get("pointgoal"):  # upstream PointGoal agent: RGB-D CNN + goal vector, no audio
+        return AudioNavBaselinePolicy(observations, actions, "pointgoal_with_gps_compass", hidden_size)
     if not (vision or audio or memory or arch):
         return AudioNavBaselinePolicy(observations, actions, "spectrogram", hidden_size)
     net = SwappedNet(observations, hidden_size, vision=vision, audio=audio, memory=memory, options=arch)

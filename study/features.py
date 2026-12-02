@@ -183,7 +183,7 @@ class FrozenFeatures:
 
     def observation_space(self, raw):
         result = {key: sensor for key, sensor in raw.spaces.items()
-                  if key in {"rgb", "depth", "spectrogram", "audiogoal"}}
+                  if key in {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}}
         if self.vision is not None:
             del result["rgb"]
             width = self.vision.config.hidden_size
@@ -223,7 +223,7 @@ class FrozenFeatures:
 
     @torch.no_grad()
     def __call__(self, raw):
-        allowed = {"rgb", "depth", "spectrogram", "audiogoal"}
+        allowed = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}
         obs = batch_obs([{key: value for key, value in frame.items() if key in allowed}
                          for frame in raw], device=self.device)
         if self.vision is not None:
