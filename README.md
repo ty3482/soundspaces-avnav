@@ -1,51 +1,50 @@
-# SoundSpaces AudioGoal on Replica
+# SoundSpaces AudioGoal on Replica: what actually limits the agent?
+
+**Question (proposal).** The AV-Nav agent (RGB-D CNN + binaural-spectrogram CNN → GRU → PPO) must walk to an invisible sound source and stop on it. Which part limits it — seeing, hearing, memory, or training — and do modern replacements (frozen DINOv2/CLIP, frozen WavJEPA/GRAM, Transformer memory, imitation pretraining) help?
+
+**Answer.** None of the proposed modern swaps beats the plain baseline once evaluation is fair. The two real bottlenecks are **action decoding** and **sound-specific hearing**; fixing them gives +15 (heard) / +25 (unheard) SPL over the original protocol.
+
+## Key findings
+
+1. **Evaluation decides the ranking.** Greedy (argmax) actions loop until the 500-step limit (60–70% of episodes); upstream-style sampling (T=1) loses ≈20 SPL to random detours. Sampling at **temperature 0.5** (chosen on validation) is best: baseline 55.6→67.8 heard, 44.7→53.7 unheard, with no retraining. The earlier "WavJEPA helps" (greedy) and "PPO entropy 0.10 helps" results were decoding effects.
+2. **Proposal swaps: no gain.** Vision (DINOv2 CLS/patch, CLIP), memory (2-layer GRU, GTrXL), imitation (BC, DAgger), frozen audio encoders (WavJEPA, GRAM-T) and their combinations are equal to or worse than the baseline; GTrXL is significantly worse. The goal is invisible, so vision only helps avoid obstacles.
+3. **The bottleneck is generalising to new sounds.** Unheard episodes fail twice as often (31% vs 14%), and most unheard failures end within 1.5 m of the goal. Linear probes show the trained CNN *does* encode direction and distance for new sounds, but in a **sound-specific** way (distance R² 0.8 heard → below 0 unheard). Random source gain (±12 dB) does not fix it, so unknown loudness is not the main cause.
+4. **Fix: source-invariant binaural cues.** Replacing the spectrogram CNN with per-band interaural level difference, interaural coherence and phase difference computed from the waveform (`aud_binaural`) gives **+16.4 unheard SPL (significant, all 3 seeds)**, success 69%→85%, and removes the heard/unheard gap (70.5 vs 70.1).
+5. **Longer training overfits** the 9 training scenes / 73 sounds: validation peaks at 3–6M steps and declines up to 15M.
+6. **Validation is a weak selector** (4 scenes, 11 unseen sounds): it repeatedly ranked frozen encoders above the baseline while test disagreed. All claims above use test results.
+
+## Results (test SPL, 0–100, mean of 3 seeds, 5M steps, temperature chosen on validation)
+
+| Configuration | Heard | Unheard | Δ vs. baseline (H / U) |
+| --- | ---: | ---: | ---: |
+| Baseline AV-Nav (T=0.5) | 67.8 | 53.7 | — |
+| **Binaural cues only** (`aud_binaural`) | 70.5 | **70.1** | +2.7 / **+16.4\*** |
+| CNN + binaural cues (`aud_cnn_binaural`) | **72.7** | 64.1 | +4.8 / **+10.4\*** |
+| Frozen GRAM-T audio | 67.2 | 53.6 | −0.6 / −0.1 |
+| Frozen WavJEPA tokens | 61.8 | 55.6 | **−6.1\*** / +1.9 |
+| PPO entropy 0.10 | 64.6 | 53.5 | −3.3 / −0.2 |
+| 2-layer GRU memory | 64.2 | 51.3 | −3.6 / −2.4 |
+| Frozen DINOv2 patch vision | 61.2 | 45.9 | −6.6 / −7.8 |
+| GTrXL memory | 56.1 | 37.9 | **−11.8\*** / **−15.8\*** |
+| *Baseline, original sampling (T=1)* | 55.6 | 44.7 | |
+| *Baseline, greedy* | 35.2 | 26.5 | |
+| *Official AV-Nav `unheard.pth` (T=1 / T=0.5)* | 58.6 / 64.0 | 35.4 / 40.2 | |
+
+Heard and unheard tests share the same 1,000 start/goal geometries on held-out scenes and differ only in the sound (73 training sounds vs. 18 never-heard sounds; [split manifest](splits/v1.0.0/manifest.json)). Δ is paired by seed; \* = the 95% paired t-interval excludes 0. Caveats: 3 seeds; Replica only, with 646 of 1,000 test episodes in one scene (the binaural gain holds in both main scenes); hand-designed cues.
 
 ## Reproduce
 
-Run from the repo root on the original A100 Slurm cluster with the [Replica data, encoders, and environment prepared](study/README.md#cluster-setup).
+Cluster setup: [study/README.md](study/README.md#cluster-setup). Each run trains from a read-only code snapshot and records its recipe, environment and asset hashes.
 
 ```bash
-export PATH="/cm/shared/apps/slurm/current/bin:$PATH"
-export PYTHONDONTWRITEBYTECODE=1
-root=/gpfs/scratch/th3482/projects/soundspaces_avnav
-id="repro-$(date -u +%Y%m%dT%H%M%SZ)"
-worktree="$root/worktrees/$id"
-runs="$root/runs/$id"
-
-mkdir -p "$root/worktrees"
-git worktree add --detach "$worktree" ff293140cc5237d4d8d5ca192dc21a9e9a1ef802
-python3 -m study.submit_matrix --worktree "$worktree" --runs "$runs" \
-  --gpu a100 --forecast study/results/v1.0.0/a100-forecast.json
+# train (two runs share one A100); variant names are in study/configuration.py
+study/lanes.sh <worktree> <runs-dir> 5000000 "aud_binaural:101 aud_binaural:202" \
+  --val-sample --keep-val-weights --eval-sharding episode
+# evaluate a checkpoint on a split at a sampling temperature
+EVAL_EXTRA="--temperature 0.5" study/eval_split.sh <code-snapshot> \
+  splits/LATEST/test_paired_unheard.json.gz testU-T0.5 <out-dir> <run-dir>:best.pth
 ```
 
-This submits 18 jobs. Each job trains, selects its best checkpoint, and runs both tests. After the jobs finish, aggregate the results.
-
-```bash
-jobs=$(cut -f1 "$runs"/*/slurm-segments.tsv | sort -u | paste -sd, -)
-sacct -X -nP -j "$jobs" -o JobIDRaw,ElapsedRaw,AllocTRES%180 > "$runs/accounting.tsv"
-python3 -m study.summarize --runs "$runs" --accounting "$runs/accounting.tsv" \
-  --out "$runs/results.json"
-```
-
-## Experiments
-
-- **Baseline** uses RGB-D and binaural spectrogram CNNs, a GRU, and PPO. Four variants each change one component. The combined variant applies all four.
-- **Training** uses 4,999,500 environment transitions per run and seeds 101, 202, and 303. Checkpoints are selected by SPL on 500 unseen-sound validation episodes.
-- **Testing** uses the same 1,000 episode geometries in both splits on held-out Replica scenes. Heard uses training sounds. Unheard uses held-out sounds. [Split manifest](splits/v1.0.0/manifest.json)
-
-## Results
-
-| Configuration | Heard SPL | Unheard SPL | Unheard Δ vs. baseline | A100 GPU-hours / run |
-| --- | ---: | ---: | ---: | ---: |
-| PPO baseline | 33.61 ± 0.76 | 25.12 ± 1.66 | — | 4.49 |
-| Frozen DINOv2 vision + depth CNN | 32.66 ± 2.10 | 23.01 ± 1.86 | −2.11 ± 0.68 | 7.28 |
-| Frozen WavJEPA-Nat audio | **35.55 ± 0.35** | **31.03 ± 1.16** | **+5.91 ± 1.14** | 15.64 |
-| 32-step Transformer memory | 28.69 ± 0.77 | 19.89 ± 0.63 | −5.22 ± 1.16 | 5.53 |
-| Behavior cloning + PPO | 32.27 ± 0.95 | 20.59 ± 1.57 | −4.53 ± 1.97 | 4.54 |
-| All four changes | 20.29 ± 0.73 | 16.17 ± 0.18 | −8.95 ± 1.61 | 20.42 |
-
-SPL is path-length-weighted success on a 0–100 scale. Values are mean ± sample SD across three seeds. GPU-hours include training and evaluation.
-
-**WavJEPA improved unheard SPL in all three seeds.** The combined policy was 8.04 SPL points below the additive prediction on heard sounds and 3.00 below on unheard sounds. [Metrics JSON](study/results/v1.0.0/results.json) · [Validation curves](study/results/v1.0.0/validation-spl.png)
+Analysis tools: `study/probe_audio.py` (linear probes), `study/make_val_heard.py` (heard-sound validation split), `study/check_binaural.py` and `study/check_gain_aug.py` (feature checks). The original greedy 18-run matrix is [v1.0.0](study/results/v1.0.0/results.json) (commit `ff29314`).
 
 Built on [SoundSpaces v0.1.2](https://github.com/facebookresearch/sound-spaces/blob/66563626acc141a636699394c2b1731ffa685704/README.md) and Habitat 0.1.7. [License](LICENSE)
