@@ -162,3 +162,20 @@ SCHEMES["aud_binaural"] = (False, False, False, False)
 EXTRAS["aud_binaural"] = {"audio_binaural": True}
 SCHEMES["aud_cnn_binaural"] = (False, False, False, False)
 EXTRAS["aud_cnn_binaural"] = {"audio_binaural": True, "binaural_with_cnn": True}
+
+
+# 2026-12-02 follow-ups on aud_binaural. Remaining failures are far from the goal on long
+# episodes, where only the step-to-step loudness change (a source-invariant gradient) helps:
+# aud_bin_level adds the per-ear broadband log level; aud_bin_level_gain also randomises the
+# source gain per training episode so that only level *changes* stay informative.
+# Ablations drop one cue group each.
+SCHEMES["aud_bin_level"] = (False, False, False, False)
+EXTRAS["aud_bin_level"] = {"audio_binaural": True, "binaural_level": True}
+SCHEMES["aud_bin_level_gain"] = (False, False, False, False)
+EXTRAS["aud_bin_level_gain"] = {"audio_binaural": True, "binaural_level": True, "gain_aug_db": 12.0}
+SCHEMES["aud_bin_no_ic"] = (False, False, False, False)
+EXTRAS["aud_bin_no_ic"] = {"audio_binaural": True, "binaural_groups": ["ild", "ild_std", "ipd"]}
+SCHEMES["aud_bin_no_ipd"] = (False, False, False, False)
+EXTRAS["aud_bin_no_ipd"] = {"audio_binaural": True, "binaural_groups": ["ild", "ild_std", "ic"]}
+SCHEMES["aud_bin_no_ild"] = (False, False, False, False)
+EXTRAS["aud_bin_no_ild"] = {"audio_binaural": True, "binaural_groups": ["ic", "ipd"]}

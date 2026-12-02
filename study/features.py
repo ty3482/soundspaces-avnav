@@ -64,7 +64,12 @@ def audio_model_class(path, package="_replica_wavjepa_nat", module="modeling_wav
 
 
 BINAURAL_BANDS = 24
+BINAURAL_GROUPS = ("ild", "ild_std", "ic", "ipd")  # ipd contributes cos and sin
 BINAURAL_DIM = 5 * BINAURAL_BANDS
+
+
+def binaural_dim(groups=BINAURAL_GROUPS, level=False):
+    return BINAURAL_BANDS * sum(2 if g == "ipd" else 1 for g in groups) + (2 if level else 0)
 
 
 class BinauralCues:
@@ -74,7 +79,15 @@ class BinauralCues:
     between 100 Hz and 16 kHz. Ratios between the ears cancel the source level and spectrum
     of a single static source; coherence falls with the reverberant (distance) share."""
 
-    def __init__(self, device, rate=44100, n_fft=1024, hop=512):
+    def __init__(self, device, rate=44100, n_fft=1024, hop=512, groups=BINAURAL_GROUPS, level=False):
+        # groups: subset of BINAURAL_GROUPS kept (ablations); level appends the per-ear
+        # broadband log10 RMS (absolute loudness: sound-specific on its own, but its change
+        # between steps is source-invariant; pair it with gain augmentation in training).
+        unknown = set(groups) - set(BINAURAL_GROUPS)
+        if unknown or not groups:
+            raise ValueError(f"binaural groups {groups}")
+        self.groups, self.level = tuple(g for g in BINAURAL_GROUPS if g in groups), level
+        self.dim = binaural_dim(self.groups, level)
         self.n_fft, self.hop = n_fft, hop
         self.window = torch.hann_window(n_fft, device=device)
         freqs = np.linspace(0, rate / 2, n_fft // 2 + 1)
@@ -107,7 +120,12 @@ class BinauralCues:
             magnitude = torch.sqrt(cross_re.square() + cross_im.square())
             coherence = magnitude / torch.sqrt(left * right + eps)
             phase = torch.atan2(cross_im, cross_re)
-            cues = torch.cat((ild / 10, frame_ild.std(-1) / 10, coherence, phase.cos(), phase.sin()), 1)
+            parts = {"ild": [ild / 10], "ild_std": [frame_ild.std(-1) / 10], "ic": [coherence],
+                     "ipd": [phase.cos(), phase.sin()]}
+            chosen = [p for g in self.groups for p in parts[g]]
+            if self.level:
+                chosen.append(torch.log10(wave.float().square().mean(-1).sqrt() + 1e-6))
+            cues = torch.cat(chosen, 1)
         if not torch.isfinite(cues).all():
             raise ValueError("non-finite binaural cues")
         return cues
@@ -116,8 +134,10 @@ class BinauralCues:
 class FrozenFeatures:
     def __init__(self, device, vision=False, audio=False, encoder_precision="float32", loudness=False,
                  vision_mode="cls", vision_res=126, audio_mode="mean", cache_vision=False,
-                 audio_backbone="wavjepa", vision_backbone="dinov2", binaural=False):
-        self.binaural = BinauralCues(device) if binaural else None
+                 audio_backbone="wavjepa", vision_backbone="dinov2", binaural=False,
+                 binaural_groups=BINAURAL_GROUPS, binaural_level=False):
+        self.binaural = (BinauralCues(device, groups=binaural_groups, level=binaural_level)
+                         if binaural else None)
         if encoder_precision not in ("float32", "bfloat16"):
             raise ValueError(encoder_precision)
         if loudness and not audio:
@@ -184,7 +204,7 @@ class FrozenFeatures:
             result["audio_features"] = spaces.Box(-float("inf"), float("inf"), shape)
         if self.binaural is not None:
             result.pop("audiogoal", None)
-            result["binaural_features"] = spaces.Box(-float("inf"), float("inf"), (BINAURAL_DIM,))
+            result["binaural_features"] = spaces.Box(-float("inf"), float("inf"), (self.binaural.dim,))
         return spaces.Dict(result)
 
     def _encoder_context(self):
@@ -305,4 +325,6 @@ def features_for(variant, device, encoder_precision="float32", cache_vision=Fals
                           vision_res=ex.get("vision_res", 126), audio_mode=ex.get("audio_mode", "mean"),
                           cache_vision=cache_vision, audio_backbone=ex.get("audio_backbone", "wavjepa"),
                           vision_backbone=ex.get("vision_backbone", "dinov2"),
-                          binaural=ex.get("audio_binaural", False))
+                          binaural=ex.get("audio_binaural", False),
+                          binaural_groups=tuple(ex.get("binaural_groups", BINAURAL_GROUPS)),
+                          binaural_level=ex.get("binaural_level", False))
