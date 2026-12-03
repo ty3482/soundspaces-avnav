@@ -182,7 +182,8 @@ class LearnedAudio:
     def __init__(self, device, asset):
         from study.repr_train import TfCnn
         payload = torch.load(WEIGHTS / asset / "encoder.pth", map_location="cpu", weights_only=True)
-        self.encoder = TfCnn()
+        self.view = payload.get("input", "all")  # assets before the 'diff' option used 'all'
+        self.encoder = TfCnn(in_channels=3 if self.view == "diff" else 4)
         self.encoder.load_state_dict(payload["encoder"], strict=True)
         self.encoder = self.encoder.to(device).eval()
         for p in self.encoder.parameters():
@@ -193,7 +194,8 @@ class LearnedAudio:
 
     def __call__(self, wave):
         with torch.no_grad():
-            return self.encoder((self.tf(wave) - self.mean) / self.std)
+            from study.repr_train import tf_view
+            return self.encoder((tf_view(self.tf(wave), self.view) - self.mean) / self.std)
 
 
 class FrozenFeatures:

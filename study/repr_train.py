@@ -22,11 +22,23 @@ import torch.nn.functional as F
 from torch import nn
 
 
+def tf_view(x, mode):
+    """'all': [log|L|^2, log|R|^2, cos IPD, sin IPD]; 'diff': interaural-difference input
+    [log|L|^2 - log|R|^2, cos IPD, sin IPD], which cancels the source spectrum by construction
+    (works on numpy arrays and torch tensors with the channel axis at 1)."""
+    if mode == "all":
+        return x
+    if mode != "diff":
+        raise ValueError(mode)
+    parts = (x[:, 0] - x[:, 1], x[:, 2], x[:, 3])
+    return torch.stack(parts, 1) if torch.is_tensor(x) else np.stack(parts, 1)
+
+
 class TfCnn(nn.Module):
-    def __init__(self, dim=128):
+    def __init__(self, dim=128, in_channels=4):
         super().__init__()
         self.body = nn.Sequential(
-            nn.Conv2d(4, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(in_channels, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
             nn.Conv2d(32, 64, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
             nn.Conv2d(64, 128, 3, padding=1), nn.ReLU(), nn.AdaptiveAvgPool2d(1), nn.Flatten(),
             nn.Linear(128, dim))
@@ -142,6 +154,7 @@ def main():
     parser.add_argument("--temperature", type=float, default=0.1)
     parser.add_argument("--unfreeze", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--input", choices=("all", "diff"), default="all", help="tfcnn input view")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
@@ -153,10 +166,12 @@ def main():
     heard, unheard = load(args.data / "test-heard.npz", key), load(args.data / "test-unheard.npz", key)
     stats = None
     if args.model == "tfcnn":
-        x = v0["x"].astype(np.float32)
+        for d in (v0, v1, heard, unheard):
+            d["x"] = tf_view(d["x"].astype(np.float32), args.input)
+        x = v0["x"]
         stats = (torch.tensor(x.mean(axis=(0, 2, 3), keepdims=True), device=device),
                  torch.tensor(x.std(axis=(0, 2, 3), keepdims=True) + 1e-6, device=device))
-        encoder = TfCnn().to(device)
+        encoder = TfCnn(in_channels=v0["x"].shape[1]).to(device)
     else:
         encoder = WavJepa(device, unfreeze=args.unfreeze).to(device)
     heads = Heads().to(device)
@@ -194,7 +209,7 @@ def main():
         print(json.dumps(log[-1]), flush=True)
     result = {"args": {k: str(v) for k, v in vars(args).items()}, "train_log": log,
               "eval": evaluate(encoder, heads, heard, unheard, args.model, stats, device)}
-    torch.save({"encoder": encoder.state_dict(), "heads": heads.state_dict(),
+    torch.save({"encoder": encoder.state_dict(), "heads": heads.state_dict(), "input": args.input,
                 "stats": [s.cpu() for s in stats] if stats else None}, args.out / "encoder.pth")
     (args.out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result["eval"]), flush=True)
