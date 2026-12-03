@@ -115,7 +115,9 @@ def evaluate(encoder, heads, heard, unheard, model_name, stats, device):
             q, near, dist = (t.numpy() for t in heads(z.to(device)) for t in [t.cpu()])
             m = test & (d["quadrant"] >= 0)
             res[f"head_quadrant_bacc_{tag}"] = balanced_accuracy_score(d["quadrant"][m], q[m].argmax(1))
-            res[f"head_near_auc_{tag}"] = roc_auc_score((d["nodes"][test] <= 1).astype(int), near[test])
+            y_near = (d["nodes"][test] <= 1).astype(int)
+            res[f"head_near_auc_{tag}"] = (roc_auc_score(y_near, near[test]) if len(set(y_near)) > 1
+                                           else float("nan"))
             res[f"head_logdist_r2_{tag}"] = r2_score(np.log1p(d["nodes"][test]), dist[test])
     zh, zu = zh.numpy(), zu.numpy()
     m_tr = train & (heard["quadrant"] >= 0)
