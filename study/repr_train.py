@@ -155,6 +155,8 @@ def main():
     parser.add_argument("--unfreeze", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--input", choices=("all", "diff"), default="all", help="tfcnn input view")
+    parser.add_argument("--init", type=Path, help="encoder.pth from study.repr_pretrain (broad binaural data)")
+    parser.add_argument("--freeze-encoder", action="store_true", help="train only the heads (transfer probe)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
@@ -174,6 +176,15 @@ def main():
         encoder = TfCnn(in_channels=v0["x"].shape[1]).to(device)
     else:
         encoder = WavJepa(device, unfreeze=args.unfreeze).to(device)
+    if args.init:
+        payload = torch.load(args.init, map_location="cpu")
+        assert payload["model"] == args.model and payload["input"] == args.input, (payload["model"], payload["input"])
+        missing, unexpected = encoder.load_state_dict(payload["encoder"], strict=True)
+        print(json.dumps({"init": str(args.init), "missing": missing, "unexpected": unexpected}), flush=True)
+    if args.freeze_encoder:
+        for p in encoder.parameters():
+            p.requires_grad = False
+        args.contrastive = 0.0  # an InfoNCE term only trains the encoder
     heads = Heads().to(device)
     params = [p for p in list(encoder.parameters()) + list(heads.parameters()) if p.requires_grad]
     print(json.dumps({"trainable_params": sum(p.numel() for p in params),
@@ -185,7 +196,7 @@ def main():
                           torch.from_numpy(np.log1p(v0["nodes"][idx]).astype(np.float32)).to(device))
     log = []
     for epoch in range(args.epochs):
-        encoder.train()
+        encoder.train(not args.freeze_encoder)
         total = []
         for idx in np.array_split(rng.permutation(len(v0["nodes"])), max(1, len(v0["nodes"]) // args.batch)):
             a = encoder(to_input(v0["x"][idx], args.model, stats, device))
