@@ -131,11 +131,77 @@ class BinauralCues:
         return cues
 
 
+class TfInput:
+    """GPU twin of study.probe_audio.tf_features (scipy.signal.stft defaults: periodic Hann,
+    nperseg 1024, hop 512, zero boundary of 512 on both sides, end padding to whole frames,
+    'spectrum' scaling 1/sum(window)). Output (B, 4, 64, frames//4): log10 band power of each
+    ear and cos/sin of the band-averaged cross-spectrum phase, pooled over 4 frames."""
+
+    def __init__(self, device, rate=44100, n_fft=1024, hop=512, bands=64, pool=4):
+        self.n_fft, self.hop, self.pool = n_fft, hop, pool
+        self.window = torch.hann_window(n_fft, periodic=True, device=device, dtype=torch.float64)
+        freqs = np.linspace(0, rate / 2, n_fft // 2 + 1)
+        edges = np.geomspace(100.0, 16000.0, bands + 1)
+        masks = np.zeros((bands, len(freqs)))
+        for k, (lo, hi) in enumerate(zip(edges[:-1], edges[1:])):
+            band = (freqs >= lo) & (freqs < hi)
+            if not band.any():
+                band[np.argmin(np.abs(freqs - np.sqrt(lo * hi)))] = True
+            masks[k] = band / band.sum()
+        self.masks = torch.from_numpy(masks).to(device)  # (bands, freq) float64, rows average
+
+    def __call__(self, wave):
+        batch, ears, samples = wave.shape
+        with torch.autocast("cuda", enabled=False):
+            x = wave.double().reshape(batch * ears, samples)
+            half = self.n_fft // 2
+            padded_len = samples + 2 * half
+            frames = -(-(padded_len - self.n_fft) // self.hop) + 1
+            extra = (frames - 1) * self.hop + self.n_fft - padded_len
+            x = F.pad(x, (half, half + extra))
+            spec = torch.stft(x, self.n_fft, self.hop, window=self.window, center=False,
+                              return_complex=True) / self.window.sum()
+            spec = spec.reshape(batch, ears, *spec.shape[-2:])
+            keep = spec.shape[-1] // self.pool * self.pool
+            spec = spec[..., :keep]
+            pool = lambda z: z.reshape(*z.shape[:-1], keep // self.pool, self.pool).mean(-1)
+            power = spec.real.square() + spec.imag.square()
+            band_power = pool(torch.einsum("bcft,kf->bckt", power, self.masks))
+            cross = spec[:, 0] * spec[:, 1].conj()
+            re = pool(torch.einsum("bft,kf->bkt", cross.real, self.masks))
+            im = pool(torch.einsum("bft,kf->bkt", cross.imag, self.masks))
+            phase = torch.atan2(im, re)
+            out = torch.stack((torch.log10(band_power[:, 0] + 1e-12), torch.log10(band_power[:, 1] + 1e-12),
+                               phase.cos(), phase.sin()), 1)
+        return out.float()
+
+
+class LearnedAudio:
+    """Frozen audio encoder learned offline (study/repr_train.py, tfcnn) on TfInput."""
+
+    def __init__(self, device, asset):
+        from study.repr_train import TfCnn
+        payload = torch.load(WEIGHTS / asset / "encoder.pth", map_location="cpu", weights_only=True)
+        self.encoder = TfCnn()
+        self.encoder.load_state_dict(payload["encoder"], strict=True)
+        self.encoder = self.encoder.to(device).eval()
+        for p in self.encoder.parameters():
+            p.requires_grad = False
+        self.mean, self.std = (t.to(device) for t in payload["stats"])
+        self.tf = TfInput(device)
+        self.dim = self.encoder.body[-1].out_features
+
+    def __call__(self, wave):
+        with torch.no_grad():
+            return self.encoder((self.tf(wave) - self.mean) / self.std)
+
+
 class FrozenFeatures:
     def __init__(self, device, vision=False, audio=False, encoder_precision="float32", loudness=False,
                  vision_mode="cls", vision_res=126, audio_mode="mean", cache_vision=False,
                  audio_backbone="wavjepa", vision_backbone="dinov2", binaural=False,
-                 binaural_groups=BINAURAL_GROUPS, binaural_level=False):
+                 binaural_groups=BINAURAL_GROUPS, binaural_level=False, audio_learned=None):
+        self.learned = LearnedAudio(device, audio_learned) if audio_learned else None
         self.binaural = (BinauralCues(device, groups=binaural_groups, level=binaural_level)
                          if binaural else None)
         if encoder_precision not in ("float32", "bfloat16"):
@@ -202,6 +268,9 @@ class FrozenFeatures:
             else:
                 shape = (2, self._audio_tokens(), self.audio.encoder_embedding_dim)
             result["audio_features"] = spaces.Box(-float("inf"), float("inf"), shape)
+        if self.learned is not None:
+            result.pop("audiogoal", None)
+            result["learned_audio"] = spaces.Box(-float("inf"), float("inf"), (self.learned.dim,))
         if self.binaural is not None:
             result.pop("audiogoal", None)
             result["binaural_features"] = spaces.Box(-float("inf"), float("inf"), (self.binaural.dim,))
@@ -237,10 +306,12 @@ class FrozenFeatures:
                 obs["vision_features"] = torch.stack([self._vision_cache[key] for key in keys])
             else:
                 obs["vision_features"] = self._encode_vision(rgb)
+        if self.learned is not None:
+            obs["learned_audio"] = self.learned(obs["audiogoal"])
         if self.binaural is not None:
             obs["binaural_features"] = self.binaural(obs["audiogoal"])
-            if self.audio is None:
-                obs.pop("audiogoal")
+        if (self.learned is not None or self.binaural is not None) and self.audio is None:
+            obs.pop("audiogoal")
         if self.audio is not None:
             with self._encoder_context():
                 obs["audio_features"] = self._encode_audio(obs.pop("audiogoal"))
@@ -327,4 +398,5 @@ def features_for(variant, device, encoder_precision="float32", cache_vision=Fals
                           vision_backbone=ex.get("vision_backbone", "dinov2"),
                           binaural=ex.get("audio_binaural", False),
                           binaural_groups=tuple(ex.get("binaural_groups", BINAURAL_GROUPS)),
-                          binaural_level=ex.get("binaural_level", False))
+                          binaural_level=ex.get("binaural_level", False),
+                          audio_learned=ex.get("audio_learned"))

@@ -81,6 +81,8 @@ def waveform_mode(variant):
     ex = extras(variant)
     if ex.get("pointgoal"):
         return "pointgoal"
+    if ex.get("audio_learned"):
+        return True
     if ex.get("binaural_with_cnn"):
         return "both"  # spectrogram for the CNN, waveform for the interaural cues
     if ex.get("audio_binaural"):
@@ -202,3 +204,13 @@ EXTRAS["bin_gtrxl"] = {"audio_binaural": True, "tf_gated": True, "lr_warmup_upda
 # (GPS+compass, polar) instead of audio. Its SPL bounds what perfect hearing could reach.
 SCHEMES["pointgoal_nav"] = (False, False, False, False)
 EXTRAS["pointgoal_nav"] = {"pointgoal": True}
+
+
+# Learned replacement for the hand-designed binaural cues (2026-12-03): a small CNN on a
+# phase-preserving time-frequency input, trained offline with geometry heads (and optionally
+# InfoNCE across sounds) on training scenes and training sounds only (study/repr_train.py),
+# then frozen; the RL agent sees its 128-d embedding through an MLP.
+SCHEMES["aud_learned"] = (False, False, False, False)
+EXTRAS["aud_learned"] = {"audio_learned": "repr-tfcnn-nocontrast-f4600dd"}
+SCHEMES["aud_learned_contrast"] = (False, False, False, False)
+EXTRAS["aud_learned_contrast"] = {"audio_learned": "repr-tfcnn-contrast-f4600dd"}

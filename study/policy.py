@@ -174,6 +174,18 @@ class BinauralMLP(nn.Module):
         return self.net(observations["binaural_features"])
 
 
+class LearnedMLP(nn.Module):
+    """MLP over the frozen offline-learned audio embedding (study.features.LearnedAudio)."""
+
+    def __init__(self, observation_space, hidden_size):
+        super().__init__()
+        width = observation_space.spaces["learned_audio"].shape[0]
+        self.net = nn.Sequential(nn.Linear(width, 256), nn.ReLU(), nn.Linear(256, hidden_size), nn.ReLU())
+
+    def forward(self, observations):
+        return self.net(observations["learned_audio"])
+
+
 class CnnAndBinaural(nn.Module):
     """Upstream spectrogram CNN and the binaural-cue MLP side by side."""
 
@@ -203,6 +215,8 @@ class SwappedNet(nn.Module):
             self.audio_encoder = AudioProjection(observation_space, hidden_size)
         elif options.get("binaural_with_cnn"):
             self.audio_encoder = CnnAndBinaural(observation_space, hidden_size)
+        elif options.get("audio_learned"):
+            self.audio_encoder = LearnedMLP(observation_space, hidden_size)
         elif options.get("audio_binaural"):
             self.audio_encoder = BinauralMLP(observation_space, hidden_size)
         else:
@@ -227,7 +241,7 @@ class SwappedNet(nn.Module):
 
 
 ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid",
-                "audio_binaural", "binaural_with_cnn", "pointgoal")
+                "audio_binaural", "binaural_with_cnn", "pointgoal", "audio_learned")
 
 
 def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,

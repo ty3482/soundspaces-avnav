@@ -58,7 +58,7 @@ test -f "$env_dir/.FROZEN"
 sha256sum "$env_dir"/{environment.sha256,conda-explicit.txt,pip-freeze.txt} \
   "$release/downloads.sha256" "$cache/observations.sha256" \
   "$cache/egl-runtime.sha256" \
-  "$assets"/{dinov2-small-ed25f3a31f01632728cabb09d1542f84ab7b0056,wavjepa-nat-base-15d95ff67fa98117b17e83a1653bbca97877ff6f-py38-v1,gramt-binaural-time-a24b1444d1ad1a06bf1f18a97ea69d88e598b052-py38-v1,clip-vit-base-patch16-57c216476eefef5ab752ec549e440a49ae4ae5f3}/SHA256SUMS \
+  "$assets"/{dinov2-small-ed25f3a31f01632728cabb09d1542f84ab7b0056,wavjepa-nat-base-15d95ff67fa98117b17e83a1653bbca97877ff6f-py38-v1,gramt-binaural-time-a24b1444d1ad1a06bf1f18a97ea69d88e598b052-py38-v1,clip-vit-base-patch16-57c216476eefef5ab752ec549e440a49ae4ae5f3,repr-tfcnn-nocontrast-f4600dd,repr-tfcnn-contrast-f4600dd}/SHA256SUMS \
   splits/LATEST/manifest.json > "$run_dir/assets-$SLURM_JOB_ID.sha256"
 if [[ -f "$run_dir/assets.sha256" ]]; then
   cmp "$run_dir/assets.sha256" "$run_dir/assets-$SLURM_JOB_ID.sha256"
