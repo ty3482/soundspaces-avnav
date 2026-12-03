@@ -214,3 +214,9 @@ SCHEMES["aud_learned"] = (False, False, False, False)
 EXTRAS["aud_learned"] = {"audio_learned": "repr-tfcnn-nocontrast-f4600dd"}
 SCHEMES["aud_learned_contrast"] = (False, False, False, False)
 EXTRAS["aud_learned_contrast"] = {"audio_learned": "repr-tfcnn-contrast-f4600dd"}
+# Learned encoder on the interaural-difference input (study/repr_train.py --input diff):
+# the source spectrum cancels by construction, everything else is learned.
+SCHEMES["aud_learned_diff"] = (False, False, False, False)
+EXTRAS["aud_learned_diff"] = {"audio_learned": "repr-tfcnn-diff-nocontrast-85f7201"}
+SCHEMES["aud_learned_diff_contrast"] = (False, False, False, False)
+EXTRAS["aud_learned_diff_contrast"] = {"audio_learned": "repr-tfcnn-diff-contrast-85f7201"}
