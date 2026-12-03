@@ -178,7 +178,8 @@ def main():
         encoder = WavJepa(device, unfreeze=args.unfreeze).to(device)
     if args.init:
         payload = torch.load(args.init, map_location="cpu")
-        assert payload["model"] == args.model and payload["input"] == args.input, (payload["model"], payload["input"])
+        assert payload["model"] == args.model, payload["model"]
+        assert args.model != "tfcnn" or payload["input"] == args.input, (payload["input"], args.input)
         missing, unexpected = encoder.load_state_dict(payload["encoder"], strict=True)
         print(json.dumps({"init": str(args.init), "missing": missing, "unexpected": unexpected}), flush=True)
     if args.freeze_encoder:
