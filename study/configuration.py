@@ -220,3 +220,8 @@ SCHEMES["aud_learned_diff"] = (False, False, False, False)
 EXTRAS["aud_learned_diff"] = {"audio_learned": "repr-tfcnn-diff-nocontrast-85f7201"}
 SCHEMES["aud_learned_diff_contrast"] = (False, False, False, False)
 EXTRAS["aud_learned_diff_contrast"] = {"audio_learned": "repr-tfcnn-diff-contrast-85f7201"}
+# Same tf-CNN (full input), first pretrained on broad binaural data that shares nothing with the
+# task (Nat-HEAR ESC-50: 50 environmental sound classes rendered in Matterport rooms, 3D direction
+# regression, study/repr_pretrain.py), then fine-tuned like aud_learned_contrast (repr_train --init).
+SCHEMES["aud_learned_nathear"] = (False, False, False, False)
+EXTRAS["aud_learned_nathear"] = {"audio_learned": "repr-tfcnn-nathear-all-contrast-e5e0968"}
