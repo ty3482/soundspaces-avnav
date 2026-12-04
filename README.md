@@ -32,7 +32,7 @@
 | *2-layer GRU + binaural cues (8 paired seeds, vs. binaural)* | | | *+3.7 / +4.4* |
 | *Learned tf-CNN, interaural input + InfoNCE (V100, vs. binaural)* | *76.9* | *70.6* | *+6.0 / −0.7* |
 | *Same tf-CNN, Nat-HEAR pretrained (V100, vs. binaural)* | *73.8* | *68.7* | *+2.9 / −2.6* |
-| *PointGoal (exact goal vector, no audio), V100* | *54.4* | *51.5* | |
+| *PointGoal (exact goal vector, no audio), V100* | *51.5* | *51.5* | |
 | *Baseline, original sampling (T=1)* | 55.6 | 44.7 | |
 | *Baseline, greedy* | 35.2 | 26.5 | |
 | *Official AV-Nav `unheard.pth` (T=1 / T=0.5)* | 58.6 / 64.0 | 35.4 / 40.2 | |
