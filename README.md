@@ -40,6 +40,8 @@
 | *Baseline, greedy* | 35.2 | 26.5 | |
 | *Official AV-Nav `unheard.pth` (T=1 / T=0.5)* | 58.6 / 64.0 | 35.4 / 40.2 | |
 
+**Comparison with published results (upstream protocol: sampled actions at T=1).** At T=1, `bin_gru2_map` scores **71.8 heard / 72.4 unheard SPL** (success 92.3 / 92.2%, 5 seeds; `aud_binaural` 59.7 / 59.9). Published Replica results: unheard best 49.9 (AV-WaN + BDATP, IJCNN 2026) and 46.7 (ORAN, ICCV 2023); heard best 89.2 (TDGP, SMC 2026) and 86.6 (AV-WaN, ICLR 2021). Our paired test uses the official test geometry and the official unheard test sounds, but our own seeded sound assignment (the release lacks Replica `test_multiple_unheard`); the official AV-Nav `unheard.pth` scores 35.4 unheard here vs. 34.7 published. Our map uses the agent's pose (as AV-WaN's maps do). We are far ahead on unheard sounds and behind the best heard results.
+
 Heard and unheard tests share the same 1,000 start/goal geometries on held-out scenes and differ only in the sound (73 training sounds vs. 18 never-heard sounds; [split manifest](splits/v1.0.0/manifest.json)). Δ is paired by seed; \* = the 95% paired t-interval excludes 0. Caveats: 3 seeds; Replica only, with 646 of 1,000 test episodes in one scene (the binaural gain holds in both main scenes); hand-designed cues.
 
 ## Reproduce
