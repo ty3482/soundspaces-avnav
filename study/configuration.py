@@ -238,3 +238,9 @@ SCHEMES["bin_map"] = (False, False, False, False)
 EXTRAS["bin_map"] = {**EXTRAS["aud_binaural"], "spatial_map": True}
 SCHEMES["bin_gru2_map"] = (False, False, False, False)
 EXTRAS["bin_gru2_map"] = {**EXTRAS["bin_gru2"], "spatial_map": True}
+
+# Most source-invariant learned encoder (runs/diag-identity-v2: same-pose/different-sound
+# embedding change 0.025 of total variance vs 0.12 for the interaural-ratio proxy of the
+# handcrafted cues): Nat-HEAR pretraining + task fine-tuning with an invariance loss (w=10).
+SCHEMES["aud_learned_inv"] = (False, False, False, False)
+EXTRAS["aud_learned_inv"] = {"audio_learned": "repr-tfcnn-nathear-inv10-22a8dd4"}
