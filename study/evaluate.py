@@ -242,6 +242,7 @@ def main():
         args.out, args.cache, args.split, split_path=args.split_path, seed=args.seed,
         workers=args.workers, waveform=waveform_mode(variant), official_depth=official,
         rendered=not args.render_live, spatial_map=extras(variant).get("spatial_map", False),
+        dataset=extras(variant).get("dataset", "replica"),
     )
     device = torch.device("cuda:0")
     precision, sharding, cache = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene", False)

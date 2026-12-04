@@ -17,7 +17,9 @@ for spec in "$@"; do
   mkdir -p "$out"
   sha256sum "$run_dir/$ckpt" > "$out/checkpoint.sha256"
   export AVNAV_RUNTIME_HOME="$out/runtime-home" HF_MODULES_CACHE="$out/hf-modules"
-  bash study/runtime.sh study.evaluate --cache "$scratch/data/observations-habitat017-v1" \
+  cache="$scratch/data/observations-habitat017-v1"
+  [[ $variant == mp3d_* ]] && cache="$scratch/data/observations-habitat017-mp3d-v1"
+  bash study/runtime.sh study.evaluate --cache "$cache" \
     --out "$out/$label" --variant "$variant" --checkpoint "$run_dir/$ckpt" \
     --split "$label" --split-path "$split_file" --sample --seed 2027 --workers 4 ${EVAL_EXTRA:-}
 done

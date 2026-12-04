@@ -8,6 +8,12 @@ from ss_baselines.av_nav.config.default import get_config
 
 
 UPSTREAM_CONFIG = "ss_baselines/av_nav/config/audionav/replica/train_telephone/audiogoal_depth.yaml"
+# Official SoundSpaces v0.1.2 MP3D task (copied verbatim from upstream commit 6656362):
+# 1 m grid (forward step), 16 kHz RIRs, scenes in data/scene_datasets/mp3d.
+UPSTREAM_CONFIG_MP3D = "ss_baselines/av_nav/config/audionav/mp3d/train_telephone/audiogoal_depth.yaml"
+# MP3D RIRs are kept as one uncompressed tar per scene plus a member index
+# (study/fetch: data/binaural_rirs_tar/<scene>.tar, .index.json); see soundspaces/simulator.py.
+MP3D_RIR_TAR = "tar:data/binaural_rirs_tar"
 SCHEMES = {
     "baseline": (False, False, False, False),
     "vision": (True, False, False, False),
@@ -112,8 +118,12 @@ def replica_config(
     official_depth=False,
     rendered=True,
     spatial_map=False,
+    dataset="replica",
 ):
-    config = get_config(UPSTREAM_CONFIG, model_dir=str(run_dir))
+    if dataset not in ("replica", "mp3d"):
+        raise ValueError(dataset)
+    config = get_config(UPSTREAM_CONFIG if dataset == "replica" else UPSTREAM_CONFIG_MP3D,
+                        model_dir=str(run_dir))
     config.defrost()
     config.SEED = seed
     config.TASK_CONFIG.SEED = seed
@@ -129,6 +139,8 @@ def replica_config(
         config.TASK_CONFIG.ENVIRONMENT.ITERATOR_OPTIONS.SHUFFLE = False
     if split_path is not None:
         config.TASK_CONFIG.DATASET.DATA_PATH = str(Path(split_path).resolve())
+    if dataset == "mp3d":
+        config.TASK_CONFIG.SIMULATOR.AUDIO.BINAURAL_RIR_DIR = MP3D_RIR_TAR
     if spatial_map:  # egocentric spatial memory observation (study.spatial_map)
         config.STUDY_SPATIAL_MAP = True
         config.STUDY_SPATIAL_MAP_DEPTH = spatial_map == "depth"
@@ -252,3 +264,16 @@ EXTRAS["aud_learned_inv"] = {"audio_learned": "repr-tfcnn-nathear-inv10-22a8dd4"
 # add walls and floor seen in the depth image to the same map.
 SCHEMES["bin_gru2_mapd"] = (False, False, False, False)
 EXTRAS["bin_gru2_mapd"] = {**EXTRAS["bin_gru2"], "spatial_map": "depth"}
+
+
+def dataset_of(variant):
+    """'mp3d' for the MP3D replication variants (mp3d_<replica variant>), else 'replica'."""
+    return extras(variant).get("dataset", "replica")
+
+
+# MP3D replication (2026-12-04): the three key Replica configurations, unchanged, on the
+# official SoundSpaces MP3D task and splits (train_multiple, val_multiple_unheard,
+# test_multiple / test_multiple_unheard). Designs were frozen on Replica; nothing is tuned here.
+for _name in ("baseline", "aud_binaural", "bin_gru2_map"):
+    SCHEMES[f"mp3d_{_name}"] = SCHEMES[_name]
+    EXTRAS[f"mp3d_{_name}"] = {**EXTRAS.get(_name, {}), "dataset": "mp3d"}

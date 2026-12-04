@@ -8,7 +8,7 @@ learned by the policy (a small CNN, study.policy.MapCNN).
 
 Pose = the agent's current graph node and heading in the discrete Replica simulator, i.e.
 perfect odometry (the standard assumption of map-based audio-visual navigation, e.g. AV-WaN).
-Grid: SIZE x SIZE cells of CELL metres (Replica's node spacing), centred on the agent, rotated
+Grid: SIZE x SIZE cells of the navigation grid spacing (Replica 0.5 m, MP3D 1.0 m), centred on the agent, rotated
 so that the agent faces up (row decreasing = ahead, column increasing = to the right).
 Channels:
   0 visits   log1p(number of steps the agent spent at the node of that cell)
@@ -29,7 +29,7 @@ resume-by-replay (StudyEnv.restore) reconstructs it exactly.
 import numpy as np
 from gym import spaces
 
-SIZE, CELL, KEY = 31, 0.5, "spatial_map"
+SIZE, KEY = 31, "spatial_map"
 # The config places the camera 1.25 m above the agent, but floor pixels in Replica put the floor
 # 1.06-1.20 m (median 1.10) below the camera (the navigation nodes sit above the floor), so
 # heights are measured from 1.10 m below the camera and the bands leave >= 0.13 m margin.
@@ -50,6 +50,8 @@ class SpatialMapMixin:
 
     def _map_init(self, config):
         self._map_on = bool(config.get("STUDY_SPATIAL_MAP", False))
+        # cell = the simulator's navigation grid (Replica 0.5 m, MP3D 1.0 m)
+        self._cell = float(config.TASK_CONFIG.SIMULATOR.GRID_SIZE)
         self._map_depth = self._map_on and bool(config.get("STUDY_SPATIAL_MAP_DEPTH", False))
         if self._map_on:
             channels = 5 if self._map_depth else 3
@@ -93,7 +95,7 @@ class SpatialMapMixin:
         return observations
 
     def _world_cell(self, x, z):
-        return (int(np.rint((x - self._origin[0]) / CELL)), int(np.rint((z - self._origin[1]) / CELL)))
+        return (int(np.rint((x - self._origin[0]) / self._cell)), int(np.rint((z - self._origin[1]) / self._cell)))
 
     def _project_depth(self, depth, here, heading):
         d = np.asarray(depth, dtype=np.float64)[::STRIDE, ::STRIDE, 0] * MAX_DEPTH
@@ -123,7 +125,7 @@ class SpatialMapMixin:
 
         def cell(point):
             d = np.asarray(point) - np.asarray(here)
-            row, col = c - int(np.rint(d @ f / CELL)), c + int(np.rint(d @ r / CELL))
+            row, col = c - int(np.rint(d @ f / self._cell)), c + int(np.rint(d @ r / self._cell))
             return (row, col) if 0 <= row < SIZE and 0 <= col < SIZE else None
 
         for node, count in self._visits.items():
@@ -133,7 +135,7 @@ class SpatialMapMixin:
                 out[2][rc] = np.clip((self._levels[node] - level) / 10.0, -3.0, 3.0)
         for node, h in self._bumps:
             p = self._points[node]
-            ahead = (p[0] + CELL * np.cos(np.deg2rad(h)), p[1] + CELL * np.sin(np.deg2rad(h)))
+            ahead = (p[0] + self._cell * np.cos(np.deg2rad(h)), p[1] + self._cell * np.sin(np.deg2rad(h)))
             rc = cell(ahead)
             if rc is not None:
                 out[1][rc] = 1.0
@@ -142,9 +144,9 @@ class SpatialMapMixin:
                 if not cells:
                     continue
                 ij = np.array(sorted(cells), dtype=np.float64)
-                d = np.asarray(self._origin) + ij * CELL - np.asarray(here)
-                rows = c - np.rint(d @ f / CELL).astype(int)
-                cols = c + np.rint(d @ r / CELL).astype(int)
+                d = np.asarray(self._origin) + ij * self._cell - np.asarray(here)
+                rows = c - np.rint(d @ f / self._cell).astype(int)
+                cols = c + np.rint(d @ r / self._cell).astype(int)
                 keep = (rows >= 0) & (rows < SIZE) & (cols >= 0) & (cols < SIZE)
                 out[channel][rows[keep], cols[keep]] = 1.0
         return out

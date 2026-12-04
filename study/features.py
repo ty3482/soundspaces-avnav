@@ -91,7 +91,9 @@ class BinauralCues:
         self.n_fft, self.hop = n_fft, hop
         self.window = torch.hann_window(n_fft, device=device)
         freqs = np.linspace(0, rate / 2, n_fft // 2 + 1)
-        edges = np.geomspace(100.0, 16000.0, BINAURAL_BANDS + 1)
+        # 100 Hz - 16 kHz at 44.1 kHz (Replica); capped at 0.95 x Nyquist for lower rates
+        # (MP3D RIRs are 16 kHz: 100 Hz - 7.6 kHz), so no band is empty.
+        edges = np.geomspace(100.0, min(16000.0, 0.95 * rate / 2), BINAURAL_BANDS + 1)
         masks = np.zeros((BINAURAL_BANDS, len(freqs)), dtype=np.float32)
         for k, (lo, hi) in enumerate(zip(edges[:-1], edges[1:])):
             band = (freqs >= lo) & (freqs < hi)
@@ -202,10 +204,11 @@ class FrozenFeatures:
     def __init__(self, device, vision=False, audio=False, encoder_precision="float32", loudness=False,
                  vision_mode="cls", vision_res=126, audio_mode="mean", cache_vision=False,
                  audio_backbone="wavjepa", vision_backbone="dinov2", binaural=False,
-                 binaural_groups=BINAURAL_GROUPS, binaural_level=False, audio_learned=None, spatial_map=False):
+                 binaural_groups=BINAURAL_GROUPS, binaural_level=False, audio_learned=None, spatial_map=False,
+                 audio_rate=44100):
         self.learned = LearnedAudio(device, audio_learned) if audio_learned else None
         self.spatial_map = spatial_map
-        self.binaural = (BinauralCues(device, groups=binaural_groups, level=binaural_level)
+        self.binaural = (BinauralCues(device, rate=audio_rate, groups=binaural_groups, level=binaural_level)
                          if binaural else None)
         if encoder_precision not in ("float32", "bfloat16"):
             raise ValueError(encoder_precision)
@@ -408,4 +411,5 @@ def features_for(variant, device, encoder_precision="float32", cache_vision=Fals
                           binaural=ex.get("audio_binaural", False),
                           binaural_groups=tuple(ex.get("binaural_groups", BINAURAL_GROUPS)),
                           binaural_level=ex.get("binaural_level", False),
-                          audio_learned=ex.get("audio_learned"), spatial_map=ex.get("spatial_map", False))
+                          audio_learned=ex.get("audio_learned"), spatial_map=ex.get("spatial_map", False),
+                          audio_rate=16000 if ex.get("dataset") == "mp3d" else 44100)

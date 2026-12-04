@@ -31,7 +31,12 @@ elif [[ $1 != --from-snapshot ]]; then
   test "$(git -C "$worktree" rev-parse HEAD)" = "$commit"
   test "$(git -C "$worktree" rev-parse 'HEAD^{tree}')" = "$tree"
   test -z "$(git -C "$worktree" status --porcelain=v1 --untracked-files=all)"
-  ln -s "$scratch/data/replica-v1" "$staging/data"
+  # MP3D replication variants (mp3d_*) use the MP3D data root; everything else Replica.
+  if [[ $1 == mp3d_* ]]; then
+    ln -s "$scratch/data/mp3d-v1" "$staging/data"
+  else
+    ln -s "$scratch/data/replica-v1" "$staging/data"
+  fi
   (cd "$staging"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$run_dir/source.sha256"
   printf '%s\n%s\n' "$commit" "$tree" > "$run_dir/git-revision.txt"
   cp "$BASH_SOURCE" "$run_dir/batch-script.sh"
@@ -50,6 +55,11 @@ cd "$run_dir/source"
 cache="$scratch/data/observations-habitat017-v1"
 assets="$scratch/data/encoder_weights"
 release="$scratch/data/replica-v1"
+if [[ $variant == mp3d_* ]]; then
+  cache="$scratch/data/observations-habitat017-mp3d-v1"
+  release="$scratch/data/mp3d-v1"
+  test "$(readlink data)" = "$release"
+fi
 env_dir="$scratch/envs/habitat017-pytorch241-v1"
 test -f "$release/.READY"
 test -f "$cache/.READY"
@@ -79,6 +89,19 @@ export HF_MODULES_CACHE="$run_dir/hf-modules"
 if [[ ! -f "$run_dir/completed.json" ]]; then
   bash study/runtime.sh study.train --cache "$cache" --out "$run_dir" \
     --variant "$variant" --seed "$seed" --steps "$steps" "$@"
+fi
+if [[ $variant == mp3d_* ]]; then
+  # Official MP3D test splits (heard = test_multiple, unheard = test_multiple_unheard),
+  # upstream-style sampled actions; the T-selected evaluation runs separately (eval_split.sh).
+  for split in heard unheard; do
+    official=$([[ $split == heard ]] && echo test_multiple || echo test_multiple_unheard)
+    if [[ ! -f "$run_dir/test-sampled-$split/metrics.json" ]]; then
+      bash study/runtime.sh study.evaluate --cache "$cache" --out "$run_dir/test-sampled-$split" \
+        --variant "$variant" --checkpoint "$run_dir/best.pth" --split "$official" --sample --seed 2027
+    fi
+  done
+  touch "$run_dir/.COMPLETE"
+  exit 0
 fi
 for split in heard unheard; do
   if [[ ! -f "$run_dir/test-$split/metrics.json" ]]; then

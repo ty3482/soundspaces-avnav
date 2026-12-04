@@ -16,6 +16,8 @@ import librosa
 import scipy
 from scipy.io import wavfile
 from scipy.signal import fftconvolve
+import io
+import json
 import numpy as np
 import networkx as nx
 from gym import spaces
@@ -89,6 +91,34 @@ class DummySimulator:
 
     def close(self):
         pass
+
+
+class _RirTar:
+    """Study addition (MP3D): read single binaural RIRs from one uncompressed tar per scene,
+    <root>/<scene>.tar, located through <root>/<scene>.index.json ({member: [offset, size]}),
+    instead of millions of extracted .wav files. Members are addressed by '<angle>/<r>_<s>.wav'
+    (their last two path components). A missing member raises FileNotFoundError, as a missing
+    file does on the extracted layout."""
+
+    def __init__(self, root):
+        self.root, self.scene, self.stream, self.members = root, None, None, None
+
+    def read(self, scene, relative):
+        if scene != self.scene:
+            if self.stream is not None:
+                self.stream.close()
+            with open(os.path.join(self.root, scene + '.index.json')) as f:
+                index = json.load(f)
+            self.members = {'/'.join(name.split('/')[-2:]): tuple(v) for name, v in index.items()}
+            if len(self.members) != len(index):
+                raise RuntimeError('ambiguous RIR members in {}'.format(scene))
+            self.stream = open(os.path.join(self.root, scene + '.tar'), 'rb')
+            self.scene = scene
+        if relative not in self.members:
+            raise FileNotFoundError('{}: {}'.format(scene, relative))
+        offset, size = self.members[relative]
+        self.stream.seek(offset)
+        return wavfile.read(io.BytesIO(self.stream.read(size)))
 
 
 @registry.register_simulator()
@@ -266,6 +296,14 @@ class SoundSpacesSim(Simulator, ABC):
             new_state.sensor_states = {}
             agent.set_state(new_state, reset_sensors)
             return True
+
+    def _read_rir(self, path):
+        root = self.config.AUDIO.BINAURAL_RIR_DIR
+        if not root.startswith('tar:'):
+            return wavfile.read(path)
+        if getattr(self, '_rir_tar', None) is None:
+            self._rir_tar = _RirTar(root[len('tar:'):])
+        return self._rir_tar.read(self.current_scene_name, os.path.relpath(path, self.binaural_rir_dir))
 
     @property
     def binaural_rir_dir(self):
@@ -573,7 +611,7 @@ class SoundSpacesSim(Simulator, ABC):
             binaural_rir_file = os.path.join(self.binaural_rir_dir, str(self.azimuth_angle), '{}_{}.wav'.format(
                 self._receiver_position_index, self._source_position_index))
             try:
-                sampling_freq, binaural_rir = wavfile.read(binaural_rir_file)  # float32
+                sampling_freq, binaural_rir = self._read_rir(binaural_rir_file)  # float32
             except ValueError:
                 logging.warning("{} file is not readable".format(binaural_rir_file))
                 binaural_rir = np.zeros((sampling_rate, 2)).astype(np.float32)
@@ -606,7 +644,7 @@ class SoundSpacesSim(Simulator, ABC):
                 binaural_rir_file = os.path.join(self.binaural_rir_dir, str(self.azimuth_angle), '{}_{}.wav'.format(
                     self._receiver_position_index, self._distractor_position_index))
                 try:
-                    sampling_freq, distractor_rir = wavfile.read(binaural_rir_file)
+                    sampling_freq, distractor_rir = self._read_rir(binaural_rir_file)
                 except ValueError:
                     logging.warning("{} file is not readable".format(binaural_rir_file))
                     distractor_rir = np.zeros((self.config.AUDIO.RIR_SAMPLING_RATE, 2)).astype(np.float32)

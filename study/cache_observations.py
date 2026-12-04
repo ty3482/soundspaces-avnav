@@ -1,4 +1,4 @@
-"""Cache upstream Habitat RGB and depth at the SoundSpaces Replica graph nodes."""
+"""Cache upstream Habitat RGB and depth at the SoundSpaces graph nodes (Replica or MP3D)."""
 
 import argparse
 import os
@@ -13,14 +13,17 @@ from soundspaces.simulator import SoundSpacesSim
 from study.configuration import replica_config
 
 
-def cache_scene(scene, root):
-    output = root / "replica" / f"{scene}.pkl"
+MESH = {"replica": "{scene}/habitat/mesh_semantic.ply", "mp3d": "{scene}/{scene}.glb"}
+
+
+def cache_scene(scene, root, dataset="replica"):
+    output = root / dataset / f"{scene}.pkl"
     if output.is_file():
         return
     started = time.monotonic()
-    print(f"Opening Replica scene {scene}", flush=True)
-    mesh = Path("data/scene_datasets/replica") / scene / "habitat/mesh_semantic.ply"
-    config = replica_config(root, root, rendered=False).TASK_CONFIG.SIMULATOR.clone()
+    print(f"Opening {dataset} scene {scene}", flush=True)
+    mesh = Path("data/scene_datasets") / dataset / MESH[dataset].format(scene=scene)
+    config = replica_config(root, root, rendered=False, dataset=dataset).TASK_CONFIG.SIMULATOR.clone()
     config.defrost()
     config.SCENE = str(mesh)
     config.freeze()
@@ -55,11 +58,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--scenes", nargs="*")
+    parser.add_argument("--dataset", choices=("replica", "mp3d"), default="replica")
     args = parser.parse_args()
-    scenes = args.scenes or sorted(p.name for p in Path("data/metadata/replica").iterdir()
+    scenes = args.scenes or sorted(p.name for p in Path(f"data/metadata/{args.dataset}").iterdir()
                                    if p.is_dir())
     for scene in scenes:
-        cache_scene(scene, args.cache)
+        cache_scene(scene, args.cache, args.dataset)
 
 
 if __name__ == "__main__":
