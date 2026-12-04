@@ -8,6 +8,10 @@ Data: runs/diag-repr-v1/data train-view0/1 (training scenes, 73 training sounds,
 sounds at the same poses). A multinomial logistic regression predicts the sound from each
 representation; train/test are split by episode (no shared trajectories). Also reported: the
 same probe for quadrant (geometry) so identity can be compared with useful spatial content.
+Second measure, at the representation's own scale (what a policy MLP sees, no
+standardisation): pair_sensitivity = mean over held-out poses of ||z(sound a) - z(sound b)||^2
+divided by 2 x the total variance of z; 0 = fully source-invariant, ~1 = varies with the sound
+as much as across all samples. Uses the paired views (same pose, different sounds).
 Representations:
   spectrum      per-ear log band power (2 x 64), time-averaged   -> carries the source spectrum
   ild_ipd       interaural log ratio + cos/sin IPD (3 x 64), time-averaged; proxy for the
@@ -29,7 +33,8 @@ def representations(x, assets, weights):
     out = {"spectrum": x[:, :2].mean(-1).reshape(len(x), -1),
            "ild_ipd": tf_view(x, "diff").mean(-1).reshape(len(x), -1)}
     for asset in assets:
-        payload = torch.load(weights / asset / "encoder.pth", map_location="cpu")
+        folder = Path(asset) if "/" in asset else weights / asset  # asset name or run directory
+        payload = torch.load(folder / "encoder.pth", map_location="cpu")
         view = payload.get("input", "all")
         v = tf_view(x, view)
         net = TfCnn(in_channels=v.shape[1])
@@ -41,7 +46,7 @@ def representations(x, assets, weights):
         with torch.no_grad():
             for i in range(0, len(v), 1024):
                 z.append(net((torch.from_numpy(v[i:i + 1024]) - mean) / std).numpy())
-        out[asset] = np.concatenate(z)
+        out[asset if "/" not in asset else "/".join(Path(asset).parts[-2:])] = np.concatenate(z)
     return out
 
 
@@ -64,13 +69,14 @@ def main():
     p.add_argument("--max-samples", type=int, default=12000)
     args = p.parse_args()
     rng = np.random.default_rng(0)
-    xs, sounds, quads, eps = [], [], [], []
-    for view in ("train-view0.npz", "train-view1.npz"):
-        d = np.load(args.data / view)
-        xs.append(d["tf"]), sounds.append(d["sound"]), quads.append(d["quadrant"]), eps.append(d["episode"])
-    x, sound, quad, ep = (np.concatenate(a) for a in (xs, sounds, quads, eps))
-    keep = np.sort(rng.choice(len(x), min(args.max_samples, len(x)), replace=False))
-    x, sound, quad, ep = x[keep], sound[keep], quad[keep], ep[keep]
+    d0, d1 = np.load(args.data / "train-view0.npz"), np.load(args.data / "train-view1.npz")
+    poses = np.sort(rng.choice(len(d0["sound"]), min(args.max_samples // 2, len(d0["sound"])), replace=False))
+    assert (d0["nodes"][poses] == d1["nodes"][poses]).all() and (d0["episode"][poses] == d1["episode"][poses]).all()
+    x = np.concatenate([d0["tf"][poses], d1["tf"][poses]])
+    sound = np.concatenate([d0["sound"][poses], d1["sound"][poses]])
+    quad = np.concatenate([d0["quadrant"][poses], d1["quadrant"][poses]])
+    ep = np.concatenate([d0["episode"][poses], d1["episode"][poses]])
+    half = len(poses)
     episodes = np.unique(ep)
     test_eps = set(rng.choice(episodes, len(episodes) // 5, replace=False).tolist())
     test = np.array([e in test_eps for e in ep])
@@ -81,7 +87,10 @@ def main():
               "chance_quadrant": 0.25, "probes": {}}
     qmask_tr, qmask_te = train & (quad >= 0), test & (quad >= 0)
     for name, z in reps.items():
+        za, zb = z[:half][test[:half]], z[half:][test[:half]]
+        total = z[test].var(0).sum()
         result["probes"][name] = {"dim": int(z.shape[1]),
+                                  "pair_sensitivity": float(((za - zb) ** 2).sum(1).mean() / (2 * total)),
                                   "sound_bacc": probe(z, sound, train, test),
                                   "quadrant_bacc": probe(z, quad, qmask_tr, qmask_te)}
         print(name, json.dumps(result["probes"][name]), flush=True)
