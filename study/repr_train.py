@@ -170,6 +170,9 @@ def main():
     parser.add_argument("--input", choices=("all", "diff"), default="all", help="tfcnn input view")
     parser.add_argument("--init", type=Path, help="encoder.pth from study.repr_pretrain (broad binaural data)")
     parser.add_argument("--freeze-encoder", action="store_true", help="train only the heads (transfer probe)")
+    parser.add_argument("--invariance", type=float, default=0.0,
+                        help="weight of a direct invariance loss: same pose, different sound -> same embedding "
+                             "(squared difference per dimension, normalised by that dimension's batch variance)")
     parser.add_argument("--adv-sound", type=float, default=0.0,
                         help="weight of adversarial sound-identity removal (gradient reversal into a sound classifier)")
     args = parser.parse_args()
@@ -227,6 +230,9 @@ def main():
             for z in (a, b):
                 oq, on, od = heads(z)
                 loss = loss + 0.5 * (ce(oq, q) + bce(on, near) + F.mse_loss(od, dist))
+            if args.invariance > 0:
+                var = 0.5 * (a.var(0) + b.var(0)) + 1e-4
+                loss = loss + args.invariance * ((a - b).square().mean(0) / var).mean()
             if args.adv_sound > 0:
                 for z, view in ((a, v0), (b, v1)):
                     target = torch.tensor([sound_id[n] for n in view["sound"][idx]], device=device)
