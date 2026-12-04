@@ -83,6 +83,19 @@ class WavJepa(nn.Module):
         return self.head(tokens.float().mean(2).flatten(1))
 
 
+class GradReverse(torch.autograd.Function):
+    """Identity forward; multiplies the gradient by -weight backward (domain-adversarial training)."""
+
+    @staticmethod
+    def forward(ctx, x, weight):
+        ctx.weight = weight
+        return x.view_as(x)
+
+    @staticmethod
+    def backward(ctx, grad):
+        return -ctx.weight * grad, None
+
+
 class Heads(nn.Module):
     def __init__(self, dim=128):
         super().__init__()
@@ -94,7 +107,7 @@ class Heads(nn.Module):
 
 def load(path, key):
     d = np.load(path)
-    return {**{k: d[k] for k in ("quadrant", "nodes", "episode", "step")}, "x": d[key]}
+    return {**{k: d[k] for k in ("quadrant", "nodes", "episode", "step", "sound")}, "x": d[key]}
 
 
 def to_input(x, model_name, stats, device):
@@ -157,6 +170,8 @@ def main():
     parser.add_argument("--input", choices=("all", "diff"), default="all", help="tfcnn input view")
     parser.add_argument("--init", type=Path, help="encoder.pth from study.repr_pretrain (broad binaural data)")
     parser.add_argument("--freeze-encoder", action="store_true", help="train only the heads (transfer probe)")
+    parser.add_argument("--adv-sound", type=float, default=0.0,
+                        help="weight of adversarial sound-identity removal (gradient reversal into a sound classifier)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
@@ -187,7 +202,12 @@ def main():
             p.requires_grad = False
         args.contrastive = 0.0  # an InfoNCE term only trains the encoder
     heads = Heads().to(device)
+    sounds = np.unique(np.concatenate([v0["sound"], v1["sound"]]))
+    sound_id = {name: i for i, name in enumerate(sounds)}
+    adversary = nn.Sequential(nn.Linear(128, 128), nn.ReLU(), nn.Linear(128, len(sounds))).to(device)
     params = [p for p in list(encoder.parameters()) + list(heads.parameters()) if p.requires_grad]
+    if args.adv_sound > 0:
+        params += list(adversary.parameters())
     print(json.dumps({"trainable_params": sum(p.numel() for p in params),
                       "total_encoder_params": sum(p.numel() for p in encoder.parameters())}), flush=True)
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=1e-4)
@@ -207,6 +227,10 @@ def main():
             for z in (a, b):
                 oq, on, od = heads(z)
                 loss = loss + 0.5 * (ce(oq, q) + bce(on, near) + F.mse_loss(od, dist))
+            if args.adv_sound > 0:
+                for z, view in ((a, v0), (b, v1)):
+                    target = torch.tensor([sound_id[n] for n in view["sound"][idx]], device=device)
+                    loss = loss + 0.5 * F.cross_entropy(adversary(GradReverse.apply(z, args.adv_sound)), target)
             if args.contrastive > 0:
                 za, zb = F.normalize(a, dim=1), F.normalize(b, dim=1)
                 logits = za @ zb.t() / args.temperature
