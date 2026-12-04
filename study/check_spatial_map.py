@@ -2,7 +2,8 @@
 
 (1) After reset only the agent's own cell (centre) is visited and the level channel is 0.
 (2) After a successful MOVE_FORWARD the previous node appears one cell directly behind
-    (row c+1, col c); after a TURN_RIGHT a cell that was ahead appears on the left.
+    (row c+1, col c); after a TURN_RIGHT (heading +90 deg, the convention of the expert
+    action code) the cell that was behind appears on the right.
 (3) A MOVE_FORWARD that does not change the node marks a bump on the cell straight ahead.
 (4) StudyEnv.restore (resume by replay) reproduces the map exactly.
 (5) The evaluation worker (make_evaluation_worker -> MapEvalEnv) emits the same map
@@ -43,7 +44,7 @@ def main():
             assert m.shape == (3, SIZE, SIZE)
             assert np.count_nonzero(m[0]) == 1 and m[0, C, C] > 0 and m[2, C, C] == 0, "reset map"
             for step in range(40):
-                before, previous = env._pose()[0], m
+                before, previous, heading = env._pose()[0], m, env._pose()[2]
                 action = 1 if step % 5 else 3  # mostly forward, sometimes turn right
                 obs, _, done, _ = env.step(action=action)
                 if done:
@@ -56,9 +57,11 @@ def main():
                 elif action == 1:
                     assert m[1, C - 1, C] == 1.0, "bump not marked ahead"
                     bumped += 1
-                elif action == 3 and previous[0, C + 1, C] > 0:
-                    assert m[0, C, C - 1] > 0, "cell behind did not move to the left after a right turn"
-                    turned += 1
+                elif action == 3:
+                    assert env._pose()[2] == (heading + 90) % 360, "TURN_RIGHT is not heading +90"
+                    if previous[0, C + 1, C] > 0:
+                        assert m[0, C, C + 1] > 0 and m[0, C, C - 1] == 0, "behind cell not on the right after a right turn"
+                        turned += 1
             snapshot = env.checkpoint()
             expected = obs[KEY] if not done else None
             if expected is not None:
