@@ -202,8 +202,9 @@ class FrozenFeatures:
     def __init__(self, device, vision=False, audio=False, encoder_precision="float32", loudness=False,
                  vision_mode="cls", vision_res=126, audio_mode="mean", cache_vision=False,
                  audio_backbone="wavjepa", vision_backbone="dinov2", binaural=False,
-                 binaural_groups=BINAURAL_GROUPS, binaural_level=False, audio_learned=None):
+                 binaural_groups=BINAURAL_GROUPS, binaural_level=False, audio_learned=None, spatial_map=False):
         self.learned = LearnedAudio(device, audio_learned) if audio_learned else None
+        self.spatial_map = spatial_map
         self.binaural = (BinauralCues(device, groups=binaural_groups, level=binaural_level)
                          if binaural else None)
         if encoder_precision not in ("float32", "bfloat16"):
@@ -250,8 +251,12 @@ class FrozenFeatures:
             self.resample = Resample(44100, self.audio.sample_rate).to(device)
 
     def observation_space(self, raw):
-        result = {key: sensor for key, sensor in raw.spaces.items()
-                  if key in {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}}
+        keep = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}
+        if self.spatial_map:
+            if "spatial_map" not in raw.spaces:
+                raise ValueError("spatial_map variant needs envs built with replica_config(spatial_map=True)")
+            keep.add("spatial_map")
+        result = {key: sensor for key, sensor in raw.spaces.items() if key in keep}
         if self.vision is not None:
             del result["rgb"]
             width = self.vision.config.hidden_size
@@ -295,6 +300,8 @@ class FrozenFeatures:
     @torch.no_grad()
     def __call__(self, raw):
         allowed = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}
+        if self.spatial_map:
+            allowed.add("spatial_map")
         obs = batch_obs([{key: value for key, value in frame.items() if key in allowed}
                          for frame in raw], device=self.device)
         if self.vision is not None:
@@ -401,4 +408,4 @@ def features_for(variant, device, encoder_precision="float32", cache_vision=Fals
                           binaural=ex.get("audio_binaural", False),
                           binaural_groups=tuple(ex.get("binaural_groups", BINAURAL_GROUPS)),
                           binaural_level=ex.get("binaural_level", False),
-                          audio_learned=ex.get("audio_learned"))
+                          audio_learned=ex.get("audio_learned"), spatial_map=ex.get("spatial_map", False))

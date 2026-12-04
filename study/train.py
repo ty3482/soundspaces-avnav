@@ -141,9 +141,11 @@ def make_ppo(policy, cfg):
     )
 
 
-def validation(policy, features, audio, run_dir, cache, device, limit, sample=False, sharding="scene"):
+def validation(policy, features, audio, run_dir, cache, device, limit, sample=False, sharding="scene",
+               spatial_map=False):
     config = replica_config(
-        run_dir, cache, "val_multiple_unheard", seed=2027, workers=4, waveform=audio
+        run_dir, cache, "val_multiple_unheard", seed=2027, workers=4, waveform=audio,
+        spatial_map=spatial_map,
     )
     envs = evaluation_envs(config, sharding)
     policy.eval()
@@ -185,7 +187,7 @@ def train(args):
     configure_runtime(args.seed)
     ex = extras(args.variant)
     config = replica_config(args.out, args.cache, seed=args.seed, waveform=waveform_mode(args.variant),
-                            workers=ex.get("num_envs", 5))
+                            workers=ex.get("num_envs", 5), spatial_map=ex.get("spatial_map", False))
     config.defrost()
     for key in ("lr", "entropy_coef", "clip_param", "ppo_epoch", "num_mini_batch", "value_loss_coef"):
         if key in ex:
@@ -333,7 +335,8 @@ def train(args):
                 start_validation = time.monotonic()
                 scores = validation(policy, features, waveform_mode(args.variant), args.out, args.cache,
                                     device, args.val_limit,
-                                    sample=args.val_sample, sharding=args.eval_sharding)
+                                    sample=args.val_sample, sharding=args.eval_sharding,
+                                    spatial_map=ex.get("spatial_map", False))
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]

@@ -198,6 +198,22 @@ class CnnAndBinaural(nn.Module):
         return torch.cat((self.cnn(observations), self.binaural(observations)), dim=1)
 
 
+class MapCNN(nn.Module):
+    """Small CNN over the egocentric spatial memory (study.spatial_map), (3, 31, 31) -> hidden."""
+
+    def __init__(self, observation_space, hidden_size):
+        super().__init__()
+        channels, size, _ = observation_space.spaces["spatial_map"].shape
+        self.net = nn.Sequential(
+            nn.Conv2d(channels, 32, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(32, 64, 3, stride=2, padding=1), nn.ReLU(),
+            nn.Conv2d(64, 64, 3, stride=2, padding=1), nn.ReLU(),
+            nn.Flatten(), nn.Linear(64 * ((size + 3) // 4) ** 2, hidden_size), nn.ReLU())
+
+    def forward(self, observations):
+        return self.net(observations["spatial_map"])
+
+
 class SwappedNet(nn.Module):
     def __init__(self, observation_space, hidden_size, vision=False, audio=False, memory=False,
                  options=None):
@@ -221,7 +237,8 @@ class SwappedNet(nn.Module):
             self.audio_encoder = BinauralMLP(observation_space, hidden_size)
         else:
             self.audio_encoder = AudioCNN(observation_space, hidden_size, "spectrogram")
-        fused = hidden_size * (3 if wide else 2)
+        self.map_encoder = MapCNN(observation_space, hidden_size) if options.get("spatial_map") else None
+        fused = hidden_size * ((3 if wide else 2) + (1 if self.map_encoder is not None else 0))
         if memory:
             self.state_encoder = CausalWindow(
                 fused, hidden_size, width=options.get("tf_width", 256),
@@ -236,12 +253,15 @@ class SwappedNet(nn.Module):
         return self.state_encoder.num_recurrent_layers
 
     def forward(self, observations, state, prev_actions, masks):
-        fused = torch.cat((self.audio_encoder(observations), self.visual_encoder(observations)), dim=1)
+        parts = [self.audio_encoder(observations), self.visual_encoder(observations)]
+        if self.map_encoder is not None:
+            parts.append(self.map_encoder(observations))
+        fused = torch.cat(parts, dim=1)
         return self.state_encoder(fused, state, masks)
 
 
 ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid",
-                "audio_binaural", "binaural_with_cnn", "pointgoal", "audio_learned")
+                "audio_binaural", "binaural_with_cnn", "pointgoal", "audio_learned", "spatial_map")
 
 
 def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,

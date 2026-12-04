@@ -10,6 +10,7 @@ import torch
 from habitat.datasets import make_dataset
 
 from ss_baselines.common.environments import AudioNavRLEnv
+from study.spatial_map import SpatialMapMixin
 
 
 def episode_id(episode):
@@ -31,12 +32,33 @@ def make_evaluation_worker(config, scenes, rank):
         dataset.episodes = [episode for episode in dataset.episodes if episode.scene_id in members]
     else:
         dataset.episodes = [episode for episode in dataset.episodes if episode_id(episode) in members]
-    env = AudioNavRLEnv(config, dataset)
+    env = (MapEvalEnv if config.get("STUDY_SPATIAL_MAP", False) else AudioNavRLEnv)(config, dataset)
     env.seed(seed)
     return env
 
 
-class StudyEnv(AudioNavRLEnv):
+def _action_id(kwargs):
+    action = kwargs["action"]
+    return int(action["action"] if isinstance(action, dict) else action)
+
+
+class MapEvalEnv(SpatialMapMixin, AudioNavRLEnv):
+    """Evaluation environment with the egocentric spatial memory (study.spatial_map)."""
+
+    def __init__(self, config, dataset=None):
+        super().__init__(config, dataset)
+        self._map_init(config)
+
+    def reset(self):
+        return self._map_reset(super().reset())
+
+    def step(self, *args, **kwargs):
+        before = self._pose()[0]
+        observations, reward, done, info = super().step(*args, **kwargs)
+        return self._map_step(_action_id(kwargs), before, observations, done), reward, done, info
+
+
+class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
     def __init__(self, config, dataset=None):
         # Training-only source-gain augmentation: every episode scales the source sound by
         # a gain drawn uniformly in [-R, +R] dB (R = STUDY_GAIN_AUG_DB, 0 disables). Absolute
@@ -47,6 +69,7 @@ class StudyEnv(AudioNavRLEnv):
         self._forced_gain = None
         self._gain_rng = None
         super().__init__(config, dataset)
+        self._map_init(config)
         self.history = []
         self.by_index = tuple(sorted(self.habitat_env.episodes, key=episode_id))
         self.by_id = {episode_id(ep): i for i, ep in enumerate(self.by_index)}
@@ -83,13 +106,15 @@ class StudyEnv(AudioNavRLEnv):
                     raise RuntimeError("Gain augmentation requires seed() before reset()")
                 db = self._gain_rng.uniform(-self._gain_range_db, self._gain_range_db)
                 self._gain = float(10.0 ** (db / 20.0))
-        return self._augment(super().reset())
+        return self._map_reset(self._augment(super().reset()))
 
     def step(self, *args, **kwargs):
         action = kwargs["action"]
         self.history.append(int(action["action"] if isinstance(action, dict) else action))
+        before = self._pose()[0] if self._map_on else None
         observations, reward, done, info = super().step(*args, **kwargs)
-        return self._augment(observations), reward, done, info
+        observations = self._map_step(self.history[-1], before, self._augment(observations), done)
+        return observations, reward, done, info
 
     def expert_action(self):
         action = self.habitat_env.sim.get_oracle_action()

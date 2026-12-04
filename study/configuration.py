@@ -111,6 +111,7 @@ def replica_config(
     waveform=False,
     official_depth=False,
     rendered=True,
+    spatial_map=False,
 ):
     config = get_config(UPSTREAM_CONFIG, model_dir=str(run_dir))
     config.defrost()
@@ -128,6 +129,8 @@ def replica_config(
         config.TASK_CONFIG.ENVIRONMENT.ITERATOR_OPTIONS.SHUFFLE = False
     if split_path is not None:
         config.TASK_CONFIG.DATASET.DATA_PATH = str(Path(split_path).resolve())
+    if spatial_map:  # egocentric spatial memory observation (study.spatial_map)
+        config.STUDY_SPATIAL_MAP = True
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
@@ -225,3 +228,13 @@ EXTRAS["aud_learned_diff_contrast"] = {"audio_learned": "repr-tfcnn-diff-contras
 # regression, study/repr_pretrain.py), then fine-tuned like aud_learned_contrast (repr_train --init).
 SCHEMES["aud_learned_nathear"] = (False, False, False, False)
 EXTRAS["aud_learned_nathear"] = {"audio_learned": "repr-tfcnn-nathear-all-contrast-e5e0968"}
+
+
+# Spatial memory (2026-12-03 bottleneck analysis: remaining loss = looping/timeouts, detours,
+# far wrong stops; greedy decoding halves SPL). Egocentric map of visited cells, blocked moves
+# and the audio level heard at each visited cell, built from the agent's own motion
+# (study.spatial_map) and read by a small CNN; otherwise identical to the control.
+SCHEMES["bin_map"] = (False, False, False, False)
+EXTRAS["bin_map"] = {**EXTRAS["aud_binaural"], "spatial_map": True}
+SCHEMES["bin_gru2_map"] = (False, False, False, False)
+EXTRAS["bin_gru2_map"] = {**EXTRAS["bin_gru2"], "spatial_map": True}
