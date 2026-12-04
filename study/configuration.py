@@ -14,6 +14,11 @@ UPSTREAM_CONFIG_MP3D = "ss_baselines/av_nav/config/audionav/mp3d/train_telephone
 # MP3D RIRs are kept as one uncompressed tar per scene plus a member index
 # (study/fetch: data/binaural_rirs_tar/<scene>.tar, .index.json); see soundspaces/simulator.py.
 MP3D_RIR_TAR = "tar:data/binaural_rirs_tar"
+# The official per-scene RIR archive of this MP3D training scene is corrupt on the server
+# (binaural_rirs/mp3d/1pXnuDYAj8r.tar.gz: correct size, first 880 MB zeros, not gzip; checked
+# twice on 2026-12-04). It holds 0.44% of train_multiple episodes and no val/test episodes,
+# so MP3D training uses the other 56 training scenes.
+MP3D_EXCLUDED_SCENES = ("1pXnuDYAj8r",)
 SCHEMES = {
     "baseline": (False, False, False, False),
     "vision": (True, False, False, False),
@@ -141,6 +146,12 @@ def replica_config(
         config.TASK_CONFIG.DATASET.DATA_PATH = str(Path(split_path).resolve())
     if dataset == "mp3d":
         config.TASK_CONFIG.SIMULATOR.AUDIO.BINAURAL_RIR_DIR = MP3D_RIR_TAR
+        content = Path("data/datasets/audionav/mp3d/v1") / split / "content"
+        if split_path is None and content.is_dir():
+            scenes = sorted(p.name[:-len(".json.gz")] for p in content.glob("*.json.gz"))
+            kept = [scene for scene in scenes if scene not in MP3D_EXCLUDED_SCENES]
+            if len(kept) != len(scenes):
+                config.TASK_CONFIG.DATASET.CONTENT_SCENES = kept
     if spatial_map:  # egocentric spatial memory observation (study.spatial_map)
         config.STUDY_SPATIAL_MAP = True
         config.STUDY_SPATIAL_MAP_DEPTH = spatial_map == "depth"
