@@ -18,10 +18,10 @@ Channels:
              +-3); 0 for cells never visited. Level = 10 log10 of the mean square of the
              binaural waveform (or of expm1 of the spectrogram when no waveform is observed).
 With STUDY_SPATIAL_MAP_DEPTH (bin_*_mapd variants) two more channels come from the depth
-image (128 x 128, 90 deg HFOV, camera 1.25 m above the agent's node, depth normalised over
+image (128 x 128, 90 deg HFOV, floor measured 1.10 m below the camera, depth normalised over
 0-10 m), every 4th pixel back-projected and accumulated over the episode in world cells:
-  3 obstacle  1 where a seen point lies 0.15-1.6 m above the floor (walls, furniture)
-  4 free      1 where a seen point lies below 0.15 m (floor) and no obstacle was seen
+  3 obstacle  1 where a seen point lies 0.25-1.5 m above the floor (walls, furniture)
+  4 free      1 where a seen point lies below 0.12 m (floor) and no obstacle was seen
 The map is a deterministic function of the episode's action sequence and observations, so
 resume-by-replay (StudyEnv.restore) reconstructs it exactly.
 """
@@ -30,8 +30,11 @@ import numpy as np
 from gym import spaces
 
 SIZE, CELL, KEY = 31, 0.5, "spatial_map"
-CAMERA_HEIGHT, MAX_DEPTH, HFOV, STRIDE = 1.25, 10.0, 90.0, 4
-OBSTACLE_BAND, FLOOR_TOP = (0.15, 1.6), 0.15
+# The config places the camera 1.25 m above the agent, but floor pixels in Replica put the floor
+# 1.06-1.20 m (median 1.10) below the camera (the navigation nodes sit above the floor), so
+# heights are measured from 1.10 m below the camera and the bands leave >= 0.13 m margin.
+CAMERA_HEIGHT, MAX_DEPTH, HFOV, STRIDE = 1.10, 10.0, 90.0, 4
+OBSTACLE_BAND, FLOOR_TOP = (0.25, 1.5), 0.12
 
 
 def level_db(observations):
