@@ -10,8 +10,10 @@
 2. **Proposal swaps: no gain.** Vision (DINOv2 CLS/patch, CLIP), memory (2-layer GRU, GTrXL), imitation (BC, DAgger), frozen audio encoders (WavJEPA, GRAM-T) and their combinations are equal to or worse than the baseline; GTrXL is significantly worse. The goal is invisible, so vision only helps avoid obstacles.
 3. **The bottleneck is generalising to new sounds.** Unheard episodes fail twice as often (31% vs 14%), and most unheard failures end within 1.5 m of the goal. Linear probes show the trained CNN *does* encode direction and distance for new sounds, but in a **sound-specific** way (distance R² 0.8 heard → below 0 unheard). Random source gain (±12 dB) does not fix it, so unknown loudness is not the main cause.
 4. **Fix: source-invariant binaural cues.** Replacing the spectrogram CNN with per-band interaural level difference, interaural coherence and phase difference computed from the waveform (`aud_binaural`) gives **+16.4 unheard SPL (significant, all 3 seeds)**, success 69%→85%, and removes the heard/unheard gap (70.5 vs 70.1).
-5. **Longer training overfits** the 9 training scenes / 73 sounds: validation peaks at 3–6M steps and declines up to 15M.
-6. **Validation is a weak selector** (4 scenes, 11 unseen sounds): it repeatedly ranked frozen encoders above the baseline while test disagreed. All claims above use test results.
+5. **What is left after the fix is navigation, not hearing.** With binaural cues (5 seeds, V100 replication: 70.5 heard / 70.8 unheard), the 29 lost unheard SPL points split into detours inside successful episodes (15.0), timeouts from looping (7.9), stops far from the goal (4.0) and near-goal stop errors (1.7). SPL falls from 78 on straight routes to 56 when the route must bend around walls, and from 79 (<4 m) to 55 (>12 m). An agent given the exact goal vector (PointGoal) scores only 51.5 (bent routes 17.8): knowing where the source is does not tell the agent how to get there, while the sound's direction of arrival (through doorways) does carry route information. A 2-layer GRU on the binaural cues helps mostly on bent routes (+4.4 ± 4.4 unheard over 8 paired seeds, borderline).
+6. **Learned audio encoders can match, not beat, the handcrafted cues.** A tf-CNN trained offline on task data with geometry heads and InfoNCE across sounds, on interaural-difference input, ties on unheard (70.6, −0.7 ± 10.4) and is higher on heard (76.9); its remaining loss is near-goal stopping on new sounds (≈7.5% vs 2%). Pretraining the CNN on broad binaural data (Nat-HEAR ESC-50, nothing from the task) clearly improves offline probes (unheard distance R² 0.43 → 0.66) but not RL (68.7 unheard). WavJEPA fine-tuned on direction memorises the training sounds (frozen transfer is near chance). Sound-identity probes do not explain the remaining gap: at the representation's own scale the learned encoders are already as source-invariant as the handcrafted cues.
+7. **Longer training overfits** the 9 training scenes / 73 sounds: validation peaks at 3–6M steps and declines up to 15M.
+8. **Validation is a weak selector** (4 scenes, 11 unseen sounds): it repeatedly ranked frozen encoders above the baseline while test disagreed. All claims above use test results.
 
 ## Results (test SPL, 0–100, mean of 3 seeds, 5M steps, temperature chosen on validation)
 
@@ -23,9 +25,14 @@
 | Frozen GRAM-T audio | 67.2 | 53.6 | −0.6 / −0.1 |
 | Frozen WavJEPA tokens | 61.8 | 55.6 | **−6.1\*** / +1.9 |
 | PPO entropy 0.10 | 64.6 | 53.5 | −3.3 / −0.2 |
-| 2-layer GRU memory | 64.2 | 51.3 | −3.6 / −2.4 |
+| 2-layer GRU memory (spectrogram) | 64.2 | 51.3 | −3.6 / −2.4 |
 | Frozen DINOv2 patch vision | 61.2 | 45.9 | −6.6 / −7.8 |
 | GTrXL memory | 56.1 | 37.9 | **−11.8\*** / **−15.8\*** |
+| *Binaural cues, V100 replication (5 seeds)* | *70.5* | *70.8* | |
+| *2-layer GRU + binaural cues (8 paired seeds, vs. binaural)* | | | *+3.7 / +4.4* |
+| *Learned tf-CNN, interaural input + InfoNCE (V100, vs. binaural)* | *76.9* | *70.6* | *+6.0 / −0.7* |
+| *Same tf-CNN, Nat-HEAR pretrained (V100, vs. binaural)* | *73.8* | *68.7* | *+2.9 / −2.6* |
+| *PointGoal (exact goal vector, no audio), V100* | *54.4* | *51.5* | |
 | *Baseline, original sampling (T=1)* | 55.6 | 44.7 | |
 | *Baseline, greedy* | 35.2 | 26.5 | |
 | *Official AV-Nav `unheard.pth` (T=1 / T=0.5)* | 58.6 / 64.0 | 35.4 / 40.2 | |
@@ -45,6 +52,6 @@ EVAL_EXTRA="--temperature 0.5" study/eval_split.sh <code-snapshot> \
   splits/LATEST/test_paired_unheard.json.gz testU-T0.5 <out-dir> <run-dir>:best.pth
 ```
 
-Analysis tools: `study/probe_audio.py` (linear probes), `study/make_val_heard.py` (heard-sound validation split), `study/check_binaural.py` and `study/check_gain_aug.py` (feature checks). The original greedy 18-run matrix is [v1.0.0](study/results/v1.0.0/results.json) (commit `ff29314`).
+Analysis tools: `study/probe_audio.py` (linear probes), `study/repr_pretrain.py` / `study/repr_train.py` (offline encoder pretraining and fine-tuning), `study/probe_identity.py` (sound-identity probes), `study/summarize_eval.py` (paired test summary with failure breakdown), `study/make_val_heard.py` (heard-sound validation split), `study/check_binaural.py` and `study/check_gain_aug.py` (feature checks). The original greedy 18-run matrix is [v1.0.0](study/results/v1.0.0/results.json) (commit `ff29314`).
 
 Built on [SoundSpaces v0.1.2](https://github.com/facebookresearch/sound-spaces/blob/66563626acc141a636699394c2b1731ffa685704/README.md) and Habitat 0.1.7. [License](LICENSE)
