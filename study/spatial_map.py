@@ -17,6 +17,11 @@ Channels:
   2 level    audio level heard at that node minus the level heard now (dB / 10, clipped to
              +-3); 0 for cells never visited. Level = 10 log10 of the mean square of the
              binaural waveform (or of expm1 of the spectrogram when no waveform is observed).
+With STUDY_SPATIAL_MAP_DEPTH (bin_*_mapd variants) two more channels come from the depth
+image (128 x 128, 90 deg HFOV, camera 1.25 m above the agent's node, depth normalised over
+0-10 m), every 4th pixel back-projected and accumulated over the episode in world cells:
+  3 obstacle  1 where a seen point lies 0.15-1.6 m above the floor (walls, furniture)
+  4 free      1 where a seen point lies below 0.15 m (floor) and no obstacle was seen
 The map is a deterministic function of the episode's action sequence and observations, so
 resume-by-replay (StudyEnv.restore) reconstructs it exactly.
 """
@@ -25,6 +30,8 @@ import numpy as np
 from gym import spaces
 
 SIZE, CELL, KEY = 31, 0.5, "spatial_map"
+CAMERA_HEIGHT, MAX_DEPTH, HFOV, STRIDE = 1.25, 10.0, 90.0, 4
+OBSTACLE_BAND, FLOOR_TOP = (0.15, 1.6), 0.15
 
 
 def level_db(observations):
@@ -40,10 +47,12 @@ class SpatialMapMixin:
 
     def _map_init(self, config):
         self._map_on = bool(config.get("STUDY_SPATIAL_MAP", False))
+        self._map_depth = self._map_on and bool(config.get("STUDY_SPATIAL_MAP_DEPTH", False))
         if self._map_on:
+            channels = 5 if self._map_depth else 3
             self.observation_space = spaces.Dict({
                 **self.observation_space.spaces,
-                KEY: spaces.Box(-3.0, float("inf"), (3, SIZE, SIZE), dtype=np.float32)})
+                KEY: spaces.Box(-3.0, float("inf"), (channels, SIZE, SIZE), dtype=np.float32)})
 
     def _pose(self):
         sim = self.habitat_env.sim
@@ -55,6 +64,8 @@ class SpatialMapMixin:
         if not self._map_on:
             return observations
         self._visits, self._levels, self._points, self._bumps = {}, {}, {}, set()
+        self._obstacle, self._free = set(), set()
+        self._origin = self._pose()[1]
         return self._map_record(observations)
 
     def _map_step(self, action, before, observations, done):
@@ -72,12 +83,37 @@ class SpatialMapMixin:
         self._points[node] = point
         level = level_db(observations)
         self._levels[node] = level
+        if self._map_depth:
+            self._project_depth(observations["depth"], point, heading)
         observations = dict(observations)
         observations[KEY] = self._render(point, heading, level)
         return observations
 
+    def _world_cell(self, x, z):
+        return (int(np.rint((x - self._origin[0]) / CELL)), int(np.rint((z - self._origin[1]) / CELL)))
+
+    def _project_depth(self, depth, here, heading):
+        d = np.asarray(depth, dtype=np.float64)[::STRIDE, ::STRIDE, 0] * MAX_DEPTH
+        h, w = np.asarray(depth).shape[:2]
+        focal = (w / 2) / np.tan(np.deg2rad(HFOV / 2))
+        v, u = np.mgrid[0:h:STRIDE, 0:w:STRIDE]
+        valid = (d > 0.05) & (d < MAX_DEPTH * 0.99)
+        ahead = d[valid]
+        right = (u[valid] + 0.5 - w / 2) / focal * ahead
+        height = CAMERA_HEIGHT + (h / 2 - v[valid] - 0.5) / focal * ahead
+        f = np.array((np.cos(np.deg2rad(heading)), np.sin(np.deg2rad(heading))))
+        r = np.array((np.cos(np.deg2rad(heading + 90)), np.sin(np.deg2rad(heading + 90))))
+        wx = here[0] + ahead * f[0] + right * r[0]
+        wz = here[1] + ahead * f[1] + right * r[1]
+        obstacle = (height > OBSTACLE_BAND[0]) & (height < OBSTACLE_BAND[1])
+        floor = height <= FLOOR_TOP
+        for x, z in zip(wx[obstacle], wz[obstacle]):
+            self._obstacle.add(self._world_cell(x, z))
+        for x, z in zip(wx[floor], wz[floor]):
+            self._free.add(self._world_cell(x, z))
+
     def _render(self, here, heading, level):
-        out = np.zeros((3, SIZE, SIZE), dtype=np.float32)
+        out = np.zeros((5 if self._map_depth else 3, SIZE, SIZE), dtype=np.float32)
         c = SIZE // 2
         f = np.array((np.cos(np.deg2rad(heading)), np.sin(np.deg2rad(heading))))
         r = np.array((np.cos(np.deg2rad(heading + 90)), np.sin(np.deg2rad(heading + 90))))
@@ -98,4 +134,14 @@ class SpatialMapMixin:
             rc = cell(ahead)
             if rc is not None:
                 out[1][rc] = 1.0
+        if self._map_depth:
+            for channel, cells in ((3, self._obstacle), (4, self._free - self._obstacle)):
+                if not cells:
+                    continue
+                ij = np.array(sorted(cells), dtype=np.float64)
+                d = np.asarray(self._origin) + ij * CELL - np.asarray(here)
+                rows = c - np.rint(d @ f / CELL).astype(int)
+                cols = c + np.rint(d @ r / CELL).astype(int)
+                keep = (rows >= 0) & (rows < SIZE) & (cols >= 0) & (cols < SIZE)
+                out[channel][rows[keep], cols[keep]] = 1.0
         return out

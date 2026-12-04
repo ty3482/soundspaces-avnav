@@ -131,6 +131,7 @@ def replica_config(
         config.TASK_CONFIG.DATASET.DATA_PATH = str(Path(split_path).resolve())
     if spatial_map:  # egocentric spatial memory observation (study.spatial_map)
         config.STUDY_SPATIAL_MAP = True
+        config.STUDY_SPATIAL_MAP_DEPTH = spatial_map == "depth"
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
@@ -244,3 +245,10 @@ EXTRAS["bin_gru2_map"] = {**EXTRAS["bin_gru2"], "spatial_map": True}
 # handcrafted cues): Nat-HEAR pretraining + task fine-tuning with an invariance loss (w=10).
 SCHEMES["aud_learned_inv"] = (False, False, False, False)
 EXTRAS["aud_learned_inv"] = {"audio_learned": "repr-tfcnn-nathear-inv10-22a8dd4"}
+
+# Next bottleneck after the visit/bump map (2026-12-04: bin_gru2_map unheard 82.7, failures
+# 3.5%; 15 of the remaining ~17 SPL points are detours inside successful episodes; even the
+# exact-goal PointGoal agent reaches only 0.85 path efficiency without knowing the walls):
+# add walls and floor seen in the depth image to the same map.
+SCHEMES["bin_gru2_mapd"] = (False, False, False, False)
+EXTRAS["bin_gru2_mapd"] = {**EXTRAS["bin_gru2"], "spatial_map": "depth"}

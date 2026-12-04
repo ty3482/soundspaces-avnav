@@ -88,6 +88,32 @@ def main():
             assert obs[KEY][1, C - 1, C] == 1.0
     finally:
         ev.close()
+    # depth channels: walls seen in depth should cover the cells where forward moves bumped,
+    # and the agent's own visited cells should almost never be marked as obstacles
+    config = replica_config(args.out / "c", args.cache, seed=101, workers=1, waveform=True, spatial_map="depth")
+    env = make_env_fn(config, StudyEnv, 0)
+    hits = bumps = visited_obstacle = visited = 0
+    try:
+        assert env.observation_space.spaces[KEY].shape[0] == 5
+        for _ in range(4):
+            obs = env.reset()
+            for step in range(60):
+                before = env._pose()[0]
+                action = 1 if step % 4 else 2 + (step // 4) % 2
+                obs, _, done, _ = env.step(action=action)
+                if done:
+                    break
+                m = obs[KEY]
+                assert m.shape[0] == 5 and set(np.unique(m[3])) <= {0.0, 1.0}
+                visited += int((m[0] > 0).sum())
+                visited_obstacle += int(((m[0] > 0) & (m[3] > 0)).sum())
+                if action == 1 and env._pose()[0] == before:
+                    bumps += 1
+                    hits += int(m[3, C - 1, C] > 0)
+    finally:
+        env.close()
+    print(f"depth map: bumps with a seen obstacle ahead {hits}/{bumps}, visited cells marked obstacle {visited_obstacle}/{visited}")
+    assert bumps > 0 and hits / bumps >= 0.6 and visited_obstacle / visited <= 0.1
     print(f"spatial map OK: moved {moved}, bumped {bumped}, turned {turned}")
 
 
