@@ -2,7 +2,7 @@
 
 **Question (proposal).** The AV-Nav agent (RGB-D CNN + binaural-spectrogram CNN → GRU → PPO) must walk to an invisible sound source and stop on it. Which part limits it — seeing, hearing, memory, or training — and do modern replacements (frozen DINOv2/CLIP, frozen WavJEPA/GRAM, Transformer memory, imitation pretraining) help?
 
-**Answer.** None of the proposed modern swaps beats the plain baseline once evaluation is fair. The two real bottlenecks are **action decoding** and **sound-specific hearing**; fixing them gives +15 (heard) / +25 (unheard) SPL over the original protocol.
+**Answer.** None of the proposed modern swaps beats the plain baseline once evaluation is fair. The real bottlenecks were, in order, **action decoding**, **sound-specific hearing** and **spatial memory**; fixing them takes unheard SPL from 44.7 (original protocol) to 82.7, with no gap between heard and never-heard sounds.
 
 ## Key findings
 
@@ -11,16 +11,19 @@
 3. **The bottleneck is generalising to new sounds.** Unheard episodes fail twice as often (31% vs 14%), and most unheard failures end within 1.5 m of the goal. Linear probes show the trained CNN *does* encode direction and distance for new sounds, but in a **sound-specific** way (distance R² 0.8 heard → below 0 unheard). Random source gain (±12 dB) does not fix it, so unknown loudness is not the main cause.
 4. **Fix: source-invariant binaural cues.** Replacing the spectrogram CNN with per-band interaural level difference, interaural coherence and phase difference computed from the waveform (`aud_binaural`) gives **+16.4 unheard SPL (significant, all 3 seeds)**, success 69%→85%, and removes the heard/unheard gap (70.5 vs 70.1).
 5. **What is left after the fix is navigation, not hearing.** With binaural cues (5 seeds, V100 replication: 70.5 heard / 70.8 unheard), the 29 lost unheard SPL points split into detours inside successful episodes (15.0), timeouts from looping (7.9), stops far from the goal (4.0) and near-goal stop errors (1.7). SPL falls from 78 on straight routes to 56 when the route must bend around walls, and from 79 (<4 m) to 55 (>12 m). An agent given the exact goal vector (PointGoal) scores only 51.5 (bent routes 17.8): knowing where the source is does not tell the agent how to get there, while the sound's direction of arrival (through doorways) does carry route information. A 2-layer GRU on the binaural cues helps mostly on bent routes (+4.4 ± 4.4 unheard over 8 paired seeds, borderline).
-6. **Learned audio encoders can match, not beat, the handcrafted cues.** A tf-CNN trained offline on task data with geometry heads and InfoNCE across sounds, on interaural-difference input, ties on unheard (70.6, −0.7 ± 10.4) and is higher on heard (76.9); its remaining loss is near-goal stopping on new sounds (≈7.5% vs 2%). Pretraining the CNN on broad binaural data (Nat-HEAR ESC-50, nothing from the task) clearly improves offline probes (unheard distance R² 0.43 → 0.66) but not RL (68.7 unheard). WavJEPA fine-tuned on direction memorises the training sounds (frozen transfer is near chance). Sound-identity probes do not explain the remaining gap: at the representation's own scale the learned encoders are already as source-invariant as the handcrafted cues.
-7. **Longer training overfits** the 9 training scenes / 73 sounds: validation peaks at 3–6M steps and declines up to 15M.
-8. **Validation is a weak selector** (4 scenes, 11 unseen sounds): it repeatedly ranked frozen encoders above the baseline while test disagreed. All claims above use test results.
+6. **Fix 2: spatial memory.** An egocentric map built only from the agent's own motion (visited cells, blocked moves, and the sound level heard at each visited cell), read by a small CNN, cuts unheard failures from 13.7% to 4.0% (timeouts 7.9→1.7%, stops far from the goal 4.1→1.2%) and lifts SPL on long (>12 m) and wall-bending routes from 55 to 73: `bin_map` 79.4 / 80.6 (+9.3\* unheard). With a 2-layer GRU (`bin_gru2_map`) it reaches **82.1 heard / 82.7 unheard** (+11.2\* / +11.5\* over binaural cues alone; 3 seeds, V100; seeds 4–5 running). What remains is mostly detours inside successful episodes.
+7. **Learned audio encoders can match, not beat, the handcrafted cues.** A tf-CNN trained offline on task data with geometry heads and InfoNCE across sounds, on interaural-difference input, ties on unheard (70.6, −0.7 ± 10.4) and is higher on heard (76.9); its remaining loss is near-goal stopping on new sounds (≈7.5% vs 2%). Pretraining the CNN on broad binaural data (Nat-HEAR ESC-50, nothing from the task) clearly improves offline probes (unheard distance R² 0.43 → 0.66) but not RL (68.7 unheard). WavJEPA fine-tuned on direction memorises the training sounds (frozen transfer is near chance). Sound-identity probes do not explain the remaining gap: at the representation's own scale the learned encoders are already as source-invariant as the handcrafted cues.
+8. **Longer training overfits** the 9 training scenes / 73 sounds: validation peaks at 3–6M steps and declines up to 15M.
+9. **Validation is a weak selector** (4 scenes, 11 unseen sounds): it repeatedly ranked frozen encoders above the baseline while test disagreed. All claims above use test results.
 
 ## Results (test SPL, 0–100, mean of 3 seeds, 5M steps, temperature chosen on validation)
 
 | Configuration | Heard | Unheard | Δ vs. baseline (H / U) |
 | --- | ---: | ---: | ---: |
 | Baseline AV-Nav (T=0.5) | 67.8 | 53.7 | — |
-| **Binaural cues only** (`aud_binaural`) | 70.5 | **70.1** | +2.7 / **+16.4\*** |
+| **Binaural cues + 2-layer GRU + spatial map** (`bin_gru2_map`, V100) | **82.1** | **82.7** | |
+| Binaural cues + spatial map (`bin_map`, V100) | 79.4 | 80.6 | |
+| **Binaural cues only** (`aud_binaural`) | 70.5 | 70.1 | +2.7 / **+16.4\*** |
 | CNN + binaural cues (`aud_cnn_binaural`) | **72.7** | 64.1 | +4.8 / **+10.4\*** |
 | Frozen GRAM-T audio | 67.2 | 53.6 | −0.6 / −0.1 |
 | Frozen WavJEPA tokens | 61.8 | 55.6 | **−6.1\*** / +1.9 |
