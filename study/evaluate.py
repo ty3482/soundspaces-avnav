@@ -74,8 +74,9 @@ def evaluation_envs(config, sharding="scene", scenes=None):
     # round-robin so an unbalanced split (646 of 1000 test episodes in one scene) is
     # spread evenly. Metrics are per episode, so both give the same greedy results.
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
-    if scenes:  # smoke only: restrict to these scene names (first path component of scene_id)
-        dataset.episodes = [e for e in dataset.episodes if e.scene_id.split("/")[0] in scenes]
+    if scenes:  # smoke only: restrict to these scene names (any path component of scene_id;
+        # loaded scene ids carry the SCENES_DIR prefix)
+        dataset.episodes = [e for e in dataset.episodes if set(e.scene_id.split("/")) & set(scenes)]
     if sharding == "scene":
         scenes = sorted({episode.scene_id for episode in dataset.episodes})
         count = min(config.NUM_PROCESSES, len(scenes))
