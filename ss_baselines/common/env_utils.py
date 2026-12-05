@@ -43,6 +43,14 @@ def construct_envs(
     env_classes = [env_class for _ in range(num_processes)]
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE)
     scenes = dataset.get_scenes_to_load(config.TASK_CONFIG.DATASET)
+    # Study change: honour an explicit CONTENT_SCENES list (upstream always used every scene
+    # in the content folder). Unchanged when CONTENT_SCENES is ["*"] (all Replica runs).
+    requested = list(config.TASK_CONFIG.DATASET.CONTENT_SCENES)
+    if "*" not in requested:
+        missing = sorted(set(requested) - set(scenes))
+        if missing:
+            raise ValueError("CONTENT_SCENES not in the dataset: {}".format(missing))
+        scenes = [scene for scene in scenes if scene in requested]
 
     # rearrange scenes in the order of scene size since there is a severe imbalance of data size
     if "replica" in config.TASK_CONFIG.DATASET.SCENES_DIR:
