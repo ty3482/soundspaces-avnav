@@ -42,6 +42,16 @@
 
 **Comparison with published results (upstream protocol: sampled actions at T=1).** At T=1, `bin_gru2_map` scores **71.8 heard / 72.4 unheard SPL** (success 92.3 / 92.2%, 5 seeds; `aud_binaural` 59.7 / 59.9). Published Replica results: unheard best 49.9 (AV-WaN + BDATP, IJCNN 2026) and 46.7 (ORAN, ICCV 2023); heard best 89.2 (TDGP, SMC 2026) and 86.6 (AV-WaN, ICLR 2021). Our paired test uses the official test geometry and the official unheard test sounds, but our own seeded sound assignment (the release lacks Replica `test_multiple_unheard`); the official AV-Nav `unheard.pth` scores 35.4 unheard here vs. 34.7 published. Our map uses the agent's pose (as AV-WaN's maps do). We are far ahead on unheard sounds and behind the best heard results.
 
+**Replication on Matterport3D (official splits).** The three key configurations, unchanged (designs frozen on Replica; 1 m grid, 16 kHz RIRs; one training scene excluded because its official RIR archive is corrupt), on the official MP3D `test_multiple` (heard) / `test_multiple_unheard` (unheard) episodes, 3 seeds, 5M steps, upstream protocol T=1:
+
+| Configuration | Heard SPL / SR | Unheard SPL / SR |
+| --- | ---: | ---: |
+| Baseline AV-Nav (`mp3d_baseline`) | 36.6 / 58.7 | 23.5 / 39.5 |
+| + binaural cues (`mp3d_aud_binaural`) | 38.2 / 63.8 | 36.7 / 62.8 |
+| + 2-layer GRU + spatial map (`mp3d_bin_gru2_map`) | **52.0 / 76.1** | **49.6 / 73.3** |
+
+Paired by seed: binaural cues +13.2 ± 4.7\* unheard (+1.7 heard, n.s.); spatial memory on top +13.8 ± 4.7\* heard, +12.9 ± 1.4\* unheard. Published MP3D unheard results: ORAN (ICCV 2023) 50.8 SPL / 59.4 SR, Samba (SMC 2026) 47.1 / 68.0, AV-WaN + BDATP (IJCNN 2026) 44.0 / 65.4, AV-WaN (ICLR 2021) 40.9 / 56.7: our unheard SPL matches the best and our unheard success rate is the highest. Heard results are below published ones (best ≈ 73) because of our smaller training budget (5M steps, 5 environments): our baseline reaches 36.6 heard vs. 54.3 published, while its unheard score (23.5) matches the published 21.9.
+
 Heard and unheard tests share the same 1,000 start/goal geometries on held-out scenes and differ only in the sound (73 training sounds vs. 18 never-heard sounds; [split manifest](splits/v1.0.0/manifest.json)). Δ is paired by seed; \* = the 95% paired t-interval excludes 0. Caveats: 3 seeds; Replica only, with 646 of 1,000 test episodes in one scene (the binaural gain holds in both main scenes); hand-designed cues.
 
 ## Reproduce
