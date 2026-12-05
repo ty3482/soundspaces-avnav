@@ -67,13 +67,15 @@ def episode_key(episode):
     return episode.scene_id, str(episode.episode_id)
 
 
-def evaluation_envs(config, sharding="scene"):
+def evaluation_envs(config, sharding="scene", scenes=None):
     # The release stores validation and test episodes in a single file.
     # The upstream launcher only shards splits with per-scene content files.
     # "scene" (formal runs) gives each worker whole scenes; "episode" deals episodes
     # round-robin so an unbalanced split (646 of 1000 test episodes in one scene) is
     # spread evenly. Metrics are per episode, so both give the same greedy results.
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
+    if scenes:  # smoke only: restrict to these scene names (first path component of scene_id)
+        dataset.episodes = [e for e in dataset.episodes if e.scene_id.split("/")[0] in scenes]
     if sharding == "scene":
         scenes = sorted({episode.scene_id for episode in dataset.episodes})
         count = min(config.NUM_PROCESSES, len(scenes))

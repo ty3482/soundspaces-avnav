@@ -142,12 +142,12 @@ def make_ppo(policy, cfg):
 
 
 def validation(policy, features, audio, run_dir, cache, device, limit, sample=False, sharding="scene",
-               spatial_map=False, dataset="replica"):
+               spatial_map=False, dataset="replica", scenes=None):
     config = replica_config(
         run_dir, cache, "val_multiple_unheard", seed=2027, workers=4, waveform=audio,
         spatial_map=spatial_map, dataset=dataset,
     )
-    envs = evaluation_envs(config, sharding)
+    envs = evaluation_envs(config, sharding, scenes)
     policy.eval()
     try:
         if not sample:
@@ -195,6 +195,8 @@ def train(args):
             config.RL.PPO[key] = ex[key]
     if "gain_aug_db" in ex:  # training environments only; validation builds its own config
         config.STUDY_GAIN_AUG_DB = float(ex["gain_aug_db"])
+    if args.smoke_scenes:  # smoke only (enforced in main): train on these scenes
+        config.TASK_CONFIG.DATASET.CONTENT_SCENES = list(args.smoke_scenes)
     config.freeze()
     cfg = config.RL.PPO
     steps_per_update = config.NUM_PROCESSES * cfg.num_steps
@@ -338,7 +340,7 @@ def train(args):
                                     device, args.val_limit,
                                     sample=args.val_sample, sharding=args.eval_sharding,
                                     spatial_map=ex.get("spatial_map", False),
-                                    dataset=ex.get("dataset", "replica"))
+                                    dataset=ex.get("dataset", "replica"), scenes=args.smoke_scenes)
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]
@@ -395,7 +397,11 @@ def main():
                         help="encode each distinct frame once with the frozen vision encoder")
     parser.add_argument("--keep-val-weights", action="store_true",
                         help="keep the weights of every validation checkpoint")
+    parser.add_argument("--smoke-scenes", nargs="+",
+                        help="smoke only: restrict training and validation to these scenes")
     args = parser.parse_args()
+    if args.smoke_scenes and not args.smoke:
+        parser.error("--smoke-scenes is only valid with --smoke")
     if (args.out / "recipe.json").exists() and not args.resume:
         raise FileExistsError(f"Training output already exists: {args.out}")
     if not args.smoke and (args.val_limit is not None or args.stop_after is not None or args.trace):
