@@ -8,6 +8,8 @@
 """
 
 import argparse
+import gzip
+import json
 from pathlib import Path
 
 import numpy as np
@@ -27,18 +29,22 @@ def main():
     p.add_argument("--scenes", nargs="+", required=True)
     p.add_argument("--episodes", type=int, default=6)
     args = p.parse_args()
-    config = replica_config(args.out, args.cache, "val_multiple_unheard", seed=101, workers=1,
-                            waveform=True, spatial_map=True, dataset="mp3d")
-    config.defrost()
-    config.TASK_CONFIG.DATASET.CONTENT_SCENES = list(args.scenes)
-    config.freeze()
+    # the official val split is one file (no per-scene content): write the chosen scenes' episodes
+    source = Path("data/datasets/audionav/mp3d/v1/val_multiple_unheard/val_multiple_unheard.json.gz")
+    with gzip.open(source, "rt") as stream:
+        data = json.load(stream)
+    data["episodes"] = [e for e in data["episodes"] if e["scene_id"].split("/")[0] in args.scenes]
+    args.out.mkdir(parents=True, exist_ok=True)
+    subset = args.out / "val_subset.json.gz"
+    with gzip.open(subset, "wt") as stream:
+        json.dump(data, stream)
+    config = replica_config(args.out, args.cache, "val_multiple_unheard", split_path=subset, seed=101,
+                            workers=1, waveform=True, spatial_map=True, dataset="mp3d")
     sim_cfg = config.TASK_CONFIG.SIMULATOR
     assert sim_cfg.GRID_SIZE == 1.0 and sim_cfg.FORWARD_STEP_SIZE == 1.0 and sim_cfg.AUDIO.RIR_SAMPLING_RATE == 16000
+    assert data["episodes"], "no episodes in the given scenes"
     env = make_env_fn(config, StudyEnv, 0)
-    episodes = [e for e in env.habitat_env.episodes if e.scene_id.split("/")[0] in args.scenes]
-    assert episodes, "no episodes in the given scenes"
-    env.habitat_env.episodes = episodes
-    env.habitat_env.episode_iterator = iter(episodes)
+    episodes = data["episodes"]
     steps = moved = 0
     rms = []
     try:
