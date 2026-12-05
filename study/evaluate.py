@@ -235,6 +235,8 @@ def main():
                         help="sample actions from softmax(logits / T); implies sampling")
     parser.add_argument("--eval-sharding", choices=("scene", "episode"),
                         help="override the run recipe's sharding")
+    parser.add_argument("--dataset", choices=("replica", "mp3d"),
+                        help="dataset for --variant official/random (trained variants carry their own)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     configure_runtime(args.seed)
@@ -245,7 +247,7 @@ def main():
         args.out, args.cache, args.split, split_path=args.split_path, seed=args.seed,
         workers=args.workers, waveform=waveform_mode(variant), official_depth=official,
         rendered=not args.render_live, spatial_map=extras(variant).get("spatial_map", False),
-        dataset=extras(variant).get("dataset", "replica"),
+        dataset=args.dataset or extras(variant).get("dataset", "replica"),
     )
     device = torch.device("cuda:0")
     precision, sharding, cache = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene", False)
