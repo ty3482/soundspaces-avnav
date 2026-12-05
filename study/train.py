@@ -340,7 +340,7 @@ def train(args):
                                     device, args.val_limit,
                                     sample=args.val_sample, sharding=args.eval_sharding,
                                     spatial_map=ex.get("spatial_map", False),
-                                    dataset=ex.get("dataset", "replica"), scenes=args.smoke_scenes)
+                                    dataset=ex.get("dataset", "replica"), scenes=args.smoke_val_scenes)
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]
@@ -399,9 +399,11 @@ def main():
                         help="keep the weights of every validation checkpoint")
     parser.add_argument("--smoke-scenes", nargs="+",
                         help="smoke only: restrict training and validation to these scenes")
+    parser.add_argument("--smoke-val-scenes", nargs="+",
+                        help="smoke only: restrict validation episodes to these scenes")
     args = parser.parse_args()
-    if args.smoke_scenes and not args.smoke:
-        parser.error("--smoke-scenes is only valid with --smoke")
+    if (args.smoke_scenes or args.smoke_val_scenes) and not args.smoke:
+        parser.error("--smoke-scenes / --smoke-val-scenes are only valid with --smoke")
     if (args.out / "recipe.json").exists() and not args.resume:
         raise FileExistsError(f"Training output already exists: {args.out}")
     if not args.smoke and (args.val_limit is not None or args.stop_after is not None or args.trace):
