@@ -328,3 +328,11 @@ for _ent, _tag in ((0.10, "ent10"), (0.05, "ent05")):
 for _prefix in ("tel_", "mp3d_tel_"):
     SCHEMES[f"{_prefix}cnnbin_gru2_map_ent10"] = SCHEMES[f"{_prefix}cnnbin_gru2_map"]
     EXTRAS[f"{_prefix}cnnbin_gru2_map_ent10"] = {**EXTRAS[f"{_prefix}cnnbin_gru2_map"], "entropy_coef": 0.10}
+
+
+# Entropy 0.05 for the telephone hybrid: at T=1 the telephone map model reaches higher success
+# than the baseline (94.7 vs 93.1) but lower SPL (71.2 vs 74.5), i.e. sampling detours; MP3D
+# multi-sound 1M validation favoured 0.05 over 0.10 (55.0 vs 48.6). Completes the entropy axis.
+for _prefix in ("tel_", "mp3d_tel_"):
+    SCHEMES[f"{_prefix}cnnbin_gru2_map_ent05"] = SCHEMES[f"{_prefix}cnnbin_gru2_map"]
+    EXTRAS[f"{_prefix}cnnbin_gru2_map_ent05"] = {**EXTRAS[f"{_prefix}cnnbin_gru2_map"], "entropy_coef": 0.05}
