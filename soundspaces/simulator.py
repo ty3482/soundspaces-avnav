@@ -93,6 +93,14 @@ class DummySimulator:
         pass
 
 
+# Study change (2026-12-05): bound the per-scene audio-goal / spectrogram caches. Upstream
+# clears them only on a scene or sound change, so with a single sound (telephone task) a worker
+# grows them over a whole scene (a 2-run Replica lane reached 52 GB and was OOM-killed). The
+# cached values are a pure function of (source node, receiver node, heading) for the 1 s sounds
+# used here, so clearing the cache when it reaches the limit leaves every observation unchanged.
+OBSERVATION_CACHE_LIMIT = 2000
+
+
 class _RirTar:
     """Study addition (MP3D): read single binaural RIRs from one uncompressed tar per scene,
     <root>/<scene>.tar, located through <root>/<scene>.index.json ({member: [offset, size]}),
@@ -676,6 +684,8 @@ class SoundSpacesSim(Simulator, ABC):
         else:
             joint_index = (self._source_position_index, self._receiver_position_index, self.azimuth_angle)
             if joint_index not in self._audiogoal_cache:
+                if len(self._audiogoal_cache) >= OBSERVATION_CACHE_LIMIT:
+                    self._audiogoal_cache = dict()
                 self._audiogoal_cache[joint_index] = self._compute_audiogoal()
             audiogoal = self._audiogoal_cache[joint_index]
 
@@ -688,6 +698,8 @@ class SoundSpacesSim(Simulator, ABC):
         else:
             joint_index = (self._source_position_index, self._receiver_position_index, self.azimuth_angle)
             if joint_index not in self._spectrogram_cache:
+                if len(self._spectrogram_cache) >= OBSERVATION_CACHE_LIMIT:
+                    self._spectrogram_cache = dict()
                 audiogoal = self.get_current_audiogoal_observation()
                 self._spectrogram_cache[joint_index] = audiogoal2spectrogram(audiogoal)
             spectrogram = self._spectrogram_cache[joint_index]
