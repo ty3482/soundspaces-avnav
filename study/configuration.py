@@ -310,3 +310,13 @@ for _prefix, _ds in (("tel_", "replica"), ("mp3d_tel_", "mp3d")):
     EXTRAS[f"{_prefix}cnnbin_gru2_map"] = {"audio_binaural": True, "binaural_with_cnn": True,
                                             "gru_layers": 2, "spatial_map": True, "dataset": _ds,
                                             "train_split": "train_telephone", "val_split": "val_telephone"}
+
+
+# Sharper policies for the upstream protocol (sampled actions at T=1): on MP3D the T=1 path
+# efficiency is 0.68 vs 0.83 at the validation-selected T=0.3 (2026-12-06), i.e. sampling noise.
+# A lower PPO entropy coefficient (upstream 0.20) makes the trained policy itself less random.
+for _ent, _tag in ((0.10, "ent10"), (0.05, "ent05")):
+    SCHEMES[f"bin_gru2_map_{_tag}"] = SCHEMES["bin_gru2_map"]
+    EXTRAS[f"bin_gru2_map_{_tag}"] = {**EXTRAS["bin_gru2_map"], "entropy_coef": _ent}
+    SCHEMES[f"mp3d_bin_gru2_map_{_tag}"] = SCHEMES["mp3d_bin_gru2_map"]
+    EXTRAS[f"mp3d_bin_gru2_map_{_tag}"] = {**EXTRAS["mp3d_bin_gru2_map"], "entropy_coef": _ent}
