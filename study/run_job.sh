@@ -90,6 +90,15 @@ if [[ ! -f "$run_dir/completed.json" ]]; then
   bash study/runtime.sh study.train --cache "$cache" --out "$run_dir" \
     --variant "$variant" --seed "$seed" --steps "$steps" "$@"
 fi
+if [[ $variant == tel_* || $variant == mp3d_tel_* ]]; then
+  # Single-sound telephone task: official test_telephone, upstream-style sampled actions.
+  if [[ ! -f "$run_dir/test-sampled-telephone/metrics.json" ]]; then
+    bash study/runtime.sh study.evaluate --cache "$cache" --out "$run_dir/test-sampled-telephone" \
+      --variant "$variant" --checkpoint "$run_dir/best.pth" --split test_telephone --sample --seed 2027
+  fi
+  touch "$run_dir/.COMPLETE"
+  exit 0
+fi
 if [[ $variant == mp3d_* ]]; then
   # Official MP3D test splits (heard = test_multiple, unheard = test_multiple_unheard),
   # upstream-style sampled actions; the T-selected evaluation runs separately (eval_split.sh).

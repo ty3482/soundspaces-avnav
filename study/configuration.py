@@ -288,3 +288,14 @@ def dataset_of(variant):
 for _name in ("baseline", "aud_binaural", "bin_gru2_map"):
     SCHEMES[f"mp3d_{_name}"] = SCHEMES[_name]
     EXTRAS[f"mp3d_{_name}"] = {**EXTRAS.get(_name, {}), "dataset": "mp3d"}
+
+
+# Single-sound (telephone) task, the literature's "Heard" setting (2026-12-05 calibration: the
+# released AV-Nav heard.pth scores 77.9 / 54.6 SPL on Replica / MP3D test_telephone vs 74.4 /
+# 54.3 published, and ~1-2 on multi-sound heard). Train train_telephone, validate val_telephone,
+# test test_telephone; architectures unchanged.
+for _name in ("baseline", "bin_gru2_map"):
+    for _prefix, _ds in (("tel_", "replica"), ("mp3d_tel_", "mp3d")):
+        SCHEMES[f"{_prefix}{_name}"] = SCHEMES[_name]
+        EXTRAS[f"{_prefix}{_name}"] = {**EXTRAS.get(_name, {}), "dataset": _ds,
+                                       "train_split": "train_telephone", "val_split": "val_telephone"}

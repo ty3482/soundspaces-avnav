@@ -142,9 +142,9 @@ def make_ppo(policy, cfg):
 
 
 def validation(policy, features, audio, run_dir, cache, device, limit, sample=False, sharding="scene",
-               spatial_map=False, dataset="replica", scenes=None):
+               spatial_map=False, dataset="replica", scenes=None, split="val_multiple_unheard"):
     config = replica_config(
-        run_dir, cache, "val_multiple_unheard", seed=2027, workers=4, waveform=audio,
+        run_dir, cache, split, seed=2027, workers=4, waveform=audio,
         spatial_map=spatial_map, dataset=dataset,
     )
     envs = evaluation_envs(config, sharding, scenes)
@@ -186,7 +186,8 @@ def snapshot_state(envs, rollouts, agent, bc_optimizer, update, best, recent, on
 def train(args):
     configure_runtime(args.seed)
     ex = extras(args.variant)
-    config = replica_config(args.out, args.cache, seed=args.seed, waveform=waveform_mode(args.variant),
+    config = replica_config(args.out, args.cache, ex.get("train_split", "train_multiple"),
+                            seed=args.seed, waveform=waveform_mode(args.variant),
                             workers=ex.get("num_envs", 5), spatial_map=ex.get("spatial_map", False),
                             dataset=ex.get("dataset", "replica"))
     config.defrost()
@@ -340,7 +341,8 @@ def train(args):
                                     device, args.val_limit,
                                     sample=args.val_sample, sharding=args.eval_sharding,
                                     spatial_map=ex.get("spatial_map", False),
-                                    dataset=ex.get("dataset", "replica"), scenes=args.smoke_val_scenes)
+                                    dataset=ex.get("dataset", "replica"), scenes=args.smoke_val_scenes,
+                                    split=ex.get("val_split", "val_multiple_unheard"))
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]
