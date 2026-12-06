@@ -336,3 +336,9 @@ for _prefix in ("tel_", "mp3d_tel_"):
 for _prefix in ("tel_", "mp3d_tel_"):
     SCHEMES[f"{_prefix}cnnbin_gru2_map_ent05"] = SCHEMES[f"{_prefix}cnnbin_gru2_map"]
     EXTRAS[f"{_prefix}cnnbin_gru2_map_ent05"] = {**EXTRAS[f"{_prefix}cnnbin_gru2_map"], "entropy_coef": 0.05}
+
+
+# MP3D validation at 2M steps rises monotonically as the entropy coefficient falls
+# (0.20: 43.0, 0.10: 53.3, 0.05: 57.8, 3 seeds, T=1): test 0.02 to locate the optimum.
+SCHEMES["mp3d_bin_gru2_map_ent02"] = SCHEMES["mp3d_bin_gru2_map"]
+EXTRAS["mp3d_bin_gru2_map_ent02"] = {**EXTRAS["mp3d_bin_gru2_map"], "entropy_coef": 0.02}
