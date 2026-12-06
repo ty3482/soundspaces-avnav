@@ -342,3 +342,11 @@ for _prefix in ("tel_", "mp3d_tel_"):
 # (0.20: 43.0, 0.10: 53.3, 0.05: 57.8, 3 seeds, T=1): test 0.02 to locate the optimum.
 SCHEMES["mp3d_bin_gru2_map_ent02"] = SCHEMES["mp3d_bin_gru2_map"]
 EXTRAS["mp3d_bin_gru2_map_ent02"] = {**EXTRAS["mp3d_bin_gru2_map"], "entropy_coef": 0.02}
+
+
+# 5M validation keeps rising as entropy falls (MP3D multi-sound 47.3 / 55.2 / 59.7 / 62.0 for
+# 0.20 / 0.10 / 0.05 / 0.02; MP3D telephone hybrid 4M: 0.10 62.7 < 0.05 66.6): extend the axis.
+SCHEMES["mp3d_bin_gru2_map_ent01"] = SCHEMES["mp3d_bin_gru2_map"]
+EXTRAS["mp3d_bin_gru2_map_ent01"] = {**EXTRAS["mp3d_bin_gru2_map"], "entropy_coef": 0.01}
+SCHEMES["mp3d_tel_cnnbin_gru2_map_ent02"] = SCHEMES["mp3d_tel_cnnbin_gru2_map"]
+EXTRAS["mp3d_tel_cnnbin_gru2_map_ent02"] = {**EXTRAS["mp3d_tel_cnnbin_gru2_map"], "entropy_coef": 0.02}
