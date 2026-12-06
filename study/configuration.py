@@ -155,6 +155,7 @@ def replica_config(
     if spatial_map:  # egocentric spatial memory observation (study.spatial_map)
         config.STUDY_SPATIAL_MAP = True
         config.STUDY_SPATIAL_MAP_DEPTH = spatial_map == "depth"
+        config.STUDY_SPATIAL_MAP_SIZE = 63 if spatial_map == "wide" else 31
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
@@ -350,3 +351,15 @@ SCHEMES["mp3d_bin_gru2_map_ent01"] = SCHEMES["mp3d_bin_gru2_map"]
 EXTRAS["mp3d_bin_gru2_map_ent01"] = {**EXTRAS["mp3d_bin_gru2_map"], "entropy_coef": 0.01}
 SCHEMES["mp3d_tel_cnnbin_gru2_map_ent02"] = SCHEMES["mp3d_tel_cnnbin_gru2_map"]
 EXTRAS["mp3d_tel_cnnbin_gru2_map_ent02"] = {**EXTRAS["mp3d_tel_cnnbin_gru2_map"], "entropy_coef": 0.02}
+
+
+# MP3D failure analysis (2026-12-06, test at T=1, 3 seeds): failures are almost all 500-step
+# timeouts (telephone hybrid ent05 19.3% timeout vs 0.4% wrong stops; multi-sound ent02 unheard
+# 18.9% vs 0.2%), concentrated on routes with geodesic > 20 m (success 64% / 67% vs >= 98% below
+# 20 m), and timed-out agents end a median 44 m (geodesic) from the goal: they get lost. The
+# 31 x 31 map at the 1 m MP3D grid covers only +-15 m, so on long routes the agent loses the
+# record of where it has been. "wide" = the same map with 63 x 63 cells (+-31 m); all else equal.
+SCHEMES["mp3d_tel_cnnbin_gru2_mapw_ent05"] = SCHEMES["mp3d_tel_cnnbin_gru2_map_ent05"]
+EXTRAS["mp3d_tel_cnnbin_gru2_mapw_ent05"] = {**EXTRAS["mp3d_tel_cnnbin_gru2_map_ent05"], "spatial_map": "wide"}
+SCHEMES["mp3d_bin_gru2_mapw_ent02"] = SCHEMES["mp3d_bin_gru2_map_ent02"]
+EXTRAS["mp3d_bin_gru2_mapw_ent02"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "spatial_map": "wide"}
