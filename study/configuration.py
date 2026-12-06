@@ -320,3 +320,11 @@ for _ent, _tag in ((0.10, "ent10"), (0.05, "ent05")):
     EXTRAS[f"bin_gru2_map_{_tag}"] = {**EXTRAS["bin_gru2_map"], "entropy_coef": _ent}
     SCHEMES[f"mp3d_bin_gru2_map_{_tag}"] = SCHEMES["mp3d_bin_gru2_map"]
     EXTRAS[f"mp3d_bin_gru2_map_{_tag}"] = {**EXTRAS["mp3d_bin_gru2_map"], "entropy_coef": _ent}
+
+
+# Heard (telephone) push: the hybrid cnnbin_gru2_map led at 2M steps (Replica val 75.5 vs 66.7
+# baseline), and entropy 0.10 lifted 1M-step T=1 validation on both datasets (+5 Replica, +15
+# MP3D). Combine them for the literature's Heard setting.
+for _prefix in ("tel_", "mp3d_tel_"):
+    SCHEMES[f"{_prefix}cnnbin_gru2_map_ent10"] = SCHEMES[f"{_prefix}cnnbin_gru2_map"]
+    EXTRAS[f"{_prefix}cnnbin_gru2_map_ent10"] = {**EXTRAS[f"{_prefix}cnnbin_gru2_map"], "entropy_coef": 0.10}
