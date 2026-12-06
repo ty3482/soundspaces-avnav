@@ -299,3 +299,14 @@ for _name in ("baseline", "bin_gru2_map"):
         SCHEMES[f"{_prefix}{_name}"] = SCHEMES[_name]
         EXTRAS[f"{_prefix}{_name}"] = {**EXTRAS.get(_name, {}), "dataset": _ds,
                                        "train_split": "train_telephone", "val_split": "val_telephone"}
+
+
+# Heard (telephone) setting with a single known sound, the absolute level and spectrum are
+# reliable distance cues that the interaural ratios deliberately drop (2M-step validation:
+# tel_baseline 66.7 vs tel_bin_gru2_map 61.2 on Replica). The literature trains separate
+# heard / unheard models, so the heard model may keep the spectrogram CNN alongside the cues.
+for _prefix, _ds in (("tel_", "replica"), ("mp3d_tel_", "mp3d")):
+    SCHEMES[f"{_prefix}cnnbin_gru2_map"] = (False, False, False, False)
+    EXTRAS[f"{_prefix}cnnbin_gru2_map"] = {"audio_binaural": True, "binaural_with_cnn": True,
+                                            "gru_layers": 2, "spatial_map": True, "dataset": _ds,
+                                            "train_split": "train_telephone", "val_split": "val_telephone"}
