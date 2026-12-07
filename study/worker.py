@@ -64,7 +64,7 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         self._waypoint_init(config)
 
     def reset(self):
-        return self._map_reset(super().reset())
+        return self._waypoint_observe(self._map_reset(super().reset()))
 
     def step(self, *args, **kwargs):
         if self.waypoints_on:
@@ -170,7 +170,7 @@ class StudyEnv(WaypointMixin, SpatialMapMixin, AudioNavRLEnv):
                     raise RuntimeError("Gain augmentation requires seed() before reset()")
                 db = self._gain_rng.uniform(-self._gain_range_db, self._gain_range_db)
                 self._gain = float(10.0 ** (db / 20.0))
-        observations = self._map_reset(self._augment(super().reset()))
+        observations = self._waypoint_observe(self._map_reset(self._augment(super().reset())))
         if self._novelty > 0:
             self._visited = {self.habitat_env.sim._receiver_position_index}
         return observations
@@ -279,4 +279,4 @@ class StudyEnv(WaypointMixin, SpatialMapMixin, AudioNavRLEnv):
         random.setstate(snapshot["python_rng"])
         np.random.set_state(snapshot["numpy_rng"])
         torch.set_rng_state(torch.from_numpy(snapshot["torch_rng"]))
-        return observations
+        return self._waypoint_observe(observations)

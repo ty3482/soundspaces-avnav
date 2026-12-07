@@ -254,7 +254,7 @@ class FrozenFeatures:
             self.resample = Resample(44100, self.audio.sample_rate).to(device)
 
     def observation_space(self, raw):
-        keep = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}
+        keep = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass", "waypoint_mask"}
         if self.spatial_map:
             if "spatial_map" not in raw.spaces:
                 raise ValueError("spatial_map variant needs envs built with replica_config(spatial_map=True)")
@@ -302,7 +302,7 @@ class FrozenFeatures:
 
     @torch.no_grad()
     def __call__(self, raw):
-        allowed = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass"}
+        allowed = {"rgb", "depth", "spectrogram", "audiogoal", "pointgoal_with_gps_compass", "waypoint_mask"}
         if self.spatial_map:
             allowed.add("spatial_map")
         obs = batch_obs([{key: value for key, value in frame.items() if key in allowed}

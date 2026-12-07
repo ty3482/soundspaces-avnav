@@ -160,7 +160,13 @@ def replica_config(
     if waypoints:  # waypoint actions + planner on the agent's map (study.waypoints)
         if not spatial_map:
             raise ValueError("waypoints need the spatial map")
-        config.STUDY_WAYPOINTS = int(waypoints)
+        if isinstance(waypoints, dict):  # {"side": 9, "mask": bool, "max_low": int}
+            config.STUDY_WAYPOINTS = int(waypoints["side"])
+            config.STUDY_WAYPOINT_MASK = bool(waypoints.get("mask", False))
+            if waypoints.get("max_low"):
+                config.STUDY_WAYPOINT_MAX_LOW = int(waypoints["max_low"])
+        else:
+            config.STUDY_WAYPOINTS = int(waypoints)
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
@@ -419,3 +425,15 @@ for _base in ("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_bin_gru2_mapd_ent02"):
 SCHEMES["tel_cnnbin_gru2_mapd_ent02_wp"] = SCHEMES["tel_cnnbin_gru2_map"]
 EXTRAS["tel_cnnbin_gru2_mapd_ent02_wp"] = {**EXTRAS["tel_cnnbin_gru2_map"], "spatial_map": "depth",
                                            "entropy_coef": 0.02, "waypoints": 9}
+
+
+# Waypoint runs v2 (2026-12-07 16:50): the first waypoint runs (*_wp) learned far slower than
+# the reactive policy (training success 3-10% after 100-130k decisions vs 78-85% at the same
+# update count). The AV-WaN implementation differs in two ways that matter for exploration:
+# it masks waypoints on cells its map shows as obstacles, and executes at most 10 low-level
+# steps per waypoint (PREDICTION_INTERVAL); it also trains 10000 updates (7.5M decisions).
+# *_wpm: mask + max 10 low-level steps, heard (telephone) task on both datasets.
+for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_tel_cnnbin_gru2_mapd_ent02_wp"),
+                    ("tel_cnnbin_gru2_mapd_ent02", "tel_cnnbin_gru2_mapd_ent02_wp")):
+    SCHEMES[_base + "_wpm"] = SCHEMES[_src]
+    EXTRAS[_base + "_wpm"] = {**EXTRAS[_src], "waypoints": {"side": 9, "mask": True, "max_low": 10}}

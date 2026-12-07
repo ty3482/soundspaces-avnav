@@ -20,6 +20,13 @@ impossible across an edge where a MOVE_FORWARD was blocked (map bumps); entering
 1 if visited or seen as floor (depth), OBSTACLE_COST if depth saw an obstacle there and the
 agent never stood there, UNKNOWN_COST otherwise (optimistic: unknown space is assumed free).
 No simulator graph or geodesic information is used.
+
+Options (2026-12-07, after the first runs learned far slower than the reactive policy; AV-WaN
+masks waypoints on cells its map shows as obstacles and executes at most 10 low-level steps):
+STUDY_WAYPOINT_MASK adds an observation `waypoint_mask` (1 = selectable) that the policy uses
+to exclude waypoints on cells that depth saw as obstacles and the agent never stood on (STOP
+always selectable); STUDY_WAYPOINT_MAX_LOW overrides MAX_LOW. Defaults keep the first runs'
+behaviour.
 """
 
 import heapq
@@ -29,6 +36,7 @@ from gym import spaces
 
 STOP, FORWARD, LEFT, RIGHT = 0, 1, 2, 3
 WINDOW, MAX_LOW = 30, 20
+MASK_KEY = "waypoint_mask"
 OBSTACLE_COST, UNKNOWN_COST = 8.0, 1.5
 _DIRS = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}  # heading (deg) -> world cell step
 
@@ -48,6 +56,27 @@ class WaypointMixin:
         if self._wp_side % 2 != 1 or not self._map_on:
             raise ValueError("waypoints need an odd side and the spatial map")
         self.action_space = ActionSpace(self._wp_side ** 2)
+        self._wp_max_low = int(config.get("STUDY_WAYPOINT_MAX_LOW", MAX_LOW))
+        self._wp_mask_on = bool(config.get("STUDY_WAYPOINT_MASK", False))
+        if self._wp_mask_on:
+            self.observation_space.spaces[MASK_KEY] = spaces.Box(
+                low=0.0, high=1.0, shape=(self._wp_side ** 2,), dtype=np.float32)
+
+    def _waypoint_observe(self, observations):
+        """Add the selectable-waypoint mask to an observation (no-op unless the mask is on)."""
+        if not (self.waypoints_on and self._wp_mask_on):
+            return observations
+        _, point, heading = self._pose()
+        visited_cells = {self._cell_of(p) for p in self._points.values()}
+        mask = np.ones(self._wp_side ** 2, dtype=np.float32)
+        for action in range(self._wp_side ** 2):
+            if action == self._wp_side ** 2 // 2:
+                continue
+            cell = self._target(action, point, heading)
+            if cell in self._obstacle and cell not in visited_cells:
+                mask[action] = 0.0
+        observations[MASK_KEY] = mask
+        return observations
 
     @property
     def waypoints_on(self):
@@ -112,11 +141,12 @@ class WaypointMixin:
     def _waypoint_step(self, action):
         action = int(action["action"] if isinstance(action, dict) else action)
         if action == self._wp_side ** 2 // 2:
-            return self._low_step(action=STOP)
+            observations, reward, done, info = self._low_step(action=STOP)
+            return self._waypoint_observe(observations), reward, done, info
         _, point, heading = self._pose()
         goal = self._target(action, point, heading)
         total, result = 0.0, None
-        for _ in range(MAX_LOW):
+        for _ in range(self._wp_max_low):
             _, point, heading = self._pose()
             heading = int(round(heading / 90.0)) * 90 % 360
             here = self._cell_of(point)
@@ -136,4 +166,4 @@ class WaypointMixin:
             result = self._low_step(action=RIGHT)
             total += result[1]
         observations, _, done, info = result
-        return observations, total, done, info
+        return self._waypoint_observe(observations), total, done, info

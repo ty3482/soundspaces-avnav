@@ -8,6 +8,7 @@ from ss_baselines.av_nav.models.audio_cnn import AudioCNN
 from ss_baselines.av_nav.models.rnn_state_encoder import RNNStateEncoder
 from ss_baselines.av_nav.models.visual_cnn import VisualCNN
 from ss_baselines.av_nav.ppo.policy import AudioNavBaselinePolicy, Policy
+from ss_baselines.common.utils import CustomFixedCategorical
 
 
 class GRUGate(nn.Module):
@@ -253,6 +254,8 @@ class SwappedNet(nn.Module):
         return self.state_encoder.num_recurrent_layers
 
     def forward(self, observations, state, prev_actions, masks):
+        # selectable waypoints of this batch (study.waypoints), read by MaskedCategorical
+        self.waypoint_mask = observations.get("waypoint_mask") if hasattr(observations, "get") else None
         parts = [self.audio_encoder(observations), self.visual_encoder(observations)]
         if self.map_encoder is not None:
             parts.append(self.map_encoder(observations))
@@ -260,8 +263,31 @@ class SwappedNet(nn.Module):
         return self.state_encoder(fused, state, masks)
 
 
+class MaskedCategorical(nn.Module):
+    """Action head that excludes non-selectable waypoints (AV-WaN-style action masking).
+
+    The mask comes from the observations of the batch the net has just encoded (every caller
+    runs policy.net immediately before policy.action_distribution: act, evaluate_actions and
+    study.evaluate.choose_actions), so sampling, PPO log-probabilities, entropy and evaluation
+    all use the same masked distribution."""
+
+    def __init__(self, base, net):
+        super().__init__()
+        self.base = base
+        object.__setattr__(self, "_net", net)  # reference only, not a submodule
+
+    def forward(self, features):
+        distribution = self.base(features)
+        mask = getattr(self._net, "waypoint_mask", None)
+        if mask is None:
+            return distribution
+        logits = distribution.logits.masked_fill(mask.reshape(distribution.logits.shape) < 0.5, -1e9)
+        return CustomFixedCategorical(logits=logits)
+
+
 ARCH_OPTIONS = ("tf_width", "tf_window", "tf_layers", "tf_gated", "gru_layers", "audio_hybrid",
-                "audio_binaural", "binaural_with_cnn", "pointgoal", "audio_learned", "spatial_map")
+                "audio_binaural", "binaural_with_cnn", "pointgoal", "audio_learned", "spatial_map",
+                "waypoints")
 
 
 def make_policy(observations, actions, hidden_size, vision=False, audio=False, memory=False,
@@ -272,7 +298,11 @@ def make_policy(observations, actions, hidden_size, vision=False, audio=False, m
     if not (vision or audio or memory or arch):
         return AudioNavBaselinePolicy(observations, actions, "spectrogram", hidden_size)
     net = SwappedNet(observations, hidden_size, vision=vision, audio=audio, memory=memory, options=arch)
-    return Policy(net, actions.n)
+    policy = Policy(net, actions.n)
+    wp = arch.get("waypoints")
+    if isinstance(wp, dict) and wp.get("mask"):
+        policy.action_distribution = MaskedCategorical(policy.action_distribution, net)
+    return policy
 
 
 def recurrent_shape(policy):
