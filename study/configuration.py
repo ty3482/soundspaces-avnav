@@ -412,3 +412,10 @@ for _base in ("mp3d_tel_cnnbin_gru2_map_ent02", "mp3d_bin_gru2_map_ent02"):
 for _base in ("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_bin_gru2_mapd_ent02"):
     SCHEMES[_base + "_wp"] = SCHEMES[_base]
     EXTRAS[_base + "_wp"] = {**EXTRAS[_base], "waypoints": 9}
+
+# Same waypoint recipe on Replica telephone (heard gap 82.1 vs 89.2 published): depth map,
+# entropy 0.02, 9 x 9 waypoints, identical to mp3d_tel_cnnbin_gru2_mapd_ent02_wp. Control:
+# tel_cnnbin_gru2_map (the val-selected Replica heard model).
+SCHEMES["tel_cnnbin_gru2_mapd_ent02_wp"] = SCHEMES["tel_cnnbin_gru2_map"]
+EXTRAS["tel_cnnbin_gru2_mapd_ent02_wp"] = {**EXTRAS["tel_cnnbin_gru2_map"], "spatial_map": "depth",
+                                           "entropy_coef": 0.02, "waypoints": 9}
