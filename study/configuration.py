@@ -386,3 +386,14 @@ EXTRAS["mp3d_bin_gru2_mapd_ent02"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "spat
 for _base in ("mp3d_tel_cnnbin_gru2_map_ent02", "mp3d_bin_gru2_map_ent02"):
     SCHEMES[_base + "_sw"] = SCHEMES[_base]
     EXTRAS[_base + "_sw"] = {**EXTRAS[_base], "scene_weighting": "episodes"}
+
+
+# Novelty bonus (2026-12-07 trace analysis, test T=1, mp3d_bin_gru2_map_ent02-101): failed long
+# routes end as far from the goal as they started (median 49 vs 48 m), visit ~54 cells in 500
+# steps, stand still 69% of steps and move into already visited cells 64% of the time: the agent
+# is stuck circling near the start although the map shows its visits. Training-only reward
+# +0.2 the first time an episode reaches a navigation node (1/5 of the reward for 1 m of
+# geodesic progress; ~50 new nodes per episode ~ the success reward). Evaluation unchanged.
+for _base in ("mp3d_tel_cnnbin_gru2_map_ent02", "mp3d_bin_gru2_map_ent02"):
+    SCHEMES[_base + "_nov"] = SCHEMES[_base]
+    EXTRAS[_base + "_nov"] = {**EXTRAS[_base], "novelty_bonus": 0.2}

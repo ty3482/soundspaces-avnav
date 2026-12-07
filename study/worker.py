@@ -114,6 +114,11 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
         self._gain = 1.0
         self._forced_gain = None
         self._gain_rng = None
+        # Training-only novelty bonus (STUDY_NOVELTY_BONUS, 0 disables): +bonus the first time
+        # in an episode the agent reaches a navigation node. Validation/test environments are
+        # built by make_evaluation_worker and never add it.
+        self._novelty = float(config.get("STUDY_NOVELTY_BONUS", 0.0))
+        self._visited = set()
         super().__init__(config, dataset)
         self._map_init(config)
         if config.get("STUDY_SCENE_WEIGHTING", "") == "episodes":
@@ -156,7 +161,10 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
                     raise RuntimeError("Gain augmentation requires seed() before reset()")
                 db = self._gain_rng.uniform(-self._gain_range_db, self._gain_range_db)
                 self._gain = float(10.0 ** (db / 20.0))
-        return self._map_reset(self._augment(super().reset()))
+        observations = self._map_reset(self._augment(super().reset()))
+        if self._novelty > 0:
+            self._visited = {self.habitat_env.sim._receiver_position_index}
+        return observations
 
     def step(self, *args, **kwargs):
         action = kwargs["action"]
@@ -164,6 +172,11 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
         before = self._pose()[0] if self._map_on else None
         observations, reward, done, info = super().step(*args, **kwargs)
         observations = self._map_step(self.history[-1], before, self._augment(observations), done)
+        if self._novelty > 0:
+            node = self.habitat_env.sim._receiver_position_index
+            if node not in self._visited:
+                self._visited.add(node)
+                reward += self._novelty
         return observations, reward, done, info
 
     def expert_action(self):
