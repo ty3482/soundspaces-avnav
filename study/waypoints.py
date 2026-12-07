@@ -33,6 +33,11 @@ OBSTACLE_COST, UNKNOWN_COST = 8.0, 1.5
 _DIRS = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}  # heading (deg) -> world cell step
 
 
+class ActionSpace(spaces.Discrete):
+    """Discrete waypoint space. Named ActionSpace on purpose: upstream RolloutStorage detects
+    discrete (single integer, long) actions by this class name (habitat's ActionSpace)."""
+
+
 class WaypointMixin:
     """Requires SpatialMapMixin (map on) and a low-level step method `_low_step`."""
 
@@ -42,7 +47,7 @@ class WaypointMixin:
             return
         if self._wp_side % 2 != 1 or not self._map_on:
             raise ValueError("waypoints need an odd side and the spatial map")
-        self.action_space = spaces.Discrete(self._wp_side ** 2)
+        self.action_space = ActionSpace(self._wp_side ** 2)
 
     @property
     def waypoints_on(self):
