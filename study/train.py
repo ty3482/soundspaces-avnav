@@ -196,6 +196,8 @@ def train(args):
             config.RL.PPO[key] = ex[key]
     if "gain_aug_db" in ex:  # training environments only; validation builds its own config
         config.STUDY_GAIN_AUG_DB = float(ex["gain_aug_db"])
+    if "scene_weighting" in ex:  # training environments only (study.worker)
+        config.STUDY_SCENE_WEIGHTING = ex["scene_weighting"]
     if args.smoke_scenes:  # smoke only (enforced in main): train on these scenes
         config.TASK_CONFIG.DATASET.CONTENT_SCENES = list(args.smoke_scenes)
     config.freeze()

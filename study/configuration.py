@@ -375,3 +375,14 @@ SCHEMES["mp3d_tel_cnnbin_gru2_mapd_ent02"] = SCHEMES["mp3d_tel_cnnbin_gru2_map_e
 EXTRAS["mp3d_tel_cnnbin_gru2_mapd_ent02"] = {**EXTRAS["mp3d_tel_cnnbin_gru2_map_ent02"], "spatial_map": "depth"}
 SCHEMES["mp3d_bin_gru2_mapd_ent02"] = SCHEMES["mp3d_bin_gru2_map_ent02"]
 EXTRAS["mp3d_bin_gru2_mapd_ent02"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "spatial_map": "depth"}
+
+
+# Scene time proportional to episode count (2026-12-07 analysis): habitat's iterator gives
+# every scene ~1e4 steps per visit regardless of size, so on MP3D >20 m routes get ~13% of
+# training time (43% of training episodes, 52% of test_telephone) and long bent routes ~2.7%
+# (8.1% / 16.2%), where the failures concentrate. study.worker.EpisodeWeightedSceneIterator
+# draws each next scene with probability proportional to its episode count. Paired against
+# the val-selected recipes; uses training-set episode counts only.
+for _base in ("mp3d_tel_cnnbin_gru2_map_ent02", "mp3d_bin_gru2_map_ent02"):
+    SCHEMES[_base + "_sw"] = SCHEMES[_base]
+    EXTRAS[_base + "_sw"] = {**EXTRAS[_base], "scene_weighting": "episodes"}

@@ -2,11 +2,14 @@
 
 import copy
 import hashlib
+import itertools
 import pickle
 import random
+from collections import Counter
 
 import numpy as np
 import torch
+from habitat.core.dataset import EpisodeIterator
 from habitat.datasets import make_dataset
 
 from ss_baselines.common.environments import AudioNavRLEnv
@@ -58,6 +61,41 @@ class MapEvalEnv(SpatialMapMixin, AudioNavRLEnv):
         return self._map_step(_action_id(kwargs), before, observations, done), reward, done, info
 
 
+class EpisodeWeightedSceneIterator(EpisodeIterator):
+    """Habitat's iterator stays on one scene for ~MAX_SCENE_REPEAT_STEPS (1e4 +-20%) steps and
+    then rotates to the next scene, so every scene gets about the same training time however
+    many episodes it holds. On MP3D the long routes sit in a few large scenes: >20 m routes are
+    43% of training episodes but ~13% of scene-equal time, vs 52% of test_telephone
+    (2026-12-07 analysis). Here each forced switch instead draws the next scene with
+    probability proportional to its episode count in this worker (the current scene may be
+    drawn again), so training time per scene follows the dataset's own episode distribution.
+    Episode order inside a scene is unchanged. Draws use Python's `random`, which is seeded per
+    worker and saved/restored with the worker snapshot; the weights are an attribute and so
+    travel in the snapshot's iterator_state."""
+
+    @classmethod
+    def install(cls, cursor):
+        if type(cursor) is not EpisodeIterator:
+            raise TypeError("expected habitat's EpisodeIterator, got {}".format(type(cursor)))
+        if not cursor.group_by_scene or cursor.max_scene_repetition_steps <= 0:
+            raise ValueError("scene weighting needs GROUP_BY_SCENE and MAX_SCENE_REPEAT_STEPS")
+        cursor.__class__ = cls
+        cursor._scene_weights = dict(Counter(ep.scene_id for ep in cursor.episodes))
+        cursor._forced_scene_switch()  # the first scene is drawn with the same weights
+
+    def _forced_scene_switch(self):
+        groups = [list(g) for _, g in itertools.groupby(self._iterator, key=lambda e: e.scene_id)]
+        if groups:
+            weights = [self._scene_weights[g[0].scene_id] for g in groups]
+            k = random.choices(range(len(groups)), weights=weights)[0]
+            groups = [groups[k]] + groups[:k] + groups[k + 1:]
+        self._iterator = iter(list(itertools.chain.from_iterable(groups)))
+        # A redrawn current scene is not a scene change for __next__, so reset the counters
+        # here (0 = the next returned episode is the first of this visit).
+        self._rep_count = 0
+        self._step_count = 0
+
+
 class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
     def __init__(self, config, dataset=None):
         # Training-only source-gain augmentation: every episode scales the source sound by
@@ -70,6 +108,10 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
         self._gain_rng = None
         super().__init__(config, dataset)
         self._map_init(config)
+        if config.get("STUDY_SCENE_WEIGHTING", "") == "episodes":
+            EpisodeWeightedSceneIterator.install(self.habitat_env.episode_iterator)
+        elif config.get("STUDY_SCENE_WEIGHTING", ""):
+            raise ValueError(config.STUDY_SCENE_WEIGHTING)
         self.history = []
         self.by_index = tuple(sorted(self.habitat_env.episodes, key=episode_id))
         self.by_id = {episode_id(ep): i for i, ep in enumerate(self.by_index)}
