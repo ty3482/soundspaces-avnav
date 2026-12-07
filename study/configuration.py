@@ -363,3 +363,15 @@ SCHEMES["mp3d_tel_cnnbin_gru2_mapw_ent05"] = SCHEMES["mp3d_tel_cnnbin_gru2_map_e
 EXTRAS["mp3d_tel_cnnbin_gru2_mapw_ent05"] = {**EXTRAS["mp3d_tel_cnnbin_gru2_map_ent05"], "spatial_map": "wide"}
 SCHEMES["mp3d_bin_gru2_mapw_ent02"] = SCHEMES["mp3d_bin_gru2_map_ent02"]
 EXTRAS["mp3d_bin_gru2_mapw_ent02"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "spatial_map": "wide"}
+
+
+# Bend analysis (2026-12-06, MP3D test at T=1): success is 97% / 93% on long (> 20 m) straight
+# routes but 24% / 32% on long routes whose geodesic is > 1.8x the straight-line distance: the
+# sound arrives around walls and the agent needs the walls to plan a detour. Depth map channels
+# (obstacle / free, study.spatial_map) on top of the val-selected entropy 0.02; the floor-height
+# assumption holds on MP3D (floor 1.25 m below the camera vs 1.19 m on Replica, same method;
+# study/check_depth_floor.py), well inside the floor / obstacle bands.
+SCHEMES["mp3d_tel_cnnbin_gru2_mapd_ent02"] = SCHEMES["mp3d_tel_cnnbin_gru2_map_ent02"]
+EXTRAS["mp3d_tel_cnnbin_gru2_mapd_ent02"] = {**EXTRAS["mp3d_tel_cnnbin_gru2_map_ent02"], "spatial_map": "depth"}
+SCHEMES["mp3d_bin_gru2_mapd_ent02"] = SCHEMES["mp3d_bin_gru2_map_ent02"]
+EXTRAS["mp3d_bin_gru2_mapd_ent02"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "spatial_map": "depth"}
