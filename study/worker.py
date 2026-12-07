@@ -35,7 +35,7 @@ def make_evaluation_worker(config, scenes, rank):
         dataset.episodes = [episode for episode in dataset.episodes if episode.scene_id in members]
     else:
         dataset.episodes = [episode for episode in dataset.episodes if episode_id(episode) in members]
-    env = (MapEvalEnv if config.get("STUDY_SPATIAL_MAP", False) else AudioNavRLEnv)(config, dataset)
+    env = (MapEvalEnv if config.get("STUDY_SPATIAL_MAP", False) else EvalEnv)(config, dataset)
     env.seed(seed)
     return env
 
@@ -45,7 +45,15 @@ def _action_id(kwargs):
     return int(action["action"] if isinstance(action, dict) else action)
 
 
-class MapEvalEnv(SpatialMapMixin, AudioNavRLEnv):
+class EvalEnv(AudioNavRLEnv):
+    """Evaluation environment; agent_cell() is a read-only query used by --trace."""
+
+    def agent_cell(self):
+        position = self.habitat_env.sim.get_agent_state().position
+        return [round(float(position[0]), 2), round(float(position[2]), 2)]
+
+
+class MapEvalEnv(SpatialMapMixin, EvalEnv):
     """Evaluation environment with the egocentric spatial memory (study.spatial_map)."""
 
     def __init__(self, config, dataset=None):

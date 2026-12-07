@@ -132,7 +132,7 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
 
 @torch.no_grad()
 def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027, gamma=0.99,
-             temperature=None):
+             temperature=None, trace=False):
     started = time.monotonic()
     episode_total = sum(envs.count_episodes())
     if limit is not None:
@@ -147,7 +147,11 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
     actions_per_environment = envs.action_spaces[0].n
     result = {}
     histories = [[] for _ in current]
+    cells = [[] for _ in current]  # with trace: agent (x, z) before every action
     while len(result) < episode_total:
+        if trace:
+            for i, cell in enumerate(envs.call(["agent_cell"] * len(current))):
+                cells[i].append(cell)
         if policy is not None:
             values, actions, state = choose_actions(
                 policy, features(observations), state, previous, masks, sample, temperature
@@ -178,7 +182,10 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
                         "reward": sum(reward_i for _, reward_i in histories[i]),
                         "value_squared_error": sum_value_error(histories[i], gamma),
                     }
+                    if trace:
+                        result[key]["cells"] = cells[i]
                 histories[i] = []
+                cells[i] = []
             if episode_key(next_episodes[i]) not in result:
                 keep.append(i)
         if len(result) == episode_total:
@@ -191,6 +198,7 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         observations = [observations[i] for i in keep]
         current = [next_episodes[i] for i in keep]
         histories = [histories[i] for i in keep]
+        cells = [cells[i] for i in keep]
         if policy is not None:
             state = state[:, keep]
             previous = actions[keep]
@@ -235,6 +243,8 @@ def main():
                         help="sample actions from softmax(logits / T); implies sampling")
     parser.add_argument("--eval-sharding", choices=("scene", "episode"),
                         help="override the run recipe's sharding")
+    parser.add_argument("--trace", action="store_true",
+                        help="also record the agent position before every action (diagnostics)")
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
                         help="dataset for --variant official/random (trained variants carry their own)")
     args = parser.parse_args()
@@ -266,7 +276,7 @@ def main():
             parser.error("--temperature must be positive")
         data = evaluate(
             envs, policy, features, device, args.limit, args.sample, seed=args.seed,
-            temperature=args.temperature,
+            temperature=args.temperature, trace=args.trace,
         )
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
