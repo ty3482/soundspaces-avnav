@@ -1,0 +1,134 @@
+"""Waypoint actions executed by a planner on the agent's own map (2026-12-07).
+
+Why: failed long, wall-bending routes end as far from the goal as they started; the agent
+circles near the start (trace analysis, both tasks) although its map records visits and
+blocked moves. The reactive policy has to learn obstacle avoidance and backtracking from
+reward over hundreds of 1 m / 90 deg actions. Map-based methods that lead on the heard task
+(AV-WaN) let the policy choose a waypoint and execute it with a shortest-path planner. Here
+the same split is applied to our policy and map.
+
+Action space: a SIDE x SIDE egocentric grid of cells (default 9 x 9 at the navigation grid
+spacing, the agent at the centre facing up, as in the spatial map). The centre cell is STOP;
+any other cell is a waypoint. A waypoint is executed with low-level actions (MOVE_FORWARD /
+TURN_LEFT / TURN_RIGHT) until the agent reaches it, the planner finds no path, the episode
+ends or MAX_LOW low-level steps have been taken; every low-level step counts against the
+episode's 500-step limit and its reward is summed into the waypoint's reward.
+
+Planner: Dijkstra over world cells (offsets from the episode start, as in the spatial map) in a
+window around the agent, 4-connected. It uses only what the agent has experienced: a move is
+impossible across an edge where a MOVE_FORWARD was blocked (map bumps); entering a cell costs
+1 if visited or seen as floor (depth), OBSTACLE_COST if depth saw an obstacle there and the
+agent never stood there, UNKNOWN_COST otherwise (optimistic: unknown space is assumed free).
+No simulator graph or geodesic information is used.
+"""
+
+import heapq
+
+import numpy as np
+from gym import spaces
+
+STOP, FORWARD, LEFT, RIGHT = 0, 1, 2, 3
+WINDOW, MAX_LOW = 30, 20
+OBSTACLE_COST, UNKNOWN_COST = 8.0, 1.5
+_DIRS = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}  # heading (deg) -> world cell step
+
+
+class WaypointMixin:
+    """Requires SpatialMapMixin (map on) and a low-level step method `_low_step`."""
+
+    def _waypoint_init(self, config):
+        self._wp_side = int(config.get("STUDY_WAYPOINTS", 0))
+        if not self._wp_side:
+            return
+        if self._wp_side % 2 != 1 or not self._map_on:
+            raise ValueError("waypoints need an odd side and the spatial map")
+        self.action_space = spaces.Discrete(self._wp_side ** 2)
+
+    @property
+    def waypoints_on(self):
+        return bool(getattr(self, "_wp_side", 0))
+
+    def _cell_of(self, point):
+        return self._world_cell(point[0], point[1])
+
+    def _target(self, action, point, heading):
+        half = self._wp_side // 2
+        ahead, right = half - action // self._wp_side, action % self._wp_side - half
+        f = np.array((np.cos(np.deg2rad(heading)), np.sin(np.deg2rad(heading))))
+        r = np.array((np.cos(np.deg2rad(heading + 90)), np.sin(np.deg2rad(heading + 90))))
+        here = self._cell_of(point)
+        d = ahead * f + right * r
+        return here[0] + int(np.rint(d[0])), here[1] + int(np.rint(d[1]))
+
+    def _blocked_edges(self):
+        out = set()
+        for node, heading in self._bumps:
+            cell = self._cell_of(self._points[node])
+            step = _DIRS[int(round(heading / 90.0)) * 90 % 360]
+            out.add((cell, (cell[0] + step[0], cell[1] + step[1])))
+        return out
+
+    def _plan(self, start, goal):
+        """First step (next cell) of a cheapest path start -> goal, or None."""
+        visited_cells = {self._cell_of(p) for p in self._points.values()}
+        blocked = self._blocked_edges()
+        lo = (min(start[0], goal[0]) - WINDOW, min(start[1], goal[1]) - WINDOW)
+        hi = (max(start[0], goal[0]) + WINDOW, max(start[1], goal[1]) + WINDOW)
+
+        def cost(cell):
+            if cell in visited_cells or (cell in self._free and cell not in self._obstacle):
+                return 1.0
+            if cell in self._obstacle:
+                return OBSTACLE_COST
+            return UNKNOWN_COST
+
+        best = {start: 0.0}
+        first = {start: None}
+        heap = [(0.0, start)]
+        while heap:
+            d, cell = heapq.heappop(heap)
+            if cell == goal:
+                return first[cell]
+            if d > best.get(cell, float("inf")):
+                continue
+            for step in _DIRS.values():
+                nxt = (cell[0] + step[0], cell[1] + step[1])
+                if not (lo[0] <= nxt[0] <= hi[0] and lo[1] <= nxt[1] <= hi[1]):
+                    continue
+                if (cell, nxt) in blocked:
+                    continue
+                nd = d + cost(nxt)
+                if nd < best.get(nxt, float("inf")):
+                    best[nxt] = nd
+                    first[nxt] = nxt if cell == start else first[cell]
+                    heapq.heappush(heap, (nd, nxt))
+        return None
+
+    def _waypoint_step(self, action):
+        action = int(action["action"] if isinstance(action, dict) else action)
+        if action == self._wp_side ** 2 // 2:
+            return self._low_step(action=STOP)
+        _, point, heading = self._pose()
+        goal = self._target(action, point, heading)
+        total, result = 0.0, None
+        for _ in range(MAX_LOW):
+            _, point, heading = self._pose()
+            heading = int(round(heading / 90.0)) * 90 % 360
+            here = self._cell_of(point)
+            if here == goal:
+                break
+            nxt = self._plan(here, goal)
+            if nxt is None:
+                break
+            want = {v: k for k, v in _DIRS.items()}[(nxt[0] - here[0], nxt[1] - here[1])]
+            turn = (want - heading) % 360
+            low = FORWARD if turn == 0 else (LEFT if turn == 270 else RIGHT)
+            result = self._low_step(action=low)
+            total += result[1]
+            if result[2]:
+                break
+        if result is None:  # already there or no path: spend one step turning (never a no-op)
+            result = self._low_step(action=RIGHT)
+            total += result[1]
+        observations, _, done, info = result
+        return observations, total, done, info

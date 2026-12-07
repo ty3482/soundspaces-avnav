@@ -14,6 +14,7 @@ from habitat.datasets import make_dataset
 
 from ss_baselines.common.environments import AudioNavRLEnv
 from study.spatial_map import SpatialMapMixin
+from study.waypoints import WaypointMixin
 
 
 def episode_id(episode):
@@ -53,17 +54,24 @@ class EvalEnv(AudioNavRLEnv):
         return [round(float(position[0]), 2), round(float(position[2]), 2)]
 
 
-class MapEvalEnv(SpatialMapMixin, EvalEnv):
-    """Evaluation environment with the egocentric spatial memory (study.spatial_map)."""
+class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
+    """Evaluation environment with the egocentric spatial memory (study.spatial_map) and,
+    with STUDY_WAYPOINTS, waypoint actions (study.waypoints)."""
 
     def __init__(self, config, dataset=None):
         super().__init__(config, dataset)
         self._map_init(config)
+        self._waypoint_init(config)
 
     def reset(self):
         return self._map_reset(super().reset())
 
     def step(self, *args, **kwargs):
+        if self.waypoints_on:
+            return self._waypoint_step(kwargs["action"])
+        return self._low_step(*args, **kwargs)
+
+    def _low_step(self, *args, **kwargs):
         before = self._pose()[0]
         observations, reward, done, info = super().step(*args, **kwargs)
         return self._map_step(_action_id(kwargs), before, observations, done), reward, done, info
@@ -104,7 +112,7 @@ class EpisodeWeightedSceneIterator(EpisodeIterator):
         self._step_count = 0
 
 
-class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
+class StudyEnv(WaypointMixin, SpatialMapMixin, AudioNavRLEnv):
     def __init__(self, config, dataset=None):
         # Training-only source-gain augmentation: every episode scales the source sound by
         # a gain drawn uniformly in [-R, +R] dB (R = STUDY_GAIN_AUG_DB, 0 disables). Absolute
@@ -121,6 +129,7 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
         self._visited = set()
         super().__init__(config, dataset)
         self._map_init(config)
+        self._waypoint_init(config)
         if config.get("STUDY_SCENE_WEIGHTING", "") == "episodes":
             EpisodeWeightedSceneIterator.install(self.habitat_env.episode_iterator)
         elif config.get("STUDY_SCENE_WEIGHTING", ""):
@@ -167,6 +176,11 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
         return observations
 
     def step(self, *args, **kwargs):
+        if self.waypoints_on:  # history keeps the low-level actions, so resume-by-replay works
+            return self._waypoint_step(kwargs["action"])
+        return self._low_step(*args, **kwargs)
+
+    def _low_step(self, *args, **kwargs):
         action = kwargs["action"]
         self.history.append(int(action["action"] if isinstance(action, dict) else action))
         before = self._pose()[0] if self._map_on else None
@@ -252,7 +266,7 @@ class StudyEnv(SpatialMapMixin, AudioNavRLEnv):
         observations = self.reset()
         self._forced_gain = None
         for action in snapshot["actions"]:
-            observations, _, done, _ = self.step(action=action)
+            observations, _, done, _ = self._low_step(action=action)
             if done:
                 raise RuntimeError("Resume replay reached a terminal step")
         if self._gain_rng is not None:

@@ -124,6 +124,7 @@ def replica_config(
     rendered=True,
     spatial_map=False,
     dataset="replica",
+    waypoints=0,
 ):
     if dataset not in ("replica", "mp3d"):
         raise ValueError(dataset)
@@ -156,6 +157,10 @@ def replica_config(
         config.STUDY_SPATIAL_MAP = True
         config.STUDY_SPATIAL_MAP_DEPTH = spatial_map == "depth"
         config.STUDY_SPATIAL_MAP_SIZE = 63 if spatial_map == "wide" else 31
+    if waypoints:  # waypoint actions + planner on the agent's map (study.waypoints)
+        if not spatial_map:
+            raise ValueError("waypoints need the spatial map")
+        config.STUDY_WAYPOINTS = int(waypoints)
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
     config.TASK_CONFIG.SIMULATOR.USE_RENDERED_OBSERVATIONS = rendered
     config.TASK_CONFIG.SIMULATOR.AGENT_0.SENSORS = config.SENSORS
@@ -397,3 +402,13 @@ for _base in ("mp3d_tel_cnnbin_gru2_map_ent02", "mp3d_bin_gru2_map_ent02"):
 for _base in ("mp3d_tel_cnnbin_gru2_map_ent02", "mp3d_bin_gru2_map_ent02"):
     SCHEMES[_base + "_nov"] = SCHEMES[_base]
     EXTRAS[_base + "_nov"] = {**EXTRAS[_base], "novelty_bonus": 0.2}
+
+
+# Waypoint actions executed by a planner on the agent's own map (2026-12-07, study.waypoints):
+# trace analysis shows failed long routes circling near the start; heard-task leaders (AV-WaN)
+# choose waypoints and let a shortest-path planner walk there. 9 x 9 egocentric waypoint grid
+# (centre = STOP) on the depth map variants (obstacle cells inform the planner). Recipes
+# otherwise identical to the val-selected depth-map variants.
+for _base in ("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_bin_gru2_mapd_ent02"):
+    SCHEMES[_base + "_wp"] = SCHEMES[_base]
+    EXTRAS[_base + "_wp"] = {**EXTRAS[_base], "waypoints": 9}

@@ -258,6 +258,7 @@ def main():
         workers=args.workers, waveform=waveform_mode(variant), official_depth=official,
         rendered=not args.render_live, spatial_map=extras(variant).get("spatial_map", False),
         dataset=args.dataset or extras(variant).get("dataset", "replica"),
+        waypoints=extras(variant).get("waypoints", 0),
     )
     device = torch.device("cuda:0")
     precision, sharding, cache = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene", False)

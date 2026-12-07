@@ -142,10 +142,11 @@ def make_ppo(policy, cfg):
 
 
 def validation(policy, features, audio, run_dir, cache, device, limit, sample=False, sharding="scene",
-               spatial_map=False, dataset="replica", scenes=None, split="val_multiple_unheard"):
+               spatial_map=False, dataset="replica", scenes=None, split="val_multiple_unheard",
+               waypoints=0):
     config = replica_config(
         run_dir, cache, split, seed=2027, workers=4, waveform=audio,
-        spatial_map=spatial_map, dataset=dataset,
+        spatial_map=spatial_map, dataset=dataset, waypoints=waypoints,
     )
     envs = evaluation_envs(config, sharding, scenes)
     policy.eval()
@@ -189,7 +190,7 @@ def train(args):
     config = replica_config(args.out, args.cache, ex.get("train_split", "train_multiple"),
                             seed=args.seed, waveform=waveform_mode(args.variant),
                             workers=ex.get("num_envs", 5), spatial_map=ex.get("spatial_map", False),
-                            dataset=ex.get("dataset", "replica"))
+                            dataset=ex.get("dataset", "replica"), waypoints=ex.get("waypoints", 0))
     config.defrost()
     for key in ("lr", "entropy_coef", "clip_param", "ppo_epoch", "num_mini_batch", "value_loss_coef"):
         if key in ex:
@@ -346,7 +347,8 @@ def train(args):
                                     sample=args.val_sample, sharding=args.eval_sharding,
                                     spatial_map=ex.get("spatial_map", False),
                                     dataset=ex.get("dataset", "replica"), scenes=args.smoke_val_scenes,
-                                    split=ex.get("val_split", "val_multiple_unheard"))
+                                    split=ex.get("val_split", "val_multiple_unheard"),
+                                    waypoints=ex.get("waypoints", 0))
                 validate_seconds += time.monotonic() - start_validation
                 write_json(args.out / f"val-{interaction:09d}.json", scores)
                 val_spl = scores["summary"]["spl"]
