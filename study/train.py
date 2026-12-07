@@ -240,6 +240,10 @@ def train(args):
         recipe["keep_val_weights"] = True
     if ex:
         recipe["extras"] = ex
+    if ex.get("init_from"):  # warm start: record exactly which weights the network starts from
+        init_path = Path(ex["init_from"].format(seed=args.seed))
+        recipe["init_checkpoint"] = {"path": str(init_path),
+                                     "sha256": hashlib.sha256(init_path.read_bytes()).hexdigest()}
     if args.encoder_precision != "float32":
         recipe["encoder_precision"] = args.encoder_precision
     if args.feature_cache:
@@ -256,6 +260,14 @@ def train(args):
     try:
         features = features_for(args.variant, device, args.encoder_precision, cache_vision=args.feature_cache)
         policy = build_policy(envs, config, features, args.variant, device)
+        if ex.get("init_from") and not args.resume:
+            # Warm start from a trained reactive policy of the same seed: every network weight
+            # (encoders, map CNN, GRU) is loaded strictly; the action head and critic stay fresh
+            # because the action space (waypoints) and the value scale per decision differ.
+            weights = torch.load(recipe["init_checkpoint"]["path"], map_location="cpu",
+                                 weights_only=False)["state_dict"]
+            policy.net.load_state_dict({k[4:]: v for k, v in weights.items() if k.startswith("net.")},
+                                       strict=True)
         mix_rng = random.Random(args.seed * 7919 + 17)  # DAgger mixing, derived from the seed only
         agent = make_ppo(policy, cfg)
         bc_optimizer = torch.optim.Adam(policy.parameters(), lr=cfg.lr, eps=cfg.eps) if bc_steps else None

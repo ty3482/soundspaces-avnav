@@ -437,3 +437,19 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_tel_cnnbin_gru2_ma
                     ("tel_cnnbin_gru2_mapd_ent02", "tel_cnnbin_gru2_mapd_ent02_wp")):
     SCHEMES[_base + "_wpm"] = SCHEMES[_src]
     EXTRAS[_base + "_wpm"] = {**EXTRAS[_src], "waypoints": {"side": 9, "mask": True, "max_low": 10}}
+
+
+# Waypoint runs v3 (2026-12-07 18:40): *_wpm still learns slowly from scratch (training success
+# 1-6% after 140k decisions). *_wpmi = *_wpm plus a warm start: all network weights (audio,
+# vision and map encoders, GRU) are loaded from the trained reactive depth-map policy of the
+# same seed (its val-selected best.pth); only the 81-way waypoint head and the critic start
+# fresh. The policy then only has to learn how to turn what it already perceives into waypoints.
+_RUNS = "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs"
+SCHEMES["mp3d_tel_cnnbin_gru2_mapd_ent02_wpmi"] = SCHEMES["mp3d_tel_cnnbin_gru2_mapd_ent02_wpm"]
+EXTRAS["mp3d_tel_cnnbin_gru2_mapd_ent02_wpmi"] = {
+    **EXTRAS["mp3d_tel_cnnbin_gru2_mapd_ent02_wpm"],
+    "init_from": _RUNS + "/tel-5m-v2/mp3d_tel_cnnbin_gru2_mapd_ent02-{seed}/best.pth"}
+SCHEMES["mp3d_bin_gru2_mapd_ent02_wpmi"] = SCHEMES["mp3d_bin_gru2_mapd_ent02_wp"]
+EXTRAS["mp3d_bin_gru2_mapd_ent02_wpmi"] = {
+    **EXTRAS["mp3d_bin_gru2_mapd_ent02_wp"], "waypoints": {"side": 9, "mask": True, "max_low": 10},
+    "init_from": _RUNS + "/mp3d-5m-v1/mp3d_bin_gru2_mapd_ent02-{seed}/best.pth"}
