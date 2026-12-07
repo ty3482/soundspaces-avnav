@@ -18,23 +18,23 @@ Test SPL (0–100), success rate (SR, %) in brackets. "Heard" is the standard si
 | AV-WaN + BDATP ([arXiv 2604.05007](https://arxiv.org/abs/2604.05007)) | 79.2 (96.5) | 49.9 (70.7) | 66.4 (85.4) | 44.0 (65.4) |
 | Samba ([arXiv 2607.13110](https://arxiv.org/abs/2607.13110)) | 78.3 (93.4) | 42.4 (72.8) | 73.3 (95.0) | 47.1 (68.0) |
 | TDGP ([arXiv 2609.17421](https://arxiv.org/abs/2609.17421)) | **89.2** (98.7) | 41.7 (60.0) | 62.6 (73.7) | 36.1 (42.2) |
-| AV-Nav, trained by us (5M steps) | 74.5 (93.1) | 44.7 (67.5) | 44.7 (68.6) | 23.5 (39.5) |
+| AV-Nav, trained by us (5M steps) | 74.5 (93.1) | 42.6 (64.8) | 44.7 (68.6) | 23.2 (38.9) |
 | **Ours** | 82.1 (98.7) | **72.4** (92.2) | 64.4 (79.8) | **65.3** (80.9) |
 
 "Ours" = binaural cues + 2-layer GRU + spatial map; the heard (telephone) model also keeps the spectrogram CNN; PPO entropy chosen on validation per dataset (Replica 0.20, MP3D 0.02). Sanity check of our evaluation: the released AV-Nav checkpoints score 77.9 / 35.4 (Replica heard / unheard) and 54.6 (MP3D heard) here, close to the published 74.4 / 34.7 / 54.3.
 
 ## 2. What made the difference
 
-Each row adds one change to the row above (test SPL, same protocol as Section 1; \* = 95% paired t-interval over seeds excludes 0).
+Each row adds one change to the row above (test SPL, same protocol as Section 1; \* = 95% paired t-interval over seeds excludes 0). All numbers are generated from the per-episode result files by `study/final_table.py`. The Replica unheard baseline was trained on A100 GPUs with the same recipe; the other Replica unheard rows on V100 (binaural cues on A100 give +19.5\* over the same-GPU baseline).
 
 **Never-heard sounds**
 
 | Configuration | Replica | MP3D |
 | --- | ---: | ---: |
-| AV-Nav baseline (trained by us) | 44.7 | 23.5 |
-| + binaural cues instead of the spectrogram CNN | 59.9 (+15.2\*) | 36.7 (+13.2\*) |
-| + spatial map + 2-layer GRU | 72.4 (+12.4\*) | 49.6 (+12.9\*) |
-| + entropy chosen on validation (MP3D 0.02; Replica keeps 0.20) | 72.4 | 65.3 (+15.7\*) |
+| AV-Nav baseline (trained by us) | 42.6 | 23.2 |
+| + binaural cues instead of the spectrogram CNN | 59.9 (+17.3\*) | 36.6 (+13.4\*) |
+| + spatial map + 2-layer GRU | 72.4 (+12.4\*) | 50.0 (+13.4\*) |
+| + entropy chosen on validation (MP3D 0.02; Replica keeps 0.20) | 72.4 | 65.3 (+15.3\*) |
 
 **Heard (telephone)**
 
