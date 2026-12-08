@@ -37,12 +37,14 @@ CANDIDATES = [
     # waypoints v2/v3 (masked executor) abandoned 2026-12-08: oracle ceiling SPL 49.9 < reactive policy
     ("waypoints v4 (warm start, unmasked)", "MP3D heard", "results-tel2-T1", "T",
      "mp3d_tel_cnnbin_gru2_mapd_ent02_wpni", "mp3d_tel_cnnbin_gru2_map_ent02"),
-    ("waypoints v4 (warm start, unmasked)", "MP3D unheard", "results-mp3d-T1", "U",
-     "mp3d_bin_gru2_mapd_ent02_wpni", "mp3d_bin_gru2_map_ent02"),
+    # waypoints v4 multi-sound abandoned 2026-12-08 at ~0.5M decisions (validation SPL 13-24)
     ("waypoints v5 (hybrid: waypoints + single moves)", "MP3D heard", "results-tel2-T1", "T",
      "mp3d_tel_cnnbin_gru2_mapd_ent02_wph", "mp3d_tel_cnnbin_gru2_map_ent02"),
-    ("waypoints v5 (hybrid: waypoints + single moves)", "MP3D unheard", "results-mp3d-T1", "U",
-     "mp3d_bin_gru2_mapd_ent02_wph", "mp3d_bin_gru2_map_ent02"),
+    # waypoints v5 multi-sound cancelled 2026-12-08 (objective favours waypoints; replaced by v6)
+    ("waypoints v6 (hybrid, semi-Markov discount, entropy 0.005)", "MP3D heard", "results-tel2-T1", "T",
+     "mp3d_tel_cnnbin_gru2_mapd_ent02_whs", "mp3d_tel_cnnbin_gru2_map_ent02"),
+    ("waypoints v6 (hybrid, semi-Markov discount, entropy 0.005)", "MP3D unheard", "results-mp3d-T1", "U",
+     "mp3d_bin_gru2_mapd_ent02_whs", "mp3d_bin_gru2_map_ent02"),
     ("novelty bonus", "MP3D heard", "results-tel2-T1", "T",
      "mp3d_tel_cnnbin_gru2_map_ent02_nov", "mp3d_tel_cnnbin_gru2_map_ent02"),
     ("novelty bonus", "MP3D unheard", "results-mp3d-T1", "U",
