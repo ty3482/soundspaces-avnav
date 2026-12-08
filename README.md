@@ -73,7 +73,7 @@ Each row adds one change to the row above (test SPL, same protocol as Section 1;
 | Depth-projected wall channels in the map | +0.7 / +0.8 (Replica); +0.2 heard (MP3D) | both |
 | Larger map (63 × 63 instead of 31 × 31 cells) | −0.2 heard; +0.0 unheard | MP3D |
 | Sampling scenes in proportion to their episode count | −8.4\* unheard (validation) | MP3D |
-| Learned waypoints + planner on the agent's map (1M decisions, warm start) | −27.7\* heard (success +9 points, paths ~2× longer) | MP3D |
+| Learned waypoints + planner on the agent's map (1M decisions, warm start) | −27.7\* heard (paths ~2× longer) | MP3D |
 
 Replica rows use the validation-selected temperature unless noted, MP3D rows temperature 1; differences are paired by seed against the configuration they modify.
 
