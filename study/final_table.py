@@ -33,10 +33,7 @@ BASELINE = {
 }
 # (name, column, results dir, split, candidate config, control config)
 CANDIDATES = [
-    ("waypoints v1", "MP3D heard", "results-tel2-T1", "T",
-     "mp3d_tel_cnnbin_gru2_mapd_ent02_wp", "mp3d_tel_cnnbin_gru2_map_ent02"),
-    ("waypoints v1", "MP3D unheard", "results-mp3d-T1", "U",
-     "mp3d_bin_gru2_mapd_ent02_wp", "mp3d_bin_gru2_map_ent02"),
+    # waypoints v1 (*_wp) abandoned 2026-12-07: premature STOP, val SPL < 1 at 200k and 400k decisions
     ("waypoints v2 (mask, 10 steps)", "MP3D heard", "results-tel2-T1", "T",
      "mp3d_tel_cnnbin_gru2_mapd_ent02_wpm", "mp3d_tel_cnnbin_gru2_map_ent02"),
     ("waypoints v2 (mask, 10 steps)", "Replica heard", "results-tel2-T1", "T",
