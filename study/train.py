@@ -389,6 +389,9 @@ def train(args):
             }
             if trace is not None:
                 update_row["trajectory_rng_sha256"] = trace
+            if durations is not None:  # SMDP waypoints: low steps per decision in this rollout
+                update_row["mean_low_steps"] = float(durations.mean())
+                update_row["multi_step_fraction"] = float((durations > 1).float().mean())
             with (args.out / "train.jsonl").open("a") as log:
                 log.write(json.dumps(update_row, allow_nan=False) + "\n")
             if args.smoke or update % 10 == 0:
