@@ -167,6 +167,8 @@ def replica_config(
                 config.STUDY_WAYPOINT_MAX_LOW = int(waypoints["max_low"])
             if waypoints.get("primitives"):
                 config.STUDY_WAYPOINT_PRIMITIVES = True
+            if waypoints.get("smdp"):
+                config.STUDY_WAYPOINT_SMDP_GAMMA = float(config.RL.PPO.gamma)
         else:
             config.STUDY_WAYPOINTS = int(waypoints)
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
@@ -487,3 +489,17 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin
                               "waypoints": {"side": 9, "mask": False, "max_low": 10, "primitives": True},
                               "init_from": _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth",
                               "init_head": {"waypoint_bias": -4.0}}
+
+
+# Waypoint runs v6 (2026-12-08 04:50): v5 (*_wph) tel-101 validation at 200k decisions kept success
+# (89.0 vs source 87.4) but SPL fell from 70.3 to 40.5 while entropy rose 0.7 -> 1.8: waypoint use
+# grew although it lengthens paths. Two causes in the objective: (1) gamma applied per decision,
+# so a waypoint (up to 10 low steps) reaches the success reward with less discounting than the
+# same path in single moves; (2) the entropy bonus over 84 actions pulls probability onto the 80
+# waypoints. *_whs: semi-Markov discounting (gamma per low step, study.waypoints SMDP) and entropy
+# 0.005; otherwise as *_wph (same warm start and initial waypoint bias).
+for _base in ("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_bin_gru2_mapd_ent02"):
+    SCHEMES[_base + "_whs"] = SCHEMES[_base + "_wph"]
+    EXTRAS[_base + "_whs"] = {**EXTRAS[_base + "_wph"],
+                              "waypoints": {**EXTRAS[_base + "_wph"]["waypoints"], "smdp": True},
+                              "entropy_coef": 0.005}

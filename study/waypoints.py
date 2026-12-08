@@ -31,6 +31,10 @@ behaviour.
 STUDY_WAYPOINT_PRIMITIVES (2026-12-08) appends MOVE_FORWARD / TURN_LEFT / TURN_RIGHT as three
 single-step actions after the grid (STOP stays the centre cell), so one policy can mix reactive
 steps (precise final approach) with waypoints (long detours).
+
+STUDY_WAYPOINT_SMDP_GAMMA (2026-12-08) makes the return semi-Markov: rewards inside a waypoint are
+discounted per low step and training discounts across a decision by gamma**low_steps, so a
+waypoint is not favoured merely because it spends several low steps in one decision.
 """
 
 import heapq
@@ -64,6 +68,10 @@ class WaypointMixin:
         self._wp_prims = bool(config.get("STUDY_WAYPOINT_PRIMITIVES", False))
         self.action_space = ActionSpace(self._wp_side ** 2 + (3 if self._wp_prims else 0))
         self._wp_max_low = int(config.get("STUDY_WAYPOINT_MAX_LOW", MAX_LOW))
+        # SMDP: discount the low-level rewards inside a waypoint by gamma per low step and report
+        # the number of low steps (info["low_steps"]) so training discounts the next value by
+        # gamma**low_steps; 0 keeps the per-decision behaviour of the earlier runs.
+        self._wp_gamma = float(config.get("STUDY_WAYPOINT_SMDP_GAMMA", 0.0))
         self._wp_mask_on = bool(config.get("STUDY_WAYPOINT_MASK", False))
         if self._wp_mask_on:
             self.observation_space.spaces[MASK_KEY] = spaces.Box(
@@ -195,13 +203,13 @@ class WaypointMixin:
         if action >= self._wp_side ** 2:  # primitive single step (STUDY_WAYPOINT_PRIMITIVES)
             low = (FORWARD, LEFT, RIGHT)[action - self._wp_side ** 2]
             observations, reward, done, info = self._low_step(action=low)
-            return self._waypoint_observe(observations), reward, done, info
+            return self._waypoint_observe(observations), reward, done, self._steps_info(info, 1)
         if action == self._wp_side ** 2 // 2:
             observations, reward, done, info = self._low_step(action=STOP)
-            return self._waypoint_observe(observations), reward, done, info
+            return self._waypoint_observe(observations), reward, done, self._steps_info(info, 1)
         _, point, heading = self._pose()
         goal = self._target(action, point, heading)
-        total, result = 0.0, None
+        total, result, taken = 0.0, None, 0
         for _ in range(self._wp_max_low):
             _, point, heading = self._pose()
             heading = int(round(heading / 90.0)) * 90 % 360
@@ -215,11 +223,20 @@ class WaypointMixin:
             turn = (want - heading) % 360
             low = FORWARD if turn == 0 else (LEFT if turn == 270 else RIGHT)
             result = self._low_step(action=low)
-            total += result[1]
+            total += result[1] * (self._wp_gamma ** taken if self._wp_gamma else 1.0)
+            taken += 1
             if result[2]:
                 break
         if result is None:  # already there or no path: spend one step turning (never a no-op)
             result = self._low_step(action=RIGHT)
             total += result[1]
+            taken = 1
         observations, _, done, info = result
-        return self._waypoint_observe(observations), total, done, info
+        return self._waypoint_observe(observations), total, done, self._steps_info(info, taken)
+
+    def _steps_info(self, info, taken):
+        if not self._wp_gamma:
+            return info
+        info = dict(info)
+        info["low_steps"] = taken
+        return info

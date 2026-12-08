@@ -56,7 +56,7 @@ def storage(envs, features, policy, steps, device, checkpoint=None):
 
 @torch.no_grad()
 def collect(envs, policy, features, rollouts, recent, ongoing, expert=False, trace=False,
-            expert_prob=1.0, mix_rng=None):
+            expert_prob=1.0, mix_rng=None, durations=None):
     device = rollouts.masks.device
     digest = hashlib.sha256()
     for i in range(rollouts.num_steps):
@@ -83,6 +83,9 @@ def collect(envs, policy, features, rollouts, recent, ongoing, expert=False, tra
         else:
             picks = actions.flatten().tolist()
         observations, rewards, done, infos = zip(*envs.step(picks))
+        if durations is not None:  # SMDP waypoints: low steps spent by each decision
+            durations[i].copy_(torch.as_tensor([float(info.get("low_steps", 1)) for info in infos],
+                                               device=device).view(-1, 1))
         for idx, reward in enumerate(rewards):
             ongoing[idx] += reward
             if done[idx]:
@@ -122,14 +125,32 @@ def bc_update(policy, optimizer, rollouts, max_grad_norm, epochs=1, critic=False
     return float(loss.item())
 
 
-def ppo_update(agent, rollouts, cfg):
+def smdp_returns(rollouts, next_value, durations, gamma, tau):
+    """GAE with a per-decision discount gamma**k, k = low steps spent by that decision."""
+    rollouts.value_preds[-1] = next_value
+    gae = 0
+    for step in reversed(range(rollouts.rewards.size(0))):
+        discount = gamma ** durations[step]
+        delta = (rollouts.rewards[step]
+                 + discount * rollouts.value_preds[step + 1] * rollouts.masks[step + 1]
+                 - rollouts.value_preds[step])
+        gae = delta + discount * tau * rollouts.masks[step + 1] * gae
+        rollouts.returns[step] = gae + rollouts.value_preds[step]
+
+
+def ppo_update(agent, rollouts, cfg, durations=None):
     with torch.no_grad():
         last = {sensor: values[-1] for sensor, values in rollouts.observations.items()}
         next_value = agent.actor_critic.get_value(
             last, rollouts.recurrent_hidden_states[-1], rollouts.prev_actions[-1],
             rollouts.masks[-1],
         ).detach()
-    rollouts.compute_returns(next_value, cfg.use_gae, cfg.gamma, cfg.tau)
+    if durations is not None:
+        if not cfg.use_gae:
+            raise ValueError("SMDP waypoints need GAE")
+        smdp_returns(rollouts, next_value, durations, cfg.gamma, cfg.tau)
+    else:
+        rollouts.compute_returns(next_value, cfg.use_gae, cfg.gamma, cfg.tau)
     value, action, entropy = agent.update(rollouts)
     return {"policy_loss": action, "value_loss": value, "entropy": entropy}
 
@@ -304,6 +325,8 @@ def train(args):
                 else:
                     bc_optimizer.load_state_dict(checkpoint["bc_optimizer"])
         rollouts = storage(envs, features, policy, cfg.num_steps, device, checkpoint=checkpoint)
+        smdp = isinstance(ex.get("waypoints"), dict) and ex["waypoints"].get("smdp")
+        durations = torch.ones_like(rollouts.rewards) if smdp else None
         started = time.monotonic()
         best = -1.0
         recent = deque(maxlen=100)
@@ -328,7 +351,8 @@ def train(args):
             if use_expert and ex.get("dagger"):
                 expert_prob = 1.0 - (update - 1) / max(1, bc_steps)
             trace = collect(envs, policy, features, rollouts, recent, ongoing, use_expert,
-                            trace=args.trace, expert_prob=expert_prob, mix_rng=mix_rng)
+                            trace=args.trace, expert_prob=expert_prob, mix_rng=mix_rng,
+                            durations=durations)
             after_rollout = time.monotonic()
             if use_expert:
                 losses = {"bc_loss": bc_update(policy, bc_optimizer, rollouts, cfg.max_grad_norm,
@@ -343,7 +367,7 @@ def train(args):
                 if cfg.use_linear_lr_decay:
                     for group in agent.optimizer.param_groups:
                         group["lr"] = cfg.lr * decay * warm_factor
-                losses = ppo_update(agent, rollouts, cfg)
+                losses = ppo_update(agent, rollouts, cfg, durations)
             rollouts.after_update()
             if not all(math.isfinite(loss) for loss in losses.values()):
                 raise RuntimeError(f"Non-finite loss at update {update}: {losses}")
