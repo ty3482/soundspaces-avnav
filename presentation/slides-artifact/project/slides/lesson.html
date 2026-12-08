@@ -1,22 +1,22 @@
 <section id="lesson">
-<p class="marker">3 / 3 · What we learned</p>
-<h2>Sampling test actions, as in training, doubled success and erased the audio gain.</h2>
-<div class="row" style="gap:80px;align-items:flex-start;">
-<div class="col" style="width:620px;gap:16px;">
-<img class="fig" src="/_blob/21d98f0a1f5c7ffabe214808869dc15d" data-video="/_blob/569a859f2f78c70cc3c16b1ffc80bf5f" alt="Same trained baseline, same test episode. Left, greedy actions: it stops one cell short of the goal and flips right, left, right, left until the 500-move limit. Right, sampled actions: it reaches the goal and stops in 15 moves." style="width:600px;height:337px;object-fit:contain;">
-<p style="font-size:36px;color:#1D1B17;">Baseline, new sounds: success <b>27% → 68%</b></p>
-<p style="font-size:36px;color:#1D1B17;">500‑move timeouts <b>72% → 10%</b></p>
+<p class="marker">3 / 3 · Results and open problem</p>
+<h2>Best published SPL on never‑heard sounds. Long bent routes remain.</h2>
+<table class="tbl">
+<tr><th class="name" style="width:400px;">Test SPL</th><th>Replica heard</th><th>Replica never‑heard</th><th>MP3D heard</th><th>MP3D never‑heard</th></tr>
+<tr><td class="name">AV‑Nav (our training)</td><td>74.5</td><td>42.6</td><td>44.7</td><td>23.2</td></tr>
+<tr><td class="name">Best published</td><td>89.2 <span class="src">TDGP</span></td><td>63.3 <span class="src">ASGF‑Nav</span></td><td>73.7 <span class="src">ORAN</span></td><td>52.2 <span class="src">ASGF‑Nav</span></td></tr>
+<tr class="ours"><td class="name">Ours</td><td>82.1</td><td class="win">72.4</td><td>64.4</td><td class="win">65.3</td></tr>
+</table>
+<div class="row" style="gap:48px;align-items:stretch;margin-top:32px;flex:0 0 auto;">
+<div class="card" style="width:808px;"><h3>Heard gap: long routes that bend</h3><p>MP3D routes over 20 m: success <span class="hi">93–97%</span> if nearly straight, <span class="hi">24–32%</span> if strongly bent.</p></div>
+<div class="card" style="width:808px;"><h3>Waypoints on our map + planner</h3><p>Oracle waypoints <span class="hi">80.9</span> SPL (val), learned ones <span class="hi">36.6</span> (test): choosing them is the open problem.</p></div>
 </div>
-<div class="col" style="width:940px;gap:0;">
-<p class="small" style="margin-bottom:12px;">SPL change vs. same‑seed baseline · unheard sounds · sampled actions</p>
-<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">DINOv2 vision</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:182px;top:16px;width:164px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−7.6</p></div>
-<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;"><b>WavJEPA audio</b></p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:253px;top:16px;width:93px;height:40px;background:#C9621A;border-radius:4px;opacity:0.55;"></div></div><p class="bar-val" style="color:#C9621A;">−4.3*</p></div>
-<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">Transformer memory</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:186px;top:16px;width:160px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−7.4</p></div>
-<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">Imitate, then PPO</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:236px;top:16px;width:110px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−5.1</p></div>
-<div class="bar-row" style="height:72px;"><p class="bar-label" style="width:300px;">All four</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:22px;top:16px;width:324px;height:40px;background:#8E887E;border-radius:4px;"></div></div><p class="bar-val">−15.0</p></div>
-<p class="small" style="margin-top:12px;">* seeds disagree: −11.7, −1.9, +0.8</p>
-</div>
-</div>
-<p class="conclusion">No swap beat the plain baseline. Evaluate a policy the way it was trained, and look at how episodes fail.</p>
-<aside>Let the clip play: same agent, same episode. On the left the greedy agent stops one cell short and flips right, left, right, left until move 500; on the right, sampling reaches the goal in 15 moves. Greedy looping was the bottleneck, not perception, memory, or training: once the view stops changing, the argmax repeats the same choice forever (two thirds of greedy episodes walk into a wall or flip left-right); sampling, which is how it acts during training, breaks the loop. Same checkpoints, nothing retrained: baseline success on new sounds goes from 27 to 68 percent and timeouts from 72 to 10 percent. Re-ranked this way, the WavJEPA gain is gone: on average minus 4.3 points with the seeds disagreeing. DINOv2, the transformer, imitation and the combination are worse under both rules. Agents with frozen pretrained encoders stop at the wrong place much more often (31 to 53 percent vs 22 percent), which points to the stop decision, for example WavJEPA's loudness normalization removing the distance cue; we are testing that next, along with longer training (we used one sixth of the reference budget). Close: our biggest lesson is about evaluation, not architecture.</aside>
+<p class="foot">Mean of 3 seeds (Replica never‑heard: 5) · actions sampled as in training (greedy actions loop) · published: each paper's main table</p>
+<aside>Put together, on never-heard sounds we get the best published numbers on both datasets: 72.4 versus 63.3 on Replica, and 65.3 versus 52.2 on Matterport.
+
+On the single training sound we are still below the best methods that use maps and waypoints. Splitting episodes by route shape shows where the gap is: on long routes that are nearly straight we succeed 93 to 97 percent of the time, but when the route bends around walls, only about 30 percent.
+
+Those methods pick a waypoint on a map and let a planner walk there. We tried the same on our agent's map: with perfect waypoint choice the planner scores 81, but learned waypoint choice only 37. So choosing good waypoints, not walking to them, is what remains open.
+
+Two lessons: evaluate a policy the way it was trained, because greedy actions get stuck in loops; and change one part at a time.</aside>
 </section>

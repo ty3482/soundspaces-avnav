@@ -1,21 +1,27 @@
 <section id="result">
-<p class="marker">2 / 3 · First answer</p>
-<h2>First answer: only the pretrained ear helped. But most test episodes never ended.</h2>
-<div class="row" style="gap:96px;">
-<div class="col" style="width:980px;gap:0;">
-<p class="small" style="margin-bottom:20px;">Change in success‑weighted path length (SPL) vs. same‑seed baseline · unheard sounds · greedy test actions</p>
-<div class="bar-row"><p class="bar-label" style="width:300px;">DINOv2 vision</p><div class="bar-track" style="width:520px;height:72px;"><div class="zero" style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:301px;top:16px;width:45px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−2.1</p></div>
-<div class="bar-row"><p class="bar-label" style="width:300px;"><b>WavJEPA audio</b></p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:349px;top:16px;width:128px;height:40px;background:#C9621A;border-radius:4px;"></div></div><p class="bar-val" style="color:#C9621A;">+5.9</p></div>
-<div class="bar-row"><p class="bar-label" style="width:300px;">Transformer memory</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:234px;top:16px;width:112px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−5.2</p></div>
-<div class="bar-row"><p class="bar-label" style="width:300px;">Imitate, then PPO</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:249px;top:16px;width:97px;height:40px;background:#BDB7AC;border-radius:4px;"></div></div><p class="bar-val">−4.5</p></div>
-<div class="bar-row"><p class="bar-label" style="width:300px;">All four</p><div class="bar-track" style="width:520px;height:72px;"><div style="position:absolute;left:346px;top:0;width:3px;height:72px;background:#1D1B17;"></div><div style="position:absolute;left:154px;top:16px;width:192px;height:40px;background:#8E887E;border-radius:4px;"></div></div><p class="bar-val">−8.9</p></div>
-<p class="small" style="margin-top:16px;padding-left:324px;">← worse · better →  (points, mean of 3 seeds)</p>
+<p class="marker">2 / 3 · What made the difference</p>
+<h2>Modern components did not help. Better hearing and memory did.</h2>
+<div class="row" style="gap:72px;align-items:flex-start;">
+<div class="col swaplist" style="width:540px;gap:0;">
+<p class="panel-title" style="margin-bottom:8px;">Proposed swaps · change in SPL vs. baseline</p>
+<p class="small" style="font-size:28px;margin-bottom:8px;">Replica, never‑heard sounds</p>
+<div class="row2"><p class="lab">Frozen DINOv2 vision</p><p class="d">−7.8</p></div>
+<div class="row2"><p class="lab">Frozen WavJEPA audio</p><p class="d">+1.9</p></div>
+<div class="row2"><p class="lab">Frozen GRAM‑T audio</p><p class="d">−0.1</p></div>
+<div class="row2"><p class="lab">Transformer memory</p><p class="d">−15.8*</p></div>
+<div class="row2"><p class="lab">Imitation pretraining</p><p class="d">−5.1*</p></div>
+<p class="small" style="font-size:26px;margin-top:16px;">* 95% interval over seeds excludes 0</p>
 </div>
-<div class="col" style="width:560px;gap:20px;">
-<p class="big" style="color:#C9621A;">72%</p>
-<p class="lead" style="font-size:40px;">of baseline test episodes ran out the 500‑move limit without ever stopping.</p>
-<p class="lead" style="font-size:40px;">During training, the same agent succeeded <b>93%</b> of the time.</p>
+<div class="col ladder" style="width:1040px;gap:0;">
+<p class="panel-title" style="margin-bottom:8px;">What we added instead · SPL on never‑heard sounds</p>
+<div class="legend" style="font-size:28px;margin-bottom:8px;"><p style="font-size:28px;"><span class="chip" style="background:var(--accent);"></span> Replica</p><p style="font-size:28px;"><span class="chip" style="background:var(--audio);"></span> Matterport3D</p></div>
+<div class="step"><p class="lab">AV‑Nav baseline</p><div class="bars"><div class="bar rep" style="width:320px;"></div><div class="bar mp" style="width:174px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">42.6</p><p style="font-size:28px;color:var(--audio);">23.2</p></div></div><div class="step"><p class="lab">+ binaural cues</p><div class="bars"><div class="bar rep" style="width:449px;"></div><div class="bar mp" style="width:274px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">59.9</p><p style="font-size:28px;color:var(--audio);">36.6</p></div></div><div class="step"><p class="lab">+ spatial map, 2‑layer GRU</p><div class="bars"><div class="bar rep" style="width:543px;"></div><div class="bar mp" style="width:375px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">72.4</p><p style="font-size:28px;color:var(--audio);">50.0</p></div></div><div class="step"><p class="lab">+ entropy tuned on validation</p><div class="bars"><div class="bar rep" style="width:543px;"></div><div class="bar mp" style="width:490px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">72.4</p><p style="font-size:28px;color:var(--audio);">65.3</p></div></div>
 </div>
 </div>
-<aside>Greedy means the agent always takes its single most likely action at test time; this is how our first evaluation worked. Under it, only the pretrained WavJEPA audio encoder beat the baseline, +5.9 SPL points on new sounds, consistent across all 3 seeds. Every other swap, and all four together, made things worse. But something was off: 72 percent of the baseline's test episodes hit the 500-step limit, while the same agent finished 93 percent of its training episodes. Successful episodes took a median of only 19 steps, so the agent was not lost; it was stuck. Transition: so we looked at what the agent does when it is stuck.</aside>
+<p class="foot">Each step adds one change to the one above; every gain above 0 is significant over 3–5 seeds. Binaural cues: level and phase differences between the ears, independent of what the sound is.</p>
+<aside>None of the modern swaps helped. Frozen DINOv2 vision, pretrained audio encoders such as WavJEPA, a Transformer memory and imitation pretraining all tie with the plain baseline or fall below it.
+
+That negative result pointed us to what the agent actually lacks. First, hearing: the trained audio CNN learns direction and distance only for sounds it was trained on. We replaced it with binaural cues, the level and phase differences between the two ears, which do not depend on what the sound is. That alone adds 17 SPL on Replica and 13 on Matterport.
+
+Second, memory: a simple map built from the agent's own motion, recording where it has been and how loud the sound was there, adds another 12 to 13. Finally, a smaller entropy bonus, chosen on validation, adds 15 on Matterport.</aside>
 </section>
