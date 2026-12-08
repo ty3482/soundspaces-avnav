@@ -478,6 +478,9 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin
 # policy including its action head (STOP -> centre, the three moves -> the primitive actions) and
 # critic; the 80 waypoint logits start with bias init_head.waypoint_bias (small total probability),
 # so training starts from the reactive policy and learns where waypoints pay off.
+# waypoint_bias -4.0: chosen (validation only) for ~5% initial waypoint probability; measured from
+# the six source policies' raw head outputs at T=1 on 30 validation episodes each (evaluate
+# --save-logits, runs/diag-decoding-v1/calib-wph-c26a4e0): mean mass 4.7-7.4% (b -3: 11-17%, -5: 2-3%).
 for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin_gru2_mapd_ent02", "mp3d-5m-v1")):
     SCHEMES[_base + "_wph"] = SCHEMES[_base + "_wp"]
     EXTRAS[_base + "_wph"] = {**EXTRAS[_base + "_wp"],
