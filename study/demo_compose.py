@@ -2,6 +2,8 @@
 
 python -m study.demo_compose --rollouts DIR/rollouts --policy ours --hero apartment_1-22173 \
     --fonts FONT_DIR --out demo.mp4 --tally "92%" "65%"
+python -m study.demo_compose --rollouts DIR/rollouts --policy ours --baseline avnav --fonts FONT_DIR \
+    --out demo.mp4 --contrast-card CARD.json      (comparison video, see frames_contrast_*)
 
 Three parts, silent, about 25 s:
   A. one episode at 8 steps/s: the agent's camera, its two-ear loudness, and a top view;
@@ -26,6 +28,7 @@ W, H, FPS = 1664, 640, 30
 PAGE, INK, SOFT = (252, 251, 249), (27, 27, 23), (85, 82, 74)
 TILE, LINE = (233, 229, 221), (214, 209, 200)
 AZ, AZT, OR = (0, 119, 208), (227, 240, 250), (223, 104, 21)
+BASE = (118, 113, 104)  # baseline path / bar: warm grey
 
 
 def fonts(directory):
@@ -181,16 +184,238 @@ def crossfade(a, b, n=9):
         yield (a * (1 - w) + b * w).astype(np.uint8)
 
 
+# ---------------------------------------------------------------- comparison video
+# Rollouts of two policies on the same episodes (study/demo_cases.py --contrast). Episodes are
+# used in the order of episodes.json (a seeded random sample of the episodes the formal test
+# scored as reached by the first policy and failed by the second). The re-run samples actions
+# again, so an episode is shown only if the re-run repeats that outcome. Rule, fixed before
+# looking at the video: the hero is the first such episode whose first-policy run takes at
+# most 60 steps; the grid shows the next six.
+
+
+def pick_contrast(rollouts, policy, baseline, hero_max=60, grid=6):
+    keys = json.loads((rollouts / "episodes.json").read_text())
+    pairs = []
+    for s, e in keys:
+        a, b = (rollouts / p / f"{s}-{e}.pkl" for p in (policy, baseline))
+        if not (a.exists() and b.exists()):
+            continue
+        ours, base = pickle.load(open(a, "rb")), pickle.load(open(b, "rb"))
+        if ours["success"] > 0 and base["success"] == 0:
+            pairs.append((ours, base))
+    hero = next(i for i, (o, _) in enumerate(pairs) if len(o["steps"]) - 1 <= hero_max)
+    rest = [p for i, p in enumerate(pairs) if i != hero][:grid]
+    return pairs[hero], rest, len(pairs), len(keys)
+
+
+def outcome(data):
+    n = len(data["steps"]) - 1
+    if data["success"] > 0:
+        return f"reached in {n} steps"
+    if n >= 500:
+        return "out of time (500 steps)"
+    return f"stopped {data['distance_to_goal']:.1f} m away"
+
+
+def cross(d, x, y, size, color, width=6):
+    d.line([(x, y - size / 2), (x + size, y + size / 2)], fill=color, width=width)
+    d.line([(x, y + size / 2), (x + size, y - size / 2)], fill=color, width=width)
+
+
+def draw_paths(view, d, paths, width=5):
+    """Floor, sound and start of view.data, then each (data, upto, color) path with its agent."""
+    half = 0.25 * view.scale
+    for c in view.cells:
+        a, b = view.pt(c)
+        d.rectangle((a - half, b - half, a + half, b + half), fill=TILE)
+    goal = view.pt(view.data["goal"][[0, 2]])
+    r = max(7.0, 0.16 * view.scale)
+    for ring in (2.2, 3.4):
+        d.ellipse((goal[0] - r * ring, goal[1] - r * ring, goal[0] + r * ring, goal[1] + r * ring),
+                  outline=OR + (255,), width=max(2, int(r * 0.35)))
+    d.ellipse((goal[0] - r, goal[1] - r, goal[0] + r, goal[1] + r), fill=OR)
+    start = view.pt(view.data["start"][[0, 2]])
+    d.ellipse((start[0] - r * 0.8, start[1] - r * 0.8, start[0] + r * 0.8, start[1] + r * 0.8),
+              outline=INK, width=3)
+    for data, upto, color in paths:
+        steps = data["steps"]
+        i = min(upto, len(steps) - 1)
+        line = [view.pt(s["position"][[0, 2]]) for s in steps[: i + 1]]
+        if len(line) > 1:
+            d.line(line, fill=color, width=width, joint="curve")
+        a, b = line[-1]
+        f = forward(steps[i]["rotation"])
+        ra = r * 1.15
+        d.ellipse((a - ra, b - ra, a + ra, b + ra), fill=color, outline=PAGE, width=3)
+        d.line((a, b, a + f[0] * ra * 2.1, b + f[1] * ra * 2.1), fill=color, width=max(4, int(r * 0.5)))
+
+
+def verdict(d, font, x, y, data, color, anchor="l"):
+    """Tick or cross plus outcome text; (x, y) = left (or right, anchor='r') middle."""
+    text = outcome(data)
+    ok = data["success"] > 0
+    tw = font["tick"].getlength(text)
+    x0 = x if anchor == "l" else x - tw - 48
+    (check if ok else cross)(d, x0, y + (6 if ok else 0), 30, color, width=5)
+    d.text((x0 + 48, y), text, font=font["tick"], fill=color, anchor="lm")
+
+
+def frames_contrast_hero(ours, base, font, slow=10, fast=110, hold=1.6):
+    """Same episode, baseline left and ours right, each with its camera; playback runs at
+    `slow` steps/s until ours stops, then at `fast` steps/s until the baseline stops."""
+    n_o, n_b = len(ours["steps"]) - 1, len(base["steps"]) - 1
+    half = W // 2
+    cam = 250
+    panels = []
+    for k, (data, name, color) in enumerate(((base, "AV-Nav", BASE), (ours, "Ours", AZ))):
+        x0 = k * half
+        panels.append((data, name, color, x0, TopView(data, (x0 + cam + 56, 70, x0 + half - 20, H - 66))))
+    switch = n_o / slow
+    end = switch + max(0, n_b - n_o) / fast
+    total = int(np.ceil(end * FPS)) + int(hold * FPS)
+    for f in range(total):
+        t = f / FPS
+        step = int(t * slow) if t < switch else int(n_o + (t - switch) * fast)
+        img = Image.new("RGB", (W, H), PAGE)
+        d = ImageDraw.Draw(img, "RGBA")
+        d.line((half, 30, half, H - 30), fill=LINE, width=2)
+        for data, name, color, x0, view in panels:
+            n = len(data["steps"]) - 1
+            i = min(step, n)
+            d.text((x0 + 36, 24), name, font=font["mid"], fill=color)
+            d.text((x0 + half - 24, 34), f"step {i}", font=font["lab"], fill=SOFT, anchor="ra")
+            rgb = Image.fromarray(data["steps"][i]["rgb"]).resize((cam, cam), Image.LANCZOS)
+            img.paste(rgb, (x0 + 36, 96))
+            d.text((x0 + 36 + cam / 2, 96 + cam + 30), "camera", font=font["lab"], fill=SOFT, anchor="mm")
+            ly = 96 + cam + 96  # legend of the top view
+            d.ellipse((x0 + 40, ly - 15, x0 + 70, ly + 15), outline=OR, width=4)
+            d.ellipse((x0 + 49, ly - 6, x0 + 61, ly + 6), fill=OR)
+            d.text((x0 + 86, ly), "sound", font=font["lab"], fill=SOFT, anchor="lm")
+            d.ellipse((x0 + 47, ly + 45, x0 + 63, ly + 61), outline=INK, width=3)
+            d.text((x0 + 86, ly + 53), "start", font=font["lab"], fill=SOFT, anchor="lm")
+            draw_paths(view, d, [(data, i, color)])
+            if step >= n:
+                verdict(d, font, x0 + 36, H - 40, data, color)
+        yield np.asarray(img)
+
+
+def frames_contrast_grid(pairs, font, header, hold=1.6):
+    """Each cell overlays both paths on one top view; time runs at 30 steps/s for the first
+    4 s, then at 110 steps/s, so 500-step timeouts finish in under 8 s."""
+    cols, rows, gap, pad, top = 3, 2, 18, 24, 66
+    pw = (W - 2 * pad - (cols - 1) * gap) // cols
+    ph = (H - top - pad - (rows - 1) * gap) // rows
+    cells = []
+    for k, (ours, base) in enumerate(pairs):
+        x0 = pad + (k % cols) * (pw + gap)
+        y0 = top + (k // cols) * (ph + gap)
+        cells.append(((x0, y0, x0 + pw, y0 + ph), TopView(ours, (x0, y0, x0 + pw, y0 + ph - 48), margin=10),
+                      ours, base))
+    longest = max(len(b["steps"]) for _, b in pairs)
+    end = 4 + max(0, longest - 1 - 120) / 110
+    total = int(np.ceil(end * FPS)) + int(hold * FPS)
+    for f in range(total):
+        t = f / FPS
+        step = int(30 * t) if t < 4 else int(120 + 110 * (t - 4))
+        img = Image.new("RGB", (W, H), PAGE)
+        d = ImageDraw.Draw(img, "RGBA")
+        d.text((pad, 14), header, font=font["lab"], fill=SOFT)
+        lx = W - pad  # legend, right-aligned: grey = AV-Nav, blue = ours
+        for name, color in (("Ours", AZ), ("AV-Nav", BASE)):
+            tw = font["lab"].getlength(name)
+            d.text((lx, 34), name, font=font["lab"], fill=color, anchor="rm")
+            d.line((lx - tw - 66, 34, lx - tw - 16, 34), fill=color, width=6)
+            lx -= tw + 100
+        for box, view, ours, base in cells:
+            d.rounded_rectangle(box, radius=14, outline=LINE, width=2)
+            draw_paths(view, d, [(base, step, BASE), (ours, step, AZ)], width=4)
+            y = box[3] - 26
+            if step >= len(ours["steps"]) - 1:
+                check(d, box[0] + 16, y + 6, 28, AZ, width=5)
+                d.text((box[0] + 56, y), f"{len(ours['steps']) - 1} steps", font=font["tick"], fill=AZ,
+                       anchor="lm")
+            if step >= len(base["steps"]) - 1:
+                cross(d, box[2] - 44, y, 26, BASE, width=5)
+                d.text((box[2] - 58, y), "AV-Nav", font=font["tick"], fill=BASE, anchor="rm")
+        yield np.asarray(img)
+
+
+def frames_contrast_card(font, card, seconds=5.0):
+    """card: {"only_ours": int, "only_base": int, "episodes": int,
+              "bars": [[label, percent, "ours"|"other"|"base"], ...], "bars_title": str}"""
+    img = Image.new("RGB", (W, H), PAGE)
+    d = ImageDraw.Draw(img)
+    d.text((W / 2, 70), f"AV-Nav fails, ours reaches: {card['only_ours']} of {card['episodes']:,} test episodes",
+           font=font["mid"], fill=INK, anchor="mm")
+    d.text((W / 2, 128), f"the other way round: {card['only_base']}", font=font["lab"], fill=SOFT, anchor="mm")
+    d.text((W / 2, 222), card["bars_title"], font=font["lab"], fill=SOFT, anchor="mm")
+    x0, x1 = 600, 1360
+    colors = {"ours": AZ, "other": INK, "base": BASE}
+    for k, (name, value, kind) in enumerate(card["bars"]):
+        y = 280 + k * 112
+        color = colors[kind]
+        d.text((x0 - 30, y + 32), name, font=font["mid"], fill=color, anchor="rm")
+        d.rounded_rectangle((x0, y, x1, y + 64), radius=12, fill=TILE)
+        if kind == "other":  # reported by a paper, not re-run by us: outlined bar
+            d.rounded_rectangle((x0, y, x0 + (x1 - x0) * value / 100, y + 64), radius=12, fill=PAGE,
+                                outline=color, width=4)
+        else:
+            d.rounded_rectangle((x0, y, x0 + (x1 - x0) * value / 100, y + 64), radius=12, fill=color)
+        d.text((x0 + (x1 - x0) * value / 100 + 24, y + 32), f"{value:.0f}%", font=font["mid"], fill=color,
+               anchor="lm")
+    frame = np.asarray(img)
+    for _ in range(int(seconds * FPS)):
+        yield frame
+
+
+def write_contrast(a, font):
+    (ours, base), grid, kept, sampled = pick_contrast(a.rollouts, a.policy, a.baseline)
+    card = json.loads(a.contrast_card.read_text())
+    header = f"{len(grid)} more random test episodes where AV-Nav fails"
+    tmp = a.out.with_suffix(".part.mp4")
+    last, still = None, None
+    parts = [frames_contrast_hero(ours, base, font), frames_contrast_grid(grid, font, header),
+             frames_contrast_card(font, card)]
+    count = 0
+    with imageio.get_writer(tmp, fps=FPS, codec="libx264", quality=9, macro_block_size=1,
+                            pixelformat="yuv420p") as w:
+        for k, part in enumerate(parts):
+            first = True
+            for frame in part:
+                if first and last is not None:
+                    for x in crossfade(last.astype(float), frame.astype(float)):
+                        w.append_data(x)
+                        count += 1
+                first = False
+                w.append_data(frame)
+                count += 1
+                last = frame
+            if k == 0:
+                still = last
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y",
+                    "-i", str(tmp), "-c:v", "copy", "-movflags", "+faststart", str(a.out)], check=True)
+    tmp.unlink()
+    Image.fromarray(still).save(a.out.with_suffix(".still.png"))
+    print(json.dumps({"out": str(a.out), "seconds": round(count / FPS, 1), "sampled": sampled,
+                      "repeated_outcome": kept, "hero": list(ours["key"]),
+                      "grid": [list(o["key"]) for o, _ in grid]}))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--rollouts", type=Path, required=True)
     ap.add_argument("--policy", default="ours")
-    ap.add_argument("--hero", required=True, help="<scene>-<episode> of the part-A episode")
+    ap.add_argument("--hero", help="<scene>-<episode> of the part-A episode")
+    ap.add_argument("--baseline", help="second policy: write the comparison video instead")
+    ap.add_argument("--contrast-card", type=Path, help="JSON for the closing card of the comparison video")
     ap.add_argument("--fonts", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--tally", nargs=2, required=True, help="full-test success: ours avnav")
+    ap.add_argument("--tally", nargs=2, help="full-test success: ours avnav")
     a = ap.parse_args()
     font = fonts(a.fonts)
+    if a.baseline:
+        a.out.parent.mkdir(parents=True, exist_ok=True)
+        return write_contrast(a, font)
     keys = json.loads((a.rollouts / "episodes.json").read_text())
     cases = [pickle.load(open(a.rollouts / a.policy / f"{s}-{e}.pkl", "rb")) for s, e in keys]
     hero = pickle.load(open(a.rollouts / a.policy / f"{a.hero}.pkl", "rb"))

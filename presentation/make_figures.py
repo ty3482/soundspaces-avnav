@@ -23,7 +23,7 @@ from study.final_table import LADDERS, RUNS, interval, per_seed  # noqa: E402
 INK, SOFT, LINE, PAGE = "#1B1B17", "#55524A", "#E2DED5", "#FCFBF9"
 STEPS = ["#B2B1AB", "#8DC1EC", "#3D97DF", "#0077D0"]
 BEST_PUBLISHED = {"Replica": 63.3, "MP3D": 52.2}  # ASGF-Nav (arXiv 2604.02389), never-heard test SPL
-LABELS = ["AV-Nav\n(retrained)", "+ two-ear\ncues", "+ map &\nbigger memory", "+ exploration\ntuned on validation"]
+LABELS = ["AV-Nav (retrained)", "+ two-ear cues", "+ map & bigger memory", "+ exploration (tuned)"]
 TITLES = {"Replica": "Replica", "MP3D": "Matterport3D"}
 
 
@@ -55,46 +55,52 @@ def main():
     for f in a.fonts.glob("IBMPlexSans-*.ttf"):
         font_manager.fontManager.addfont(str(f))
     plt.rcParams.update({"font.family": "IBM Plex Sans", "font.size": 26, "text.color": INK,
-                         "axes.labelcolor": SOFT, "xtick.color": INK, "ytick.color": SOFT,
-                         "axes.edgecolor": LINE, "figure.facecolor": PAGE, "axes.facecolor": PAGE})
-    fig, ax = plt.subplots(figsize=(16.64, 5.6))
+                         "figure.facecolor": PAGE, "axes.facecolor": PAGE})
+    # Canvas = the slide box (1664 x 560 px); 26 pt = 36 px on the slide, 22 pt = 30 px.
+    W, H = 1664, 560
+    fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
+    label_w, gap, top, bottom = 440, 56, 78, 66
+    panel_w = (W - label_w - gap) / 2
+    rows = len(LABELS)
+    row_h = (H - top - bottom) / rows
     colors = {"Replica": "#0077D0", "MP3D": "#DF6815"}
-    width, report = 0.36, {}
+    base_grey = "#B9B4A9"
+    for i, text in enumerate(LABELS):
+        y = H - top - (i + 0.5) * row_h
+        fig.text(0, y / H, text.replace("\n", " "), ha="left", va="center", fontsize=26,
+                 color=INK if i else SOFT)
+    report, xmax = {}, 95
     for k, column in enumerate(("Replica", "MP3D")):
         values, deltas = ladder(column)
         report[column] = (values, deltas)
-        xs = [i + (k - 0.5) * (width + 0.04) for i in range(len(values))]
-        ax.bar(xs, values, width=width, color=colors[column], zorder=2)
-        for x, v, d in zip(xs, values, deltas):
-            ax.text(x, v - 2.0, f"{v:.1f}", ha="center", va="top", fontsize=26, fontweight="semibold",
+        x0 = label_w + k * (panel_w + gap)
+        ax = fig.add_axes([x0 / W, bottom / H, panel_w / W, (H - top - bottom) / H])
+        ax.set_xlim(0, xmax)
+        ax.set_ylim(rows - 0.5, -0.5)
+        ax.axis("off")
+        bar_h = 0.62
+        for i, (v, d) in enumerate(zip(values, deltas)):
+            ax.barh(i, v, height=bar_h, color=base_grey if i == 0 else colors[column], zorder=2)
+            ax.text(v - 1.2, i, f"{v:.1f}", ha="right", va="center", fontsize=26, fontweight="semibold",
                     color="white", zorder=4)
             if d is not None:
                 text, color = (f"+{d[0]:.1f}", colors[column]) if d[0] > 0 else ("+0", SOFT)
-                ax.text(x, v + 1.4, text, ha="center", va="bottom", fontsize=26, fontweight="semibold",
-                        color=color, zorder=4,
-                        bbox=dict(boxstyle="square,pad=0.05", facecolor=PAGE, edgecolor="none"))
+                ax.text(v + 1.4, i, text, ha="left", va="center", fontsize=26, fontweight="semibold",
+                        color=color, zorder=5,
+                        bbox=dict(boxstyle="square,pad=0.12", facecolor=PAGE, edgecolor="none"))
         best = BEST_PUBLISHED[column]
-        ax.axhline(best, color=colors[column], linestyle=(0, (5, 4)), linewidth=2.2, zorder=1, alpha=0.9)
-        ax.text(-0.42, best + 1.0, f"best published {best:.1f}", ha="left", va="bottom", fontsize=26,
-                color=colors[column], zorder=4)
-    ax.set_xticks(range(len(LABELS)), LABELS, fontsize=26, linespacing=1.05)
-    ax.tick_params(axis="x", length=0, pad=10)
-    ax.set_yticks([])
-    ax.set_ylim(0, 84)
-    ax.set_xlim(-0.5, len(LABELS) - 0.5)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(LINE)
-    ax.spines["bottom"].set_linewidth(2)
-    handles = [matplotlib.patches.Patch(color=c, label=TITLES[n]) for n, c in colors.items()]
-    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 1.12), ncol=2, frameon=False,
-              fontsize=26, handlelength=1.0, handleheight=1.0, columnspacing=1.6)
-    fig.tight_layout()
+        ax.plot([best, best], [-0.5, rows - 0.5], color=INK, linestyle=(0, (4, 4)), linewidth=2,
+                alpha=0.6, zorder=1)
+        fig.text((x0 + best / xmax * panel_w) / W, 6 / H, f"best published {best:.1f}", ha="center",
+                 va="bottom", fontsize=26, color=SOFT)
+        fig.text(x0 / W, (H - 8) / H, TITLES[column], ha="left", va="top", fontsize=26,
+                 fontweight="bold", color=colors[column])
     a.out.mkdir(parents=True, exist_ok=True)
     fig.savefig(a.out / "ablation.png", dpi=200, facecolor=PAGE)
     for column, (values, deltas) in report.items():
         print(column, [round(v, 1) for v in values],
-              [None if d is None else (round(d[0], 1), round(d[1], 1)) for d in deltas])
+              [None if d is None else (round(d[0], 1), round(d[1], 1)) for d in deltas],
+              f"total +{100 * (values[-1] / values[0] - 1):.1f}%")
 
 
 if __name__ == "__main__":
