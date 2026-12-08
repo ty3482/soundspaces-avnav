@@ -4,9 +4,9 @@ Course format: Zoom, 3 minutes, at most 3 slides after the team title slide in t
 
 `slides-artifact/` is the source of the online deck (Slides artifact, https://claude.ai/artifact/WWpTU8T8yepZkSr2T9ATbs). It has exactly the three slides that go after the class's team title slide; there is no cover of our own. Each slide's speaker notes (`<aside>`) hold the script, about 95 words each (under 3 minutes at 100 words per minute).
 
-1. `task`: the task, shown with `demo.mp4` (silent, 26 s): one episode (agent camera, left/right loudness, top view), then 8 random never-heard test episodes fast-forwarded, then success on all 1,000 never-heard test episodes (ours 92%, AV-Nav retrained 65%).
-2. `results`: paper-style table, test SPL of the published methods (venue and year) and ours on Replica and Matterport3D, heard and never-heard sounds.
-3. `ablation`: `ablation.png`, the never-heard ladder (one change at a time, test SPL, paired by seed) with the best published score as dashed lines; below it, the modern swaps that did not help.
+1. `task`: the task, shown with `demo.mp4` (silent, 26 s): one episode (agent camera, left/right loudness, top view), then 8 random test episodes with unheard sounds fast-forwarded, then success on all 1,000 test episodes with unheard sounds (ours 92%, AV-Nav retrained 65%).
+2. `results`: booktabs table in the style of the field's papers (method with numbered reference, references in the footer, no venue column), test SPL of the published methods (venue and year) and ours on Replica and Matterport3D, heard and never-heard sounds.
+3. `ablation`: `ablation.png`, the unheard-sound ladder (one change at a time, test SPL, paired by seed) with the best published score as dashed lines; below it, the modern swaps that did not help.
 
 ## How each asset was made
 

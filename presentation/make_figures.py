@@ -23,7 +23,7 @@ from study.final_table import LADDERS, RUNS, interval, per_seed  # noqa: E402
 INK, SOFT, LINE, PAGE = "#1B1B17", "#55524A", "#E2DED5", "#FCFBF9"
 STEPS = ["#B2B1AB", "#8DC1EC", "#3D97DF", "#0077D0"]
 BEST_PUBLISHED = {"Replica": 63.3, "MP3D": 52.2}  # ASGF-Nav (arXiv 2604.02389), never-heard test SPL
-LABELS = ["AV-Nav\n(retrained)", "+ two-ear\ncues", "+ map &\n2-layer GRU", "+ entropy\ntuned on val"]
+LABELS = ["AV-Nav\n(retrained)", "+ two-ear\ncues", "+ map &\nbigger memory", "+ exploration\ntuned on validation"]
 TITLES = {"Replica": "Replica", "MP3D": "Matterport3D"}
 
 

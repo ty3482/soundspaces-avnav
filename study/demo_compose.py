@@ -111,6 +111,12 @@ def frames_hero(data, font, steps_per_second=8, hold=1.0):
             d.text((x + 28, bottom + 36), name, font=font["lab"], fill=INK, anchor="mm")
         view.draw(d, i)
         d.text((W - 40, 24), "Top view (not given to the agent)", font=font["lab"], fill=SOFT, anchor="ra")
+        ly = H - 40  # legend: sound source and agent path
+        d.ellipse((832, ly - 13, 858, ly + 13), outline=OR, width=4)
+        d.ellipse((840, ly - 5, 850, ly + 5), fill=OR)
+        d.text((872, ly), "sound", font=font["lab"], fill=SOFT, anchor="lm")
+        d.line((1000, ly, 1050, ly), fill=AZ, width=6)
+        d.text((1064, ly), "agent", font=font["lab"], fill=SOFT, anchor="lm")
         if done and data["success"]:
             label = f"reached in {n - 1} steps"
             check(d, W - 40 - font["tick"].getlength(label) - 52, H - 44, 34, AZ)
@@ -153,7 +159,7 @@ def frames_card(font, count, tally, seconds=3.5):
     img = Image.new("RGB", (W, H), PAGE)
     d = ImageDraw.Draw(img)
     d.text((W / 2, 110), f"{count} / {count} random episodes reached", font=font["big"], fill=AZ, anchor="mm")
-    d.text((W / 2, 250), "Success on all 1,000 never-heard test episodes", font=font["lab"], fill=SOFT,
+    d.text((W / 2, 250), "Success on all 1,000 test episodes with unheard sounds", font=font["lab"], fill=SOFT,
            anchor="mm")
     x0, x1 = 520, 1380
     for k, (name, value, color) in enumerate((("Ours", tally[0], AZ), ("AV-Nav", tally[1], (150, 145, 136)))):

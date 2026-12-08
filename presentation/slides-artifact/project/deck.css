@@ -27,17 +27,19 @@ section {
 .facts { display: flex; justify-content: space-between; width: 1400px; align-self: center; }
 .facts p { font-size: 40px; line-height: 1.2; white-space: nowrap; flex: none; }
 .facts b { color: var(--az); font-weight: 600; margin-right: 14px; }
-/* paper-style results table */
+/* results table in the booktabs style of the field's papers: three rules, short rules under group headers */
 .res { border: none; width: auto; border-collapse: collapse; align-self: center; font-variant-numeric: tabular-nums; }
-.res th, .res td { font-size: 36px; line-height: 1.15; padding: 6px 26px; border: none; }
-.res thead th { font-weight: 600; color: var(--az); }
-.res thead tr.g th { border-bottom: 3px solid var(--az); padding-bottom: 6px; }
-.res thead tr.h th { padding-top: 6px; border-bottom: 2px solid var(--line); }
+.res th, .res td { font-size: 36px; line-height: 1.15; padding: 5px 24px; border: none; color: var(--ink); }
+.res th { font-weight: 600; }
+.res thead tr:first-child th { border-top: 3px solid var(--ink); padding-top: 14px; }
+.res th.grp { border-bottom: 2px solid var(--ink); }
+.res thead tr:last-child th, .res thead th.m { border-bottom: 2px solid var(--ink); }
 .res td.n, .res th.n { text-align: right; }
 .res td.m, .res th.m { text-align: left; }
-.res td.v { text-align: left; color: var(--soft); }
-.res tbody tr:last-child td { background: var(--azt); font-weight: 600; }
-.res tbody tr:last-child td.m { color: var(--az); }
-.res tbody tr:nth-last-child(2) td { border-bottom: 2px solid var(--line); }
+.res .gap { padding: 0; width: 28px; }
+.res thead tr:last-child th.gap { border-bottom: 2px solid var(--ink); }
+.res .ref { color: var(--soft); }
+.res tr.ours td { border-top: 2px solid var(--ink); border-bottom: 3px solid var(--ink); background: var(--azt); font-weight: 700; }
 .res b { font-weight: 700; }
 .res u { text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.cite { position: absolute; left: 128px; bottom: 50px; width: 1580px; font-size: 30px; line-height: 1.3; color: var(--soft); }
