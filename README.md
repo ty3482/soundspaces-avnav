@@ -69,7 +69,7 @@ Each row adds one change to the row above (test SPL, same protocol as Section 1;
 | Frozen GRAM-T audio | −0.6 / −0.1 | Replica |
 | Behaviour-cloning pretraining (temperature 1) | −5.1\* unheard | Replica |
 | Learned audio encoder (contrastive, task data) instead of binaural cues | +6.0 / −0.7 | Replica |
-| Longer training (15M steps) | validation peaks at 3–6M, then declines | Replica |
+| Longer training (15M steps Replica, 20M MP3D) | Replica: validation peaks at 3–6M, then declines; MP3D: −1.0 / −3.4 vs. 5M | both |
 | Depth-projected wall channels in the map | +0.7 / +0.8 (Replica); +0.2 heard (MP3D) | both |
 | Larger map (63 × 63 instead of 31 × 31 cells) | −0.2 heard; +0.0 unheard | MP3D |
 | Sampling scenes in proportion to their episode count | −8.4\* unheard (validation) | MP3D |
