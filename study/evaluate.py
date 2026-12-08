@@ -132,7 +132,7 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
 
 @torch.no_grad()
 def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027, gamma=0.99,
-             temperature=None, trace=False):
+             temperature=None, trace=False, oracle=False):
     started = time.monotonic()
     episode_total = sum(envs.count_episodes())
     if limit is not None:
@@ -158,6 +158,9 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
             )
             picks = actions.flatten().tolist()
             estimates = values.flatten().tolist()
+        elif oracle:  # diagnostic: privileged waypoint choice (study.waypoints.oracle_waypoint)
+            picks = [int(a) for a in envs.call(["oracle_waypoint"] * len(current))]
+            estimates = [0.0] * len(picks)
         else:
             picks = [generator.randrange(actions_per_environment) for _ in current]
             estimates = [0.0] * len(picks)
@@ -239,6 +242,9 @@ def main():
     parser.add_argument("--seed", type=int, default=2027)
     parser.add_argument("--render-live", action="store_true")
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--oracle-waypoints", action="store_true",
+                        help="diagnostic: no policy; privileged waypoint choice (upper bound of "
+                             "the waypoint executor); needs a waypoint variant")
     parser.add_argument("--temperature", type=float,
                         help="sample actions from softmax(logits / T); implies sampling")
     parser.add_argument("--eval-sharding", choices=("scene", "episode"),
@@ -268,7 +274,9 @@ def main():
     try:
         features = features_for(variant, device, precision, cache_vision=cache)
         policy = None
-        if args.variant != "random":
+        if args.oracle_waypoints and not extras(variant).get("waypoints"):
+            parser.error("--oracle-waypoints needs a waypoint variant")
+        if args.variant != "random" and not args.oracle_waypoints:
             if args.checkpoint is None:
                 parser.error("--checkpoint is required for trained policies")
             policy = build_policy(envs, config, features, variant, device).eval()
@@ -277,7 +285,7 @@ def main():
             parser.error("--temperature must be positive")
         data = evaluate(
             envs, policy, features, device, args.limit, args.sample, seed=args.seed,
-            temperature=args.temperature, trace=args.trace,
+            temperature=args.temperature, trace=args.trace, oracle=args.oracle_waypoints,
         )
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}

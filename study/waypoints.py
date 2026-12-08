@@ -78,6 +78,51 @@ class WaypointMixin:
         observations[MASK_KEY] = mask
         return observations
 
+    def oracle_waypoint(self):
+        """Diagnostic upper bound of the waypoint execution layer only; never used in training.
+
+        Uses privileged simulator information: among the selectable waypoints, the one whose
+        cell holds the same-floor graph node nearest the goal (hops on the navigation graph,
+        1 m spacing); STOP once the agent stands on the goal node. Execution is unchanged
+        (the same planner on the agent's own map), so the score bounds what any waypoint
+        policy can reach with this executor.
+        """
+        import networkx as nx
+
+        sim = self.habitat_env.sim
+        node, point, heading = self._pose()
+        goal, centre = sim._source_position_index, self._wp_side ** 2 // 2
+        if node == goal:
+            return centre
+        key = (goal, tuple(self._origin))
+        if getattr(self, "_oracle_key", None) != key:
+            graph = sim.graph.reverse(copy=False) if sim.graph.is_directed() else sim.graph
+            self._oracle_key = key
+            self._oracle_dist = nx.single_source_shortest_path_length(graph, goal)
+            self._oracle_cells = {}
+            for n, d in self._oracle_dist.items():
+                p = sim.graph.nodes[n]["point"]
+                cell = self._cell_of((float(p[0]), float(p[2])))
+                self._oracle_cells.setdefault(cell, []).append((float(p[1]), d))
+        y = float(sim.graph.nodes[node]["point"][1])
+        mask = self._waypoint_observe({}).get(MASK_KEY) if self._wp_mask_on else None
+        best, choice, fallback = self._oracle_dist.get(node, float("inf")), None, (float("inf"), None)
+        for action in range(self._wp_side ** 2):
+            if action == centre or (mask is not None and mask[action] < 0.5):
+                continue
+            here = [d for height, d in self._oracle_cells.get(self._target(action, point, heading), ())
+                    if abs(height - y) < 1.0]
+            if not here:
+                continue
+            d = min(here)
+            if d < best:
+                best, choice = d, action
+            if d < fallback[0]:
+                fallback = (d, action)
+        if choice is None:
+            choice = fallback[1] if fallback[1] is not None else (centre + 1) % self._wp_side ** 2
+        return int(choice)
+
     @property
     def waypoints_on(self):
         return bool(getattr(self, "_wp_side", 0))
