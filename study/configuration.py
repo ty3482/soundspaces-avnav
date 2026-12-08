@@ -453,3 +453,17 @@ SCHEMES["mp3d_bin_gru2_mapd_ent02_wpmi"] = SCHEMES["mp3d_bin_gru2_mapd_ent02_wp"
 EXTRAS["mp3d_bin_gru2_mapd_ent02_wpmi"] = {
     **EXTRAS["mp3d_bin_gru2_mapd_ent02_wp"], "waypoints": {"side": 9, "mask": True, "max_low": 10},
     "init_from": _RUNS + "/mp3d-5m-v1/mp3d_bin_gru2_mapd_ent02-{seed}/best.pth"}
+
+# Waypoint runs v4 (2026-12-08 00:45). Oracle-waypoint diagnostic (study.evaluate
+# --oracle-waypoints, validation): with the mask + 10 low-level steps executor of *_wpm/*_wpmi
+# even privileged waypoint choice reaches only SPL 49.9 / SR 63.4 (failures hover 1-2 m from a
+# goal cell the depth mask excludes); without the mask, 20 steps: SPL 80.6 / SR 100 (long bent
+# routes 70.7 vs 27.0 for the reactive policy). *_wpi = warm start (as *_wpmi) + the unmasked
+# executor of *_wp (20 steps); *_wpni = the same with at most 10 low-level steps per waypoint.
+for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin_gru2_mapd_ent02", "mp3d-5m-v1")):
+    _init = _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth"
+    SCHEMES[_base + "_wpi"] = SCHEMES[_base + "_wp"]
+    EXTRAS[_base + "_wpi"] = {**EXTRAS[_base + "_wp"], "init_from": _init}
+    SCHEMES[_base + "_wpni"] = SCHEMES[_base + "_wp"]
+    EXTRAS[_base + "_wpni"] = {**EXTRAS[_base + "_wp"], "waypoints": {"side": 9, "mask": False, "max_low": 10},
+                               "init_from": _init}
