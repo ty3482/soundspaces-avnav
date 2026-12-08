@@ -194,6 +194,8 @@ class StudyEnv(WaypointMixin, SpatialMapMixin, AudioNavRLEnv):
         return observations, reward, done, info
 
     def expert_action(self):
+        if self.waypoints_on:  # waypoint DAgger: the privileged waypoint (training labels only)
+            return self.oracle_waypoint()
         action = self.habitat_env.sim.get_oracle_action()
         if action is None:
             raise RuntimeError("No oracle action for this training transition")
@@ -204,6 +206,8 @@ class StudyEnv(WaypointMixin, SpatialMapMixin, AudioNavRLEnv):
         dependent), using the same geometry as the simulator's compute_oracle_actions.
         The simulator's get_oracle_action replays a list computed at episode start, which
         is only valid while the expert itself is driving; DAgger needs this version."""
+        if self.waypoints_on:  # waypoint DAgger: the privileged waypoint (training labels only)
+            return self.oracle_waypoint()
         import networkx as nx
         sim = self.habitat_env.sim
         here, goal = sim._receiver_position_index, sim._source_position_index

@@ -94,7 +94,9 @@ class WaypointMixin:
         return observations
 
     def oracle_waypoint(self):
-        """Diagnostic upper bound of the waypoint execution layer only; never used in training.
+        """Privileged waypoint: diagnostic upper bound of the waypoint execution layer
+        (evaluate --oracle-waypoints) and the label source for waypoint DAgger (*_wpd, training
+        only; the policy never observes it).
 
         Uses privileged simulator information: among the selectable waypoints, the one whose
         cell holds the same-floor graph node nearest the goal (hops on the navigation graph,

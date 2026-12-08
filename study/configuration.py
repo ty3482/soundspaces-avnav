@@ -514,3 +514,19 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin
     SCHEMES[_base + "_ft005"] = SCHEMES[_base]
     EXTRAS[_base + "_ft005"] = {**EXTRAS[_base], "entropy_coef": 0.005, "init_full": True,
                                 "init_from": _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth"}
+
+
+# Waypoint runs v7 (2026-12-08 16:20): learn the waypoint CHOICE by imitation. With privileged
+# waypoint choice the executor reaches 80.9 validation SPL (oracle diagnostic) but RL-trained
+# waypoint choice stays at 30-37 (v4) and the hybrid (v6) stops using waypoints. *_wpd: waypoint
+# actions (unmasked, 10-step executor), network warm-started from the same-seed reactive policy
+# (head fresh), trained only by actor-only DAgger on the privileged waypoint labels
+# (study.waypoints.oracle_waypoint, closed loop: labels for the states the agent visits); the
+# expert's share of control decays linearly from 1 to 0 over the run, so late data come from the
+# policy's own states. No PPO; evaluation never uses the oracle.
+for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin_gru2_mapd_ent02", "mp3d-5m-v1")):
+    SCHEMES[_base + "_wpd"] = (*SCHEMES[_base + "_wp"][:3], True)
+    EXTRAS[_base + "_wpd"] = {**EXTRAS[_base + "_wp"],
+                              "waypoints": {"side": 9, "mask": False, "max_low": 10},
+                              "init_from": _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth",
+                              "dagger": True, "bc_fraction": 1.0, "bc_epochs": 4, "bc_critic": False}
