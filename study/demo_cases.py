@@ -6,7 +6,10 @@ Rollout (GPU, habitat env):
 Each policy runs once per episode with the formal test decoding (actions sampled from
 softmax(logits / 1.0)); per-step RGB, position, heading and binaural loudness go to
 DIR/<policy>/<scene>-<episode>.pkl. Episodes are a uniform random sample (fixed --pick-seed)
-of the split, so the clip is not cherry-picked. The video itself is drawn by
+of the split, so the clip is not cherry-picked. With --contrast OURS.json OTHER.json the
+sample is drawn instead from the episodes that the formal test (metrics.json of two runs)
+scored as reached by the first run and failed by the second; the clip then shows typical
+cases of that kind, and the talk states how often it happens. The video itself is drawn by
 study/demo_compose.py on CPU.
 """
 
@@ -34,11 +37,16 @@ class _Spaces:
         self.action_spaces = [env.action_space]
 
 
-def pick_episodes(split_path, count, seed):
+def pick_episodes(split_path, count, seed, contrast=None):
     with gzip.open(split_path, "rt") as f:
         episodes = json.load(f)["episodes"]
     keys = sorted({(Path(e["scene_id"]).parts[0] if "/" in e["scene_id"] else e["scene_id"],
                     str(e["episode_id"])) for e in episodes})
+    if contrast:
+        first, second = ({(e["scene"], str(e["episode"])): e["success"]
+                          for e in json.loads(Path(f).read_text())["episodes"]} for f in contrast)
+        keys = [k for k in keys if first[k] == 1.0 and second[k] == 0.0]
+        print(json.dumps({"contrast_pool": len(keys)}), flush=True)
     return random.Random(seed).sample(keys, count)
 
 
@@ -135,8 +143,9 @@ def main():
     ap.add_argument("--count", type=int, default=8)
     ap.add_argument("--pick-seed", type=int, default=0)
     ap.add_argument("--seed", type=int, default=2027)
+    ap.add_argument("--contrast", nargs=2, type=Path, metavar=("FIRST_METRICS", "SECOND_METRICS"))
     args = ap.parse_args()
-    keys = pick_episodes(args.split_path, args.count, args.pick_seed)
+    keys = pick_episodes(args.split_path, args.count, args.pick_seed, args.contrast)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "episodes.json").write_text(json.dumps(keys, indent=1) + "\n")
     for spec in args.policy:
