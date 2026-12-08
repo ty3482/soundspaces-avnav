@@ -1,27 +1,30 @@
 <section id="result">
-<p class="marker">2 / 3 · What made the difference</p>
-<h2>Modern components did not help. Better hearing and memory did.</h2>
-<div class="row" style="gap:72px;align-items:flex-start;">
-<div class="col swaplist" style="width:540px;gap:0;">
-<p class="panel-title" style="margin-bottom:8px;">Proposed swaps · change in SPL vs. baseline</p>
-<p class="small" style="font-size:28px;margin-bottom:8px;">Replica, never‑heard sounds</p>
-<div class="row2"><p class="lab">Frozen DINOv2 vision</p><p class="d">−7.8</p></div>
-<div class="row2"><p class="lab">Frozen WavJEPA audio</p><p class="d">+1.9</p></div>
-<div class="row2"><p class="lab">Frozen GRAM‑T audio</p><p class="d">−0.1</p></div>
-<div class="row2"><p class="lab">Transformer memory</p><p class="d">−15.8*</p></div>
-<div class="row2"><p class="lab">Imitation pretraining</p><p class="d">−5.1*</p></div>
-<p class="small" style="font-size:26px;margin-top:16px;">* 95% interval over seeds excludes 0</p>
+<div class="progress"><div class="progress-fill" style="width:1280px;"></div></div>
+<p class="marker">What helped</p>
+<h2>Better hearing and memory helped. Modern encoders did not.</h2>
+<div class="body" style="align-items:flex-start;">
+<table class="tbl" style="width:1150px;">
+<tr><th class="l newc" style="width:590px;">Never‑heard sounds, SPL</th><th style="width:280px;">Replica</th><th style="width:280px;">MP3D</th></tr>
+<tr><td class="l">AV‑Nav baseline</td><td>42.6</td><td>23.2</td></tr>
+<tr><td class="l">+ binaural cues<span class="lab2">left vs. right ear difference</span></td><td>59.9 <span class="d">+17.3*</span></td><td>36.6 <span class="d">+13.4*</span></td></tr>
+<tr><td class="l">+ map, 2‑layer GRU<span class="lab2">grid of where it has been</span></td><td>72.4 <span class="d">+12.4*</span></td><td>50.0 <span class="d">+13.4*</span></td></tr>
+<tr class="hi"><td class="l">+ entropy tuned (val)</td><td class="bestnew">72.4</td><td class="bestnew">65.3 <span class="d">+15.3*</span></td></tr>
+</table>
+<div style="display:flex;flex-direction:column;gap:20px;width:440px;">
+<table class="tbl" style="width:440px;">
+<tr><th class="l" style="width:270px;">Swapped in</th><th style="width:170px;">Δ SPL</th></tr>
+<tr><td class="l" style="font-size:40px;">DINOv2</td><td style="font-size:40px;">−7.8</td></tr>
+<tr><td class="l" style="font-size:40px;">WavJEPA</td><td style="font-size:40px;">+1.9</td></tr>
+<tr><td class="l" style="font-size:40px;">Transformer</td><td style="font-size:40px;">−15.8*</td></tr>
+<tr><td class="l" style="font-size:40px;">Imitation</td><td style="font-size:40px;">−5.1*</td></tr>
+</table>
+<p class="sub">Replica, never‑heard</p>
 </div>
-<div class="col ladder" style="width:1040px;gap:0;">
-<p class="panel-title" style="margin-bottom:8px;">What we added instead · SPL on never‑heard sounds</p>
-<div class="legend" style="font-size:28px;margin-bottom:8px;"><p style="font-size:28px;"><span class="chip" style="background:var(--accent);"></span> Replica</p><p style="font-size:28px;"><span class="chip" style="background:var(--audio);"></span> Matterport3D</p></div>
-<div class="step"><p class="lab">AV‑Nav baseline</p><div class="bars"><div class="bar rep" style="width:320px;"></div><div class="bar mp" style="width:174px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">42.6</p><p style="font-size:28px;color:var(--audio);">23.2</p></div></div><div class="step"><p class="lab">+ binaural cues</p><div class="bars"><div class="bar rep" style="width:449px;"></div><div class="bar mp" style="width:274px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">59.9</p><p style="font-size:28px;color:var(--audio);">36.6</p></div></div><div class="step"><p class="lab">+ spatial map, 2‑layer GRU</p><div class="bars"><div class="bar rep" style="width:543px;"></div><div class="bar mp" style="width:375px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">72.4</p><p style="font-size:28px;color:var(--audio);">50.0</p></div></div><div class="step"><p class="lab">+ entropy tuned on validation</p><div class="bars"><div class="bar rep" style="width:543px;"></div><div class="bar mp" style="width:490px;"></div></div><div class="vals"><p style="font-size:28px;color:var(--accent);">72.4</p><p style="font-size:28px;color:var(--audio);">65.3</p></div></div>
 </div>
-</div>
-<p class="foot">Each step adds one change to the one above; every gain above 0 is significant over 3–5 seeds. Binaural cues: level and phase differences between the ears, independent of what the sound is.</p>
-<aside>None of the modern swaps helped. Frozen DINOv2 vision, pretrained audio encoders such as WavJEPA, a Transformer memory and imitation pretraining all tie with the plain baseline or fall below it.
+<p class="sub">* 95% interval over 3–5 seeds excludes 0</p>
+<aside>First, the modern swaps on the right: pretrained vision, pretrained audio, a Transformer memory, and imitation learning. None of them beat the baseline.
 
-That negative result pointed us to what the agent actually lacks. First, hearing: the trained audio CNN learns direction and distance only for sounds it was trained on. We replaced it with binaural cues, the level and phase differences between the two ears, which do not depend on what the sound is. That alone adds 17 SPL on Replica and 13 on Matterport.
+So we looked at what the agent really lacks. The trained audio CNN only works for sounds it has heard. We replaced it with binaural cues: how much louder, and how much earlier, the sound arrives at one ear. These do not depend on the sound itself. That gives plus 17 on Replica and plus 13 on Matterport.
 
-Second, memory: a simple map built from the agent's own motion, recording where it has been and how loud the sound was there, adds another 12 to 13. Finally, a smaller entropy bonus, chosen on validation, adds 15 on Matterport.</aside>
+Then a simple map of where the agent has been, with a two-layer GRU, adds another 12 to 13. Finally, tuning the entropy bonus on validation helps a lot on Matterport.</aside>
 </section>

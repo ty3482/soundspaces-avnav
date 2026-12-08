@@ -1,22 +1,24 @@
 <section id="lesson">
-<p class="marker">3 / 3 · Results and open problem</p>
-<h2>Best published SPL on never‑heard sounds. Long bent routes remain.</h2>
-<table class="tbl">
-<tr><th class="name" style="width:400px;">Test SPL</th><th>Replica heard</th><th>Replica never‑heard</th><th>MP3D heard</th><th>MP3D never‑heard</th></tr>
-<tr><td class="name">AV‑Nav (our training)</td><td>74.5</td><td>42.6</td><td>44.7</td><td>23.2</td></tr>
-<tr><td class="name">Best published</td><td>89.2 <span class="src">TDGP</span></td><td>63.3 <span class="src">ASGF‑Nav</span></td><td>73.7 <span class="src">ORAN</span></td><td>52.2 <span class="src">ASGF‑Nav</span></td></tr>
-<tr class="ours"><td class="name">Ours</td><td>82.1</td><td class="win">72.4</td><td>64.4</td><td class="win">65.3</td></tr>
+<div class="progress"><div class="progress-fill" style="width:1920px;"></div></div>
+<p class="marker">Results</p>
+<h2>Best published SPL on never‑heard sounds</h2>
+<div class="stack">
+<table class="tbl" style="width:1664px;">
+<tr><th class="l" style="width:320px;">Test SPL</th><th style="width:336px;">Replica heard</th><th class="newc" style="width:336px;">Replica never‑heard</th><th style="width:336px;">MP3D heard</th><th class="newc" style="width:336px;">MP3D never‑heard</th></tr>
+<tr><td class="l">AV‑Nav</td><td>74.4</td><td>34.7</td><td>54.3</td><td>21.9</td></tr>
+<tr><td class="l">ORAN</td><td>84.2</td><td>46.7</td><td class="best">73.7</td><td>50.8</td></tr>
+<tr><td class="l">ASGF‑Nav</td><td>82.7</td><td>63.3</td><td>59.1</td><td>52.2</td></tr>
+<tr><td class="l">TDGP</td><td class="best">89.2</td><td>41.7</td><td>62.6</td><td>36.1</td></tr>
+<tr class="hi"><td class="l">Ours</td><td>82.1</td><td class="bestnew">72.4</td><td>64.4</td><td class="bestnew">65.3</td></tr>
 </table>
-<div class="row" style="gap:48px;align-items:stretch;margin-top:32px;flex:0 0 auto;">
-<div class="card" style="width:808px;"><h3>Heard gap: long routes that bend</h3><p>MP3D routes over 20 m: success <span class="hi">93–97%</span> if nearly straight, <span class="hi">24–32%</span> if strongly bent.</p></div>
-<div class="card" style="width:808px;"><h3>Waypoints on our map + planner</h3><p>Oracle waypoints <span class="hi">80.9</span> SPL (val), learned ones <span class="hi">36.6</span> (test): choosing them is the open problem.</p></div>
+<p class="concl">Open problem: long routes that bend around walls</p>
 </div>
-<p class="foot">Mean of 3 seeds (Replica never‑heard: 5) · actions sampled as in training (greedy actions loop) · published: each paper's main table</p>
-<aside>Put together, on never-heard sounds we get the best published numbers on both datasets: 72.4 versus 63.3 on Replica, and 65.3 versus 52.2 on Matterport.
+<p class="cite">AV‑Nav: ECCV 2020 · ORAN: ICCV 2023 · ASGF‑Nav: arXiv 2604.02389 · TDGP: arXiv 2609.17421</p>
+<aside>Here we compare with published methods. On never-heard sounds, we get the best numbers on both datasets: 72.4 versus 63.3 on Replica, and 65.3 versus 52.2 on Matterport.
 
-On the single training sound we are still below the best methods that use maps and waypoints. Splitting episodes by route shape shows where the gap is: on long routes that are nearly straight we succeed 93 to 97 percent of the time, but when the route bends around walls, only about 30 percent.
+On the training sound, we are still behind the best methods, like TDGP and ORAN.
 
-Those methods pick a waypoint on a map and let a planner walk there. We tried the same on our agent's map: with perfect waypoint choice the planner scores 81, but learned waypoint choice only 37. So choosing good waypoints, not walking to them, is what remains open.
+The gap is on long routes that bend around walls. On long routes that are nearly straight, we succeed more than 90 percent of the time. When they bend strongly, only about 30 percent.
 
-Two lessons: evaluate a policy the way it was trained, because greedy actions get stuck in loops; and change one part at a time.</aside>
+Those methods pick waypoints on a map. We tried that too. With perfect waypoints it works well, but learning to pick good waypoints is still the open problem.</aside>
 </section>
