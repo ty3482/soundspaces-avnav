@@ -1,0 +1,16 @@
+<section id="ablation" data-transition="fade">
+<div class="track"></div><div class="bar" style="width:1920px"></div>
+<p class="mark">Ablation</p>
+<div class="pg"></div>
+<h2 class="t">Two-ear cues and a map each add 12–17 SPL</h2>
+<div class="col grow" style="justify-content:space-evenly">
+<img src="/_blob/5f06760415d4a58209011f881782a29e" alt="Grouped bars of test SPL on never-heard sounds, Replica in blue and Matterport3D in orange, adding one change at a time. AV-Nav retrained: 42.6 and 23.2. Plus two-ear cues: 59.9 (+17.3) and 36.6 (+13.4). Plus a map and a 2-layer GRU: 72.4 (+12.4) and 50.0 (+13.4). Plus entropy tuned on validation: 72.4 (+0) and 65.3 (+15.3). Dashed lines mark the best published scores, 63.3 and 52.2." style="width:1664px; height:560px; object-fit:contain">
+<p class="s" style="align-self:center"><b class="az">Did not help</b> <span class="soft">· DINOv2 vision −7.8 · Transformer memory −15.8 · WavJEPA audio +1.9</span></p>
+</div>
+<aside>- We added one change at a time to AV-Nav, each trained with several seeds.
+- First, two-ear cues: the loudness and timing differences between the ears. They give the direction, whatever the sound is. That adds 17 points on Replica and 13 on Matterport.
+- Second, a map of where the agent has been, with a bigger memory. Another 12 to 13.
+- On Matterport, tuning exploration on validation adds 15 more.
+- Bigger pretrained parts, like DINOv2 or a Transformer memory, did not help.
+- What still fails is long routes that bend around walls.</aside>
+</section>

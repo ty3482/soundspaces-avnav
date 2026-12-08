@@ -1,0 +1,31 @@
+<section id="results" data-transition="fade">
+<div class="track"></div><div class="bar" style="width:1280px"></div>
+<p class="mark">Results</p>
+<div class="pg"></div>
+<h2 class="t">Never-heard sounds: best by 9 and 13 SPL</h2>
+<div class="col grow" style="justify-content:space-evenly">
+<table class="res">
+<thead>
+<tr class="g"><th class="m" rowspan="2" style="vertical-align:bottom">Method</th><th class="m" rowspan="2" style="vertical-align:bottom">Venue</th><th colspan="2" style="text-align:center">Replica</th><th colspan="2" style="text-align:center">Matterport3D</th></tr>
+<tr class="h"><th class="n">heard</th><th class="n">never-heard</th><th class="n">heard</th><th class="n">never-heard</th></tr>
+</thead>
+<tbody>
+<tr><td class="m">AV-Nav</td><td class="v">ECCV 2020</td><td class="n">74.4</td><td class="n">34.7</td><td class="n">54.3</td><td class="n">21.9</td></tr>
+<tr><td class="m">AV-WaN</td><td class="v">ICLR 2021</td><td class="n"><u>86.6</u></td><td class="n">34.7</td><td class="n">72.3</td><td class="n">40.9</td></tr>
+<tr><td class="m">ORAN</td><td class="v">ICCV 2023</td><td class="n">84.2</td><td class="n">46.7</td><td class="n"><b>73.7</b></td><td class="n">50.8</td></tr>
+<tr><td class="m">AGVP</td><td class="v">arXiv 2025</td><td class="n">80.2</td><td class="n">46.8</td><td class="n">63.3</td><td class="n">41.2</td></tr>
+<tr><td class="m">ASGF-Nav</td><td class="v">arXiv 2026</td><td class="n">82.7</td><td class="n"><u>63.3</u></td><td class="n">59.1</td><td class="n"><u>52.2</u></td></tr>
+<tr><td class="m">AV-WaN + BDATP</td><td class="v">arXiv 2026</td><td class="n">79.2</td><td class="n">49.9</td><td class="n">66.4</td><td class="n">44.0</td></tr>
+<tr><td class="m">Samba</td><td class="v">arXiv 2026</td><td class="n">78.3</td><td class="n">42.4</td><td class="n"><u>73.3</u></td><td class="n">47.1</td></tr>
+<tr><td class="m">TDGP</td><td class="v">arXiv 2026</td><td class="n"><b>89.2</b></td><td class="n">41.7</td><td class="n">62.6</td><td class="n">36.1</td></tr>
+<tr><td class="m">Ours</td><td class="v">—</td><td class="n">82.1</td><td class="n"><b>72.4</b></td><td class="n">64.4</td><td class="n"><b>65.3</b></td></tr>
+</tbody>
+</table>
+<p class="x soft" style="align-self:center">Test SPL: success weighted by path length, 0–100, higher is better · <b style="color:var(--ink)">bold</b> best · <u>underline</u> second</p>
+</div>
+<aside>- Here we compare with published work, from AV-Nav in 2020 to four papers from this year.
+- The score is SPL: success, weighted by how short the path is. Higher is better.
+- On sounds heard in training, we are good but not the best. TDGP and ORAN win there.
+- On never-heard sounds, we are clearly ahead: 72 on Replica, nine points over the best paper, and 65 on Matterport, thirteen points over.
+- So our gain is on new sounds. Where does it come from?</aside>
+</section>

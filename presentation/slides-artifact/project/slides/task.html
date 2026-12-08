@@ -1,0 +1,18 @@
+<section id="task" data-transition="fade">
+<div class="track"></div><div class="bar" style="width:640px"></div>
+<p class="mark">Task</p>
+<div class="pg"></div>
+<h2 class="t">Walk to a sound you cannot see, and stop on it</h2>
+<div class="col grow" style="justify-content:space-between">
+<img src="/_blob/f48ee6f4f5efa02905d5fb605becd236" data-video="/_blob/1ecb2b854f0c727ca5192fefcba188b7" data-video-loop="off" alt="Demo, about 26 seconds, silent. First, one test episode: the agent's camera view, bars for how loud the sound is in its left and right ear, and a top view where its blue path reaches the orange sound source in 53 steps. Then eight random test episodes with sounds never heard in training, fast-forwarded: all eight reach the source. Last, success on all 1,000 never-heard test episodes: ours 92 percent, the AV-Nav agent 65 percent." style="width:1508px; height:580px; object-fit:contain; align-self:center">
+<div class="facts">
+<p><b>Moves</b>forward · turn · stop</p>
+<p><b>Test sounds</b>heard in training, or never heard</p>
+</div>
+</div>
+<aside>- Our task is AudioGoal. A robot stands in a 3D house. Somewhere a sound is playing, but the robot can't see it.
+- At each step it gets a camera image and what its left and right ear hear. Then it moves forward, turns, or stops. It wins if it stops on the sound.
+- The hard part: some test sounds were never heard in training.
+- Here are eight random test episodes with never-heard sounds, sped up. Our agent reaches all eight.
+- On the whole test set, it succeeds 92 percent of the time. The standard AV-Nav agent gets 65.</aside>
+</section>
