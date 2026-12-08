@@ -27,6 +27,10 @@ STUDY_WAYPOINT_MASK adds an observation `waypoint_mask` (1 = selectable) that th
 to exclude waypoints on cells that depth saw as obstacles and the agent never stood on (STOP
 always selectable); STUDY_WAYPOINT_MAX_LOW overrides MAX_LOW. Defaults keep the first runs'
 behaviour.
+
+STUDY_WAYPOINT_PRIMITIVES (2026-12-08) appends MOVE_FORWARD / TURN_LEFT / TURN_RIGHT as three
+single-step actions after the grid (STOP stays the centre cell), so one policy can mix reactive
+steps (precise final approach) with waypoints (long detours).
 """
 
 import heapq
@@ -55,12 +59,15 @@ class WaypointMixin:
             return
         if self._wp_side % 2 != 1 or not self._map_on:
             raise ValueError("waypoints need an odd side and the spatial map")
-        self.action_space = ActionSpace(self._wp_side ** 2)
+        # primitives: 3 extra actions after the grid (MOVE_FORWARD, TURN_LEFT, TURN_RIGHT as single
+        # low-level steps), so the policy can act reactively and use waypoints where they pay off
+        self._wp_prims = bool(config.get("STUDY_WAYPOINT_PRIMITIVES", False))
+        self.action_space = ActionSpace(self._wp_side ** 2 + (3 if self._wp_prims else 0))
         self._wp_max_low = int(config.get("STUDY_WAYPOINT_MAX_LOW", MAX_LOW))
         self._wp_mask_on = bool(config.get("STUDY_WAYPOINT_MASK", False))
         if self._wp_mask_on:
             self.observation_space.spaces[MASK_KEY] = spaces.Box(
-                low=0.0, high=1.0, shape=(self._wp_side ** 2,), dtype=np.float32)
+                low=0.0, high=1.0, shape=(self.action_space.n,), dtype=np.float32)
 
     def _waypoint_observe(self, observations):
         """Add the selectable-waypoint mask to an observation (no-op unless the mask is on)."""
@@ -68,7 +75,7 @@ class WaypointMixin:
             return observations
         _, point, heading = self._pose()
         visited_cells = {self._cell_of(p) for p in self._points.values()}
-        mask = np.ones(self._wp_side ** 2, dtype=np.float32)
+        mask = np.ones(self.action_space.n, dtype=np.float32)
         for action in range(self._wp_side ** 2):
             if action == self._wp_side ** 2 // 2:
                 continue
@@ -185,6 +192,10 @@ class WaypointMixin:
 
     def _waypoint_step(self, action):
         action = int(action["action"] if isinstance(action, dict) else action)
+        if action >= self._wp_side ** 2:  # primitive single step (STUDY_WAYPOINT_PRIMITIVES)
+            low = (FORWARD, LEFT, RIGHT)[action - self._wp_side ** 2]
+            observations, reward, done, info = self._low_step(action=low)
+            return self._waypoint_observe(observations), reward, done, info
         if action == self._wp_side ** 2 // 2:
             observations, reward, done, info = self._low_step(action=STOP)
             return self._waypoint_observe(observations), reward, done, info

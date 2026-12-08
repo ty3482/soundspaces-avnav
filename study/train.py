@@ -268,6 +268,23 @@ def train(args):
                                  weights_only=False)["state_dict"]
             policy.net.load_state_dict({k[4:]: v for k, v in weights.items() if k.startswith("net.")},
                                        strict=True)
+            if ex.get("init_head"):
+                # Hybrid action space (study.waypoints primitives): copy the reactive head
+                # (STOP, MOVE_FORWARD, TURN_LEFT, TURN_RIGHT) into the centre cell and the three
+                # primitive actions, start the waypoint logits at a low bias, and keep the critic.
+                head = policy.action_distribution.linear
+                grid = head.out_features - 3
+                src_w = weights["action_distribution.linear.weight"]
+                src_b = weights["action_distribution.linear.bias"]
+                if src_w.shape[0] != 4 or grid != int(round(grid ** 0.5)) ** 2:
+                    raise ValueError("init_head expects a 4-action source and a grid + 3 primitives head")
+                with torch.no_grad():
+                    head.bias.fill_(float(ex["init_head"]["waypoint_bias"]))
+                    for dst, src in ((grid // 2, 0), (grid, 1), (grid + 1, 2), (grid + 2, 3)):
+                        head.weight[dst] = src_w[src]
+                        head.bias[dst] = src_b[src]
+                policy.critic.load_state_dict({k[7:]: v for k, v in weights.items()
+                                               if k.startswith("critic.")}, strict=True)
         mix_rng = random.Random(args.seed * 7919 + 17)  # DAgger mixing, derived from the seed only
         agent = make_ppo(policy, cfg)
         bc_optimizer = torch.optim.Adam(policy.parameters(), lr=cfg.lr, eps=cfg.eps) if bc_steps else None

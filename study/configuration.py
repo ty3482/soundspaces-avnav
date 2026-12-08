@@ -165,6 +165,8 @@ def replica_config(
             config.STUDY_WAYPOINT_MASK = bool(waypoints.get("mask", False))
             if waypoints.get("max_low"):
                 config.STUDY_WAYPOINT_MAX_LOW = int(waypoints["max_low"])
+            if waypoints.get("primitives"):
+                config.STUDY_WAYPOINT_PRIMITIVES = True
         else:
             config.STUDY_WAYPOINTS = int(waypoints)
     config.TASK_CONFIG.SIMULATOR.SCENE_OBSERVATION_DIR = str(Path(cache).resolve())
@@ -467,3 +469,18 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin
     SCHEMES[_base + "_wpni"] = SCHEMES[_base + "_wp"]
     EXTRAS[_base + "_wpni"] = {**EXTRAS[_base + "_wp"], "waypoints": {"side": 9, "mask": False, "max_low": 10},
                                "init_from": _init}
+
+
+# Waypoint runs v5 (2026-12-08 03:10): hybrid action space. v4 (*_wpni) val at 200k decisions:
+# half the failures stop 1 m from the goal (final approach not learned) while the reactive policy
+# handles the approach well. *_wph = 81 waypoints (centre = STOP) + MOVE_FORWARD / TURN_LEFT /
+# TURN_RIGHT as single steps, unmasked 10-step executor. Warm start from the same-seed reactive
+# policy including its action head (STOP -> centre, the three moves -> the primitive actions) and
+# critic; the 80 waypoint logits start with bias init_head.waypoint_bias (small total probability),
+# so training starts from the reactive policy and learns where waypoints pay off.
+for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin_gru2_mapd_ent02", "mp3d-5m-v1")):
+    SCHEMES[_base + "_wph"] = SCHEMES[_base + "_wp"]
+    EXTRAS[_base + "_wph"] = {**EXTRAS[_base + "_wp"],
+                              "waypoints": {"side": 9, "mask": False, "max_low": 10, "primitives": True},
+                              "init_from": _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth",
+                              "init_head": {"waypoint_bias": -4.0}}

@@ -113,6 +113,9 @@ def sum_value_error(transitions, gamma):
     return value_error
 
 
+LOGITS = None  # --save-logits: list of per-step logits tensors (diagnostic only)
+
+
 def choose_actions(policy, observations, state, previous, masks, sample, temperature):
     """Greedy (mode), sampled, or temperature-scaled sampled actions.
 
@@ -126,6 +129,8 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
         return values, actions, state
     hidden, state = policy.net(observations, state, previous, masks)
     logits = policy.action_distribution(hidden).logits
+    if LOGITS is not None:
+        LOGITS.append(logits.detach().float().cpu())
     probabilities = torch.softmax(logits / temperature, dim=-1)
     return policy.critic(hidden), torch.multinomial(probabilities, 1), state
 
@@ -249,6 +254,8 @@ def main():
                         help="sample actions from softmax(logits / T); implies sampling")
     parser.add_argument("--eval-sharding", choices=("scene", "episode"),
                         help="override the run recipe's sharding")
+    parser.add_argument("--save-logits", type=Path,
+                        help="diagnostic: save every decision's logits (needs --temperature) to this .pt")
     parser.add_argument("--trace", action="store_true",
                         help="also record the agent position before every action (diagnostics)")
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
@@ -283,10 +290,17 @@ def main():
             load_policy(policy, args.checkpoint, official)
         if args.temperature is not None and not args.temperature > 0:
             parser.error("--temperature must be positive")
+        if args.save_logits:
+            if args.temperature is None:
+                parser.error("--save-logits needs --temperature")
+            global LOGITS
+            LOGITS = []
         data = evaluate(
             envs, policy, features, device, args.limit, args.sample, seed=args.seed,
             temperature=args.temperature, trace=args.trace, oracle=args.oracle_waypoints,
         )
+        if args.save_logits:
+            torch.save(torch.cat(LOGITS), args.save_logits)
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         write_json(args.out / "metrics.json", data)
