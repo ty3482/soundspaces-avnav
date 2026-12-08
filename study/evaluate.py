@@ -130,7 +130,9 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
     hidden, state = policy.net(observations, state, previous, masks)
     logits = policy.action_distribution(hidden).logits
     if LOGITS is not None:
-        LOGITS.append(logits.detach().float().cpu())
+        # raw head output (Categorical.logits is normalised, which hides the logit scale)
+        head = getattr(policy.action_distribution, "linear", None)
+        LOGITS.append((head(hidden) if head is not None else logits).detach().float().cpu())
     probabilities = torch.softmax(logits / temperature, dim=-1)
     return policy.critic(hidden), torch.multinomial(probabilities, 1), state
 
