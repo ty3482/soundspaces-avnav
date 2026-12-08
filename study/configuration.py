@@ -503,3 +503,14 @@ for _base in ("mp3d_tel_cnnbin_gru2_mapd_ent02", "mp3d_bin_gru2_mapd_ent02"):
     EXTRAS[_base + "_whs"] = {**EXTRAS[_base + "_wph"],
                               "waypoints": {**EXTRAS[_base + "_wph"]["waypoints"], "smdp": True},
                               "entropy_coef": 0.005}
+
+
+# Control for waypoint v6 (2026-12-08 09:05): v6 (*_whs) beat its source on MP3D heard test
+# (+1.4 to +1.8 per seed) while using waypoints in <1% of decisions, so the gain may come from the
+# extra 1M PPO steps at entropy 0.005 rather than from waypoints. *_ft005: the same source
+# policy continued whole (all weights incl. head and critic, same 4 actions) for 1M steps at
+# entropy 0.005, otherwise identical to the source configuration.
+for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin_gru2_mapd_ent02", "mp3d-5m-v1")):
+    SCHEMES[_base + "_ft005"] = SCHEMES[_base]
+    EXTRAS[_base + "_ft005"] = {**EXTRAS[_base], "entropy_coef": 0.005, "init_full": True,
+                                "init_from": _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth"}

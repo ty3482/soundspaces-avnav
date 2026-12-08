@@ -287,6 +287,8 @@ def train(args):
             # because the action space (waypoints) and the value scale per decision differ.
             weights = torch.load(recipe["init_checkpoint"]["path"], map_location="cpu",
                                  weights_only=False)["state_dict"]
+            if ex.get("init_full"):  # same action space: continue the whole policy (head + critic)
+                policy.load_state_dict(weights, strict=True)
             policy.net.load_state_dict({k[4:]: v for k, v in weights.items() if k.startswith("net.")},
                                        strict=True)
             if ex.get("init_head"):
