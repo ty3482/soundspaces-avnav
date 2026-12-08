@@ -3,8 +3,9 @@
 <p class="mark">Results</p>
 <p class="cite">[1] Chen et al., ECCV 2020 · [2] Chen et al., ICLR 2021 · [3] Chen et al., ICCV 2023 · [4] Wang et al., arXiv 2025<br>[5] Zhou &amp; Yu, arXiv 2026 · [6] Li &amp; Yu, arXiv 2026 · [7] Wang &amp; Yu, arXiv 2026 · [8] Wu &amp; Yu, arXiv 2026</p>
 <div class="pg"></div>
-<h2 class="t">Unheard sounds: best by 9 and 13 SPL</h2>
+<h2 class="t">Unheard: +14% and +25% over the best published</h2>
 <div class="col grow" style="justify-content:space-evenly; padding-bottom:60px">
+<div style="display:flex; align-items:center; justify-content:space-between">
 <table class="res">
 <thead>
 <tr><th class="m" rowspan="2" style="vertical-align:bottom">Method</th><th class="gap"></th><th class="grp" colspan="2" style="text-align:center">Replica</th><th class="gap"></th><th class="grp" colspan="2" style="text-align:center">Matterport3D</th></tr>
@@ -22,11 +23,20 @@
 <tr class="ours"><td class="m">Ours</td><td class="gap"></td><td class="n">82.1</td><td class="n"><b>72.4</b></td><td class="gap"></td><td class="n">64.4</td><td class="n"><b>65.3</b></td></tr>
 </tbody>
 </table>
-<p class="x soft" style="align-self:center">Test SPL (%), higher is better · <b style="color:var(--ink)">bold</b> best, <u>underline</u> second · ours: mean of 3–5 seeds</p>
+<div class="kpi">
+<div class="card rp"><p class="h">Replica · unheard</p>
+<p class="r"><span class="big">+14%</span><span class="lab">vs best published</span></p>
+<p class="r"><span class="big">+109%</span><span class="lab">vs AV-Nav [1]</span></p></div>
+<div class="card mp"><p class="h">Matterport3D · unheard</p>
+<p class="r"><span class="big">+25%</span><span class="lab">vs best published</span></p>
+<p class="r"><span class="big">+198%</span><span class="lab">vs AV-Nav [1]</span></p></div>
+</div>
+</div>
+<p class="x soft" style="align-self:center; text-align:center; margin-top:14px">Test SPL (%): success, weighted by how short the path is · higher is better<br><b style="color:var(--ink)">bold</b> best, <u>underline</u> second · published: as reported · ours: mean of 3–5 seeds</p>
 </div>
 <aside>- Here we compare with published work, from AV-Nav in 2020 to four papers from this year.
-- The score is SPL. It is like the success rate from the video, but a success counts less when the path is long. Higher is better.
+- The score is SPL: success, but a success counts less when the path is long. Higher is better.
 - On sounds heard in training, we are good but not the best. TDGP and ORAN win there.
-- On unheard sounds, we are clearly ahead: 72 on Replica, nine points over the best paper, and 65 on Matterport, thirteen points over.
-- So our gain is on new sounds. Where does it come from?</aside>
+- On unheard sounds, we are clearly ahead: 72 on Replica, 14 percent above the best paper, and 65 on Matterport, 25 percent above. That is two to three times the original AV-Nav.
+- Where does the gain come from?</aside>
 </section>

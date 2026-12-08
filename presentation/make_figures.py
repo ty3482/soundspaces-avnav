@@ -63,7 +63,8 @@ def main():
     panel_w = (W - label_w - gap) / 2
     rows = len(LABELS)
     row_h = (H - top - bottom) / rows
-    colors = {"Replica": "#0077D0", "MP3D": "#DF6815"}
+    # blue = ours everywhere in the talk (video, table, KPI cards); grey = AV-Nav
+    colors = {"Replica": "#0077D0", "MP3D": "#0077D0"}
     base_grey = "#B9B4A9"
     for i, text in enumerate(LABELS):
         y = H - top - (i + 0.5) * row_h
@@ -94,7 +95,7 @@ def main():
         fig.text((x0 + best / xmax * panel_w) / W, 6 / H, f"best published {best:.1f}", ha="center",
                  va="bottom", fontsize=26, color=SOFT)
         fig.text(x0 / W, (H - 8) / H, TITLES[column], ha="left", va="top", fontsize=26,
-                 fontweight="bold", color=colors[column])
+                 fontweight="bold", color=INK)
     a.out.mkdir(parents=True, exist_ok=True)
     fig.savefig(a.out / "ablation.png", dpi=200, facecolor=PAGE)
     for column, (values, deltas) in report.items():

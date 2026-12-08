@@ -1,5 +1,5 @@
-/* Shared look (same system as the compression talk). Azure = ours / Replica / deck chrome.
-   Orange = Matterport3D and the sound source in the demo. Warm off-white page, warm greys. */
+/* Shared look (same system as the compression talk). Azure = ours / deck chrome; warm grey = AV-Nav.
+   Orange = the sound source in the demo only. Warm off-white page, warm greys. */
 section {
   --page: #FCFBF9; --ink: #1B1B17; --soft: #55524A; --line: #E2DED5; --chip: #EFECE6;
   --az: #0077D0; --azt: #E3F0FA; --or: #B4500B; --orf: #DF6815;
@@ -29,17 +29,26 @@ section {
 .facts b { color: var(--az); font-weight: 600; margin-right: 14px; }
 /* results table in the booktabs style of the field's papers: three rules, short rules under group headers */
 .res { border: none; width: auto; border-collapse: collapse; align-self: center; font-variant-numeric: tabular-nums; }
-.res th, .res td { font-size: 36px; line-height: 1.15; padding: 5px 24px; border: none; color: var(--ink); }
+.res th, .res td { font-size: 36px; line-height: 1.15; padding: 5px 17px; border: none; color: var(--ink); }
 .res th { font-weight: 600; }
 .res thead tr:first-child th { border-top: 3px solid var(--ink); padding-top: 14px; }
 .res th.grp { border-bottom: 2px solid var(--ink); }
 .res thead tr:last-child th, .res thead th.m { border-bottom: 2px solid var(--ink); }
 .res td.n, .res th.n { text-align: right; }
 .res td.m, .res th.m { text-align: left; }
-.res .gap { padding: 0; width: 28px; }
+.res .gap { padding: 0; width: 20px; }
 .res thead tr:last-child th.gap { border-bottom: 2px solid var(--ink); }
 .res .ref { color: var(--soft); }
-.res tr.ours td { border-top: 2px solid var(--ink); border-bottom: 3px solid var(--ink); background: var(--azt); font-weight: 700; }
+.res tr.ours td { border-top: 2px solid var(--ink); border-bottom: 3px solid var(--ink); background: var(--azt); }
+.res tr.ours td.m { font-weight: 700; }
 .res b { font-weight: 700; }
 .res u { text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .cite { position: absolute; left: 128px; bottom: 50px; width: 1580px; font-size: 30px; line-height: 1.3; color: var(--soft); }
+/* headline gains next to the results table: one card per dataset, numbers computed from the table */
+.kpi { display: flex; flex-direction: column; gap: 60px; }
+.kpi .card { border-left: 6px solid var(--az); padding: 6px 0 6px 30px; }
+.kpi p { margin: 0; }
+.kpi .h { font-size: 36px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+.kpi .r { display: grid; grid-template-columns: 212px auto; align-items: baseline; column-gap: 18px; }
+.kpi .big { font-size: 64px; font-weight: 700; line-height: 1.15; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--az); }
+.kpi .lab { font-size: 36px; color: var(--soft); white-space: nowrap; }
