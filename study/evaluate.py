@@ -181,7 +181,7 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
 
 @torch.no_grad()
 def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027, gamma=0.99,
-             temperature=None, trace=False, oracle=False):
+             temperature=None, trace=False, oracle=False, planner=None):
     started = time.monotonic()
     episode_total = sum(envs.count_episodes())
     if limit is not None:
@@ -198,6 +198,7 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
     histories = [[] for _ in current]
     cells = [[] for _ in current]  # with trace: agent (x, z) before every action
     auxes = [[] for _ in current]  # with --aux-diag: per step [pred(3), true (distance, bearing)]
+    plans = [_plan_record() for _ in current]  # with --planner: per-episode controller state
     while len(result) < episode_total:
         if trace:
             for i, cell in enumerate(envs.call(["agent_cell"] * len(current))):
@@ -214,6 +215,9 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         else:
             picks = [generator.randrange(actions_per_environment) for _ in current]
             estimates = [0.0] * len(picks)
+        if planner is not None:
+            picks = _planner_override(envs, planner, plans, observations, picks)
+            actions = torch.tensor(picks, dtype=torch.long, device=device).view(-1, 1)
         if AUX_PRED is not None:  # diagnostic: (head output, true polar goal) before this action
             truth = [o["pointgoal_with_gps_compass"] for o in observations]
             for i in range(len(current)):
@@ -243,9 +247,12 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
                         result[key]["cells"] = cells[i]
                     if AUX_PRED is not None:
                         result[key]["aux"] = auxes[i]
+                    if planner is not None:
+                        result[key]["planner"] = _plan_summary(plans[i])
                 histories[i] = []
                 cells[i] = []
                 auxes[i] = []
+                plans[i] = _plan_record()
             if episode_key(next_episodes[i]) not in result:
                 keep.append(i)
         if len(result) == episode_total:
@@ -260,6 +267,7 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         histories = [histories[i] for i in keep]
         cells = [cells[i] for i in keep]
         auxes = [auxes[i] for i in keep]
+        plans = [plans[i] for i in keep]
         if policy is not None:
             state = state[:, keep]
             previous = actions[keep]
@@ -273,6 +281,62 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
             row["steps"] for row in rows
         )
     return {"summary": summary, "episodes": rows, "evaluation_seconds": time.monotonic() - started}
+
+
+def _plan_record():
+    return {"belief": None, "planner_steps": 0, "steps": 0, "recon": [], "est_err": []}
+
+
+def _plan_summary(rec):
+    out = {"planner_steps": rec["planner_steps"], "steps": rec["steps"]}
+    if rec["recon"]:
+        out["recon_err_max_m"] = max(rec["recon"])
+    if rec["est_err"]:
+        out["est_err_m"] = rec["est_err"]  # belief: |estimate - source| at every step
+    if rec["belief"] is not None:
+        out["belief_updates"] = rec["belief"].updates
+    return out
+
+
+def _planner_override(envs, planner, plans, observations, picks):
+    """study.localise: replace the policy's action by the map planner's step towards the goal
+    estimate while the estimate is at least planner["handover"] metres away."""
+    from study.localise import BeliefGrid, goal_world
+
+    poses = envs.call(["planner_pose"] * len(picks))
+    targets = []
+    for i, pose in enumerate(poses):
+        rec = plans[i]
+        rec["steps"] += 1
+        x, z, h = pose["x"], pose["z"], pose["heading"]
+        gx, gz = pose["goal"]
+        rho, phi = (float(v) for v in observations[i]["pointgoal_with_gps_compass"])
+        rx, rz = goal_world(x, z, h, rho, phi)  # convention check against the privileged source
+        rec["recon"].append(math.hypot(rx - gx, rz - gz))
+        if planner["mode"] == "true":
+            target = (gx, gz)
+        else:
+            if rec["belief"] is None:
+                rec["belief"] = BeliefGrid(pose["origin"], pose["cell"], planner["kappa"], planner["sigma"])
+            rec["belief"].update(x, z, h, AUX_PRED[0][i].tolist())
+            target = rec["belief"].estimate()
+            rec["est_err"].append(round(math.hypot(target[0] - gx, target[1] - gz), 2))
+        far = math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
+        targets.append({"target": list(target)} if far else None)
+    need = [i for i, t in enumerate(targets) if t is not None]
+    if not need:
+        return picks
+    steps = [-1] * len(picks)
+    # VectorEnv.call runs every environment; ones not handed to the planner get target=None (-1)
+    for i, a in enumerate(envs.call(["planner_action"] * len(picks),
+                                    [targets[i] or {"target": None} for i in range(len(picks))])):
+        steps[i] = int(a)
+    out = list(picks)
+    for i in need:
+        if steps[i] >= 0:
+            out[i] = steps[i]
+            plans[i]["planner_steps"] += 1
+    return out
 
 
 def load_policy(policy, checkpoint, official=False):
@@ -316,6 +380,13 @@ def main():
                         help="diagnostic: record the aux goal head's prediction and the true polar goal "
                              "at every step (adds the pointgoal sensor to the eval envs; the policy "
                              "does not read it; needs --temperature and an aux_goal variant)")
+    parser.add_argument("--planner", choices=("true", "belief"),
+                        help="study.localise: map planner towards the source (true: privileged "
+                             "ceiling; belief: aux-head bearing/distance posterior) beyond --handover, "
+                             "the policy inside it; needs a spatial-map variant and --temperature")
+    parser.add_argument("--handover", type=float, default=3.0, help="metres (study.localise)")
+    parser.add_argument("--belief-kappa", type=float, default=3.0)
+    parser.add_argument("--belief-sigma", type=float, default=0.5)
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
                         help="dataset for --variant official/random (trained variants carry their own)")
     args = parser.parse_args()
@@ -331,14 +402,23 @@ def main():
         dataset=args.dataset or extras(variant).get("dataset", "replica"),
         waypoints=extras(variant).get("waypoints", 0),
     )
-    if args.aux_diag:
-        if not extras(variant).get("aux_goal") or args.temperature is None:
-            parser.error("--aux-diag needs an aux_goal variant and --temperature")
+    if args.planner:
+        if not extras(variant).get("spatial_map") or args.temperature is None:
+            parser.error("--planner needs a spatial-map variant and --temperature")
+        if args.planner == "belief" and not extras(variant).get("aux_goal"):
+            parser.error("--planner belief needs an aux_goal variant")
+        config.defrost()
+        config.STUDY_PLANNER_DEPTH = True
+        config.freeze()
+    if args.aux_diag or args.planner:
         config.defrost()
         config.TASK_CONFIG.TASK.SENSORS = [*config.TASK_CONFIG.TASK.SENSORS, "POINTGOAL_WITH_GPS_COMPASS_SENSOR"]
         config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
         config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.DIMENSIONALITY = 2
         config.freeze()
+    if args.aux_diag or args.planner == "belief":
+        if not extras(variant).get("aux_goal") or args.temperature is None:
+            parser.error("--aux-diag needs an aux_goal variant and --temperature")
         global AUX_PRED
         AUX_PRED = [None]
     device = torch.device("cuda:0")
@@ -378,9 +458,16 @@ def main():
         data = evaluate(
             envs, policy, features, device, args.limit, args.sample, seed=args.seed,
             temperature=args.temperature, trace=args.trace, oracle=args.oracle_waypoints,
+            planner=None if not args.planner else {
+                "mode": args.planner, "handover": args.handover,
+                "kappa": args.belief_kappa, "sigma": args.belief_sigma},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
+        if args.planner:
+            data["planner"] = {"mode": args.planner, "handover_m": args.handover,
+                               "kappa": args.belief_kappa, "sigma": args.belief_sigma,
+                               "planner_depth": True}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:

@@ -1,0 +1,77 @@
+"""Localise-then-plan evaluation controller (2026-12-09; evaluate --planner).
+
+Why: on MP3D heard sounds the whole gap to AV-WaN is on long routes, the end-to-end policy
+fails them by wandering, and the auxiliary goal head (study.train.AuxPPO) shows the policy's
+memory already knows the source bearing (median error about 18 deg at 6-15 m) while its
+single-step distance estimate is poor at range (study.aux_diag, 2026-12-09). So: keep the
+learned policy for hearing and the final approach / STOP, and hand long-range navigation to
+the shortest-path planner on the agent's own map (study.waypoints._plan), aimed at an
+estimate of the source position.
+
+Per step and environment, before the action is sent:
+  - the policy is run as usual (its recurrent state always advances; prev_actions are not
+    read by our nets, so overriding the action does not change the policy's inputs);
+  - a goal estimate g (world x, z) is formed:
+      true:   the simulator's source position (privileged ceiling: how far planning on the
+              agent's own map + the policy's final approach can go with perfect localisation);
+      belief: the maximum of a grid posterior over world cells (BeliefGrid) that accumulates
+              the aux head's bearing and log-distance predictions from every new (cell,
+              heading) pose, so bearings from different places triangulate the source;
+  - if |agent - g| >= handover radius, the action is the planner's next low-level step
+    towards g (FORWARD / LEFT / RIGHT; the planner never stops); otherwise, or when the
+    planner returns no step (already in g's cell, or no path), the policy's own action.
+
+Bearing convention (habitat PointGoalWithGPSCompass, POLAR): phi > 0 means the source is to
+the agent's left. With our map heading h (forward = (cos h, sin h) in world x, z; right =
+(cos(h+90), sin(h+90))), the source lies at world angle h - phi. evaluate checks this on every
+step with the privileged sensor and stores the reconstruction error per episode.
+"""
+
+import math
+
+import numpy as np
+
+HALF_EXTENT_M = 60.0
+
+
+def goal_world(x, z, heading_deg, rho, phi):
+    a = math.radians(heading_deg) - phi
+    return x + rho * math.cos(a), z + rho * math.sin(a)
+
+
+class BeliefGrid:
+    """Log posterior over world cell centres (episode origin + integer multiples of the cell),
+    within HALF_EXTENT_M of the origin.
+
+    Each new (cell, heading) pose adds, for every grid cell c,
+        kappa * cos(angle(c - agent) - (h - phi_hat))  -  (log1p|c - agent| - l_hat)^2 / (2 sigma^2)
+    where l_hat = predicted log1p distance and phi_hat = atan2(sin_hat, cos_hat) from the aux
+    head. kappa and sigma are fixed beforehand from study.aux_diag on validation at 1M steps
+    (not tuned on the evaluation episodes)."""
+
+    def __init__(self, origin, cell, kappa, sigma):
+        self.origin, self.cell, self.kappa, self.sigma = np.asarray(origin, float), float(cell), kappa, sigma
+        n = int(HALF_EXTENT_M / cell)
+        ij = np.arange(-n, n + 1)
+        self.gx, self.gz = np.meshgrid(self.origin[0] + ij * cell, self.origin[1] + ij * cell, indexing="ij")
+        self.logp = np.zeros_like(self.gx)
+        self.seen = set()
+        self.updates = 0
+
+    def update(self, x, z, heading_deg, pred):
+        key = (int(round((x - self.origin[0]) / self.cell)), int(round((z - self.origin[1]) / self.cell)),
+               int(heading_deg) % 360)
+        if key in self.seen:
+            return
+        self.seen.add(key)
+        self.updates += 1
+        l_hat, c_hat, s_hat = (float(v) for v in pred)
+        bearing = math.radians(heading_deg) - math.atan2(s_hat, c_hat)
+        dx, dz = self.gx - x, self.gz - z
+        dist = np.hypot(dx, dz)
+        self.logp += self.kappa * np.cos(np.arctan2(dz, dx) - bearing)
+        self.logp -= (np.log1p(dist) - l_hat) ** 2 / (2 * self.sigma ** 2)
+
+    def estimate(self):
+        k = np.unravel_index(int(np.argmax(self.logp)), self.logp.shape)
+        return float(self.gx[k]), float(self.gz[k])

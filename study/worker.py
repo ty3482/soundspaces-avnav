@@ -76,6 +76,34 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         observations, reward, done, info = super().step(*args, **kwargs)
         return self._map_step(_action_id(kwargs), before, observations, done), reward, done, info
 
+    def planner_pose(self):
+        """study.localise: agent pose, the episode origin and cell size of the map, and the
+        source position. The source position is privileged: only the true-goal ceiling
+        (evaluate --planner true) and per-episode diagnostics read it, never the belief agent."""
+        sim = self.habitat_env.sim
+        _, (x, z), heading = self._pose()
+        goal = sim.graph.nodes[sim._source_position_index]["point"]
+        return {"x": x, "z": z, "heading": heading, "origin": list(self._origin), "cell": self._cell,
+                "goal": [float(goal[0]), float(goal[2])]}
+
+    def planner_action(self, target):
+        """Next low-level action (1 forward, 2 left, 3 right) of the map planner
+        (study.waypoints._plan, agent's own map only) towards world point target=(x, z), or -1 when
+        the agent already stands in the target cell or the planner finds no path."""
+        if target is None:
+            return -1
+        _, point, heading = self._pose()
+        heading = int(round(heading / 90.0)) * 90 % 360
+        here, goal = self._cell_of(point), self._world_cell(*target)
+        if here == goal:
+            return -1
+        nxt = self._plan(here, goal)
+        if nxt is None:
+            return -1
+        want = {(1, 0): 0, (0, 1): 90, (-1, 0): 180, (0, -1): 270}[(nxt[0] - here[0], nxt[1] - here[1])]
+        turn = (want - heading) % 360
+        return 1 if turn == 0 else (2 if turn == 270 else 3)
+
 
 class EpisodeWeightedSceneIterator(EpisodeIterator):
     """Habitat's iterator stays on one scene for ~MAX_SCENE_REPEAT_STEPS (1e4 +-20%) steps and

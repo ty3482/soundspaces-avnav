@@ -53,6 +53,9 @@ class SpatialMapMixin:
         # cell = the simulator's navigation grid (Replica 0.5 m, MP3D 1.0 m)
         self._cell = float(config.TASK_CONFIG.SIMULATOR.GRID_SIZE)
         self._map_depth = self._map_on and bool(config.get("STUDY_SPATIAL_MAP_DEPTH", False))
+        # STUDY_PLANNER_DEPTH (2026-12-09, study.localise): record depth obstacles / floor for the
+        # map planner only; the rendered map keeps its 3 channels, so a 3-channel policy still loads
+        self._plan_depth = self._map_on and bool(config.get("STUDY_PLANNER_DEPTH", False))
         self._size = int(config.get("STUDY_SPATIAL_MAP_SIZE", SIZE))
         assert self._size % 2 == 1, "the map is centred on the agent: odd side length"
         if self._map_on:
@@ -90,7 +93,7 @@ class SpatialMapMixin:
         self._points[node] = point
         level = level_db(observations)
         self._levels[node] = level
-        if self._map_depth:
+        if self._map_depth or self._plan_depth:
             self._project_depth(observations["depth"], point, heading)
         observations = dict(observations)
         observations[KEY] = self._render(point, heading, level)
