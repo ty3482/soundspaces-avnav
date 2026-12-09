@@ -337,7 +337,7 @@ def _planner_override(envs, planner, plans, observations, picks):
         else:
             if rec["belief"] is None:
                 rec["belief"] = BeliefGrid(pose["origin"], pose["cell"], planner["kappa"], planner["sigma"],
-                                           planner["decay"])
+                                           planner["decay"], planner["calibrated"])
             rec["belief"].update(x, z, h, AUX_PRED[0][i].tolist())
             target = rec["belief"].estimate()
             conf = rec["belief"].confidence()
@@ -423,6 +423,8 @@ def main():
     parser.add_argument("--engage-after", type=int, default=0,
                         help="planner may act only after this many steps of the episode (study.localise)")
     parser.add_argument("--belief-decay", type=float, default=1.0)
+    parser.add_argument("--belief-calibrated", action="store_true",
+                        help="distance-dependent kappa and sigma 0.55 (study.localise.KAPPA_BY_PRED_L)")
     parser.add_argument("--belief-confidence", type=float, default=0.0,
                         help="planner acts only while the belief mass within 3 m of its maximum is >= this")
     parser.add_argument("--belief-kappa", type=float, default=3.0)
@@ -510,7 +512,7 @@ def main():
                 "mode": args.planner, "handover": args.handover,
                 "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                 "engage_after": args.engage_after, "decay": args.belief_decay,
-                "min_conf": args.belief_confidence},
+                "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -523,7 +525,8 @@ def main():
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
                                "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
                                "engage_after": args.engage_after, "decay": args.belief_decay,
-                               "belief_confidence": args.belief_confidence}
+                               "belief_confidence": args.belief_confidence,
+                               "belief_calibrated": args.belief_calibrated}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:

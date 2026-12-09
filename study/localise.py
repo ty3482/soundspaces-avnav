@@ -37,6 +37,15 @@ import numpy as np
 
 HALF_EXTENT_M = 60.0
 
+# --belief-calibrated (2026-12-09): bearing concentration kappa as a function of the predicted
+# log1p distance, (upper bound of predicted l, kappa), fitted (von Mises MLE from the mean resultant
+# length) on MP3D val_multiple_unheard steps of the aux1 checkpoints 101@3M, 202@2M, 303@3M
+# (runs/diag-loc-v1/val7-6d383f2, 146954 steps); the conditional sd of the true log1p distance given
+# the prediction was 0.43-0.65 there (sigma 0.55). Conditional means matched the predictions (MSE
+# regression), so distances are used as predicted.
+KAPPA_BY_PRED_L = ((1.0, 6.6), (1.5, 3.6), (2.0, 2.7), (2.5, 2.0), (3.0, 1.7), (float("inf"), 1.1))
+SIGMA_CALIBRATED = 0.55
+
 
 def goal_world(x, z, heading_deg, rho, phi):
     a = math.radians(heading_deg) - phi
@@ -53,9 +62,12 @@ class BeliefGrid:
     head. kappa and sigma are fixed beforehand from study.aux_diag on validation at 1M steps
     (not tuned on the evaluation episodes)."""
 
-    def __init__(self, origin, cell, kappa, sigma, decay=1.0):
+    def __init__(self, origin, cell, kappa, sigma, decay=1.0, calibrated=False):
         self.origin, self.cell, self.kappa, self.sigma = np.asarray(origin, float), float(cell), kappa, sigma
         self.decay = decay  # < 1: older poses' evidence fades (logp *= decay before each update)
+        self.calibrated = calibrated
+        if calibrated:
+            self.sigma = SIGMA_CALIBRATED
         n = int(HALF_EXTENT_M / cell)
         ij = np.arange(-n, n + 1)
         self.gx, self.gz = np.meshgrid(self.origin[0] + ij * cell, self.origin[1] + ij * cell, indexing="ij")
@@ -72,11 +84,14 @@ class BeliefGrid:
         self.updates += 1
         l_hat, c_hat, s_hat = (float(v) for v in pred)
         bearing = math.radians(heading_deg) - math.atan2(s_hat, c_hat)
+        kappa = self.kappa
+        if self.calibrated:
+            kappa = next(k for bound, k in KAPPA_BY_PRED_L if l_hat < bound)
         if self.decay < 1.0:
             self.logp *= self.decay
         dx, dz = self.gx - x, self.gz - z
         dist = np.hypot(dx, dz)
-        self.logp += self.kappa * np.cos(np.arctan2(dz, dx) - bearing)
+        self.logp += kappa * np.cos(np.arctan2(dz, dx) - bearing)
         self.logp -= (np.log1p(dist) - l_hat) ** 2 / (2 * self.sigma ** 2)
 
     def confidence(self, radius_m=3.0):
