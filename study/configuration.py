@@ -530,3 +530,16 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin
                               "waypoints": {"side": 9, "mask": False, "max_low": 10},
                               "init_from": _RUNS + "/" + _src + "/" + _base + "-{seed}/best.pth",
                               "dagger": True, "bc_fraction": 1.0, "bc_epochs": 4, "bc_critic": False}
+
+
+# Auxiliary goal prediction (2026-12-09). MP3D failures are 500-step timeouts on long routes
+# (geodesic > 20 m: SR 64-67% vs >= 98% below; timed-out agents end a median 44 m from the
+# source), i.e. the agent loses the source at long range; waypoints, a novelty bonus and wider
+# or depth maps did not fix it. Here the policy's recurrent features must also predict where the
+# source is: a linear head regresses (log(1 + distance), cos, sin of the bearing) from the
+# privileged pointgoal sensor, training environments only (study.train.AuxPPO); the policy never
+# sees the label and evaluation is unchanged. Loss weight screened at 0.1 and 1.0, chosen on
+# validation; otherwise identical to the control mp3d_bin_gru2_map_ent02 (5M steps).
+for _w, _tag in ((0.1, "aux01"), (1.0, "aux1")):
+    SCHEMES[f"mp3d_bin_gru2_map_ent02_{_tag}"] = SCHEMES["mp3d_bin_gru2_map_ent02"]
+    EXTRAS[f"mp3d_bin_gru2_map_ent02_{_tag}"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "aux_goal": _w}

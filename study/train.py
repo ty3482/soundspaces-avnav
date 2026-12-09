@@ -152,10 +152,62 @@ def ppo_update(agent, rollouts, cfg, durations=None):
     else:
         rollouts.compute_returns(next_value, cfg.use_gae, cfg.gamma, cfg.tau)
     value, action, entropy = agent.update(rollouts)
-    return {"policy_loss": action, "value_loss": value, "entropy": entropy}
+    losses = {"policy_loss": action, "value_loss": value, "entropy": entropy}
+    if isinstance(agent, AuxPPO):
+        losses["aux_goal_loss"] = agent.last_aux_loss
+    return losses
 
 
-def make_ppo(policy, cfg):
+AUX_KEY = "pointgoal_with_gps_compass"
+
+
+def aux_goal_target(polar):
+    """(distance, bearing) from the POLAR pointgoal sensor -> (log(1 + d), cos, sin)."""
+    return torch.stack((torch.log1p(polar[:, 0]), torch.cos(polar[:, 1]), torch.sin(polar[:, 1])), dim=1)
+
+
+class AuxPPO(PPO):
+    """Upstream PPO plus an auxiliary goal-prediction loss on the same recurrent features.
+
+    A forward hook on the policy net keeps the observations and features of the latest
+    gradient-enabled forward pass (PPO's evaluate_actions on a minibatch); before the PPO
+    loss is back-propagated, weight * MSE(aux head(features), target) is back-propagated
+    on the same graph, so the gradients add up and are clipped together in before_step.
+    The PPO terms are unchanged."""
+
+    def __init__(self, *args, aux_weight, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.aux_weight = float(aux_weight)
+        self._stash = None
+        self._aux_sum, self._aux_count = 0.0, 0
+        self.actor_critic.net.register_forward_hook(self._hook)
+
+    def _hook(self, module, inputs, output):
+        if torch.is_grad_enabled():
+            self._stash = (inputs[0], output[0])
+
+    def before_backward(self, loss):
+        observations, features = self._stash
+        self._stash = None
+        target = aux_goal_target(observations[AUX_KEY].float())
+        aux = (self.actor_critic.aux_goal_head(features) - target).pow(2).sum(1).mean()
+        (self.aux_weight * aux).backward(retain_graph=True)
+        self._aux_sum += float(aux.item())
+        self._aux_count += 1
+
+    def update(self, rollouts):
+        self._aux_sum, self._aux_count = 0.0, 0
+        result = super().update(rollouts)
+        self.last_aux_loss = self._aux_sum / max(self._aux_count, 1)
+        return result
+
+
+def make_ppo(policy, cfg, aux_weight=None):
+    if aux_weight:
+        return AuxPPO(
+            policy, cfg.clip_param, cfg.ppo_epoch, cfg.num_mini_batch, cfg.value_loss_coef,
+            cfg.entropy_coef, cfg.lr, cfg.eps, cfg.max_grad_norm, aux_weight=aux_weight,
+        )
     return PPO(
         policy, cfg.clip_param, cfg.ppo_epoch, cfg.num_mini_batch, cfg.value_loss_coef,
         cfg.entropy_coef, cfg.lr, cfg.eps, cfg.max_grad_norm,
@@ -222,6 +274,13 @@ def train(args):
         config.STUDY_NOVELTY_BONUS = float(ex["novelty_bonus"])
     if "scene_weighting" in ex:  # training environments only (study.worker)
         config.STUDY_SCENE_WEIGHTING = ex["scene_weighting"]
+    if ex.get("aux_goal"):  # training environments only: privileged label for the auxiliary loss
+        sensors = list(config.TASK_CONFIG.TASK.SENSORS)
+        if "POINTGOAL_WITH_GPS_COMPASS_SENSOR" not in sensors:
+            sensors.append("POINTGOAL_WITH_GPS_COMPASS_SENSOR")
+        config.TASK_CONFIG.TASK.SENSORS = sensors
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.DIMENSIONALITY = 2
     if args.smoke_scenes:  # smoke only (enforced in main): train on these scenes
         config.TASK_CONFIG.DATASET.CONTENT_SCENES = list(args.smoke_scenes)
     config.freeze()
@@ -309,7 +368,7 @@ def train(args):
                 policy.critic.load_state_dict({k[7:]: v for k, v in weights.items()
                                                if k.startswith("critic.")}, strict=True)
         mix_rng = random.Random(args.seed * 7919 + 17)  # DAgger mixing, derived from the seed only
-        agent = make_ppo(policy, cfg)
+        agent = make_ppo(policy, cfg, ex.get("aux_goal"))
         bc_optimizer = torch.optim.Adam(policy.parameters(), lr=cfg.lr, eps=cfg.eps) if bc_steps else None
         state_paths = [args.out / f"resume-{slot}.pth" for slot in (0, 1)]
         checkpoint = None

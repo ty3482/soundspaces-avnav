@@ -302,6 +302,11 @@ def make_policy(observations, actions, hidden_size, vision=False, audio=False, m
     wp = arch.get("waypoints")
     if isinstance(wp, dict) and wp.get("mask"):
         policy.action_distribution = MaskedCategorical(policy.action_distribution, net)
+    if (options or {}).get("aux_goal"):
+        # Auxiliary goal prediction (study.train.AuxPPO): linear read-out of the recurrent
+        # features -> (log(1 + distance), cos bearing, sin bearing) of the sound source. Trained
+        # with privileged labels in training only; never used to act.
+        policy.aux_goal_head = nn.Linear(hidden_size, 3)
     return policy
 
 
