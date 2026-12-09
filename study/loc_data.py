@@ -35,13 +35,24 @@ from study.probe_audio import expert_step
 from study.worker import episode_id, make_evaluation_worker
 
 
+PATH_STEPS = (2, 4, 8)  # graph nodes along the shortest path (0.5 m Replica / 1 m MP3D per node)
+
+
 def truth(sim):
+    """Euclidean distance and relative bearing of the source, plus (2026-12-09) the relative
+    bearing of the node PATH_STEPS nodes along the shortest receiver->source path (the source itself
+    if the path is shorter) and the geodesic length in nodes: the 'propagation path' targets."""
+    import networkx as nx
     here, goal = sim._receiver_position_index, sim._source_position_index
     p1, p2 = sim.graph.nodes[here]["point"], sim.graph.nodes[goal]["point"]
     dist = float(np.hypot(p2[0] - p1[0], p2[2] - p1[2]))
-    world = np.arctan2(p2[2] - p1[2], p2[0] - p1[0])
-    rel = (world - np.deg2rad(sim.get_orientation()) + np.pi) % (2 * np.pi) - np.pi
-    return dist, float(rel)
+    heading = np.deg2rad(sim.get_orientation())
+    def rel(p):
+        world = np.arctan2(p[2] - p1[2], p[0] - p1[0])
+        return float((world - heading + np.pi) % (2 * np.pi) - np.pi)
+    path = nx.shortest_path(sim.graph, here, goal)
+    along = [rel(sim.graph.nodes[path[min(k, len(path) - 1)]]["point"]) if len(path) > 1 else 0.0 for k in PATH_STEPS]
+    return dist, rel(p2), along, len(path) - 1
 
 
 def main():
@@ -67,7 +78,7 @@ def main():
     native = BinauralCues("cpu", rate=rate)
     common = BinauralCues("cpu", rate=16000)
     g = gcd(16000, rate)
-    rows = {k: [] for k in ("cues", "cues16", "dist", "bearing", "scene", "episode", "step")}
+    rows = {k: [] for k in ("cues", "cues16", "dist", "bearing", "path_bearing", "geo_nodes", "scene", "episode", "step")}
     with torch.no_grad():
         for index in range(len(keys)):
             obs = env.reset()
@@ -80,9 +91,11 @@ def main():
                 w16 = wave if rate == 16000 else resample_poly(wave, 16000 // g, rate // g, axis=-1)
                 rows["cues"].append(native(torch.from_numpy(wave)[None].float())[0].numpy())
                 rows["cues16"].append(common(torch.from_numpy(np.ascontiguousarray(w16))[None].float())[0].numpy())
-                dist, bearing = truth(sim)
+                dist, bearing, along, nodes = truth(sim)
                 rows["dist"].append(dist)
                 rows["bearing"].append(bearing)
+                rows["path_bearing"].append(along)
+                rows["geo_nodes"].append(nodes)
                 rows["scene"].append(scene)
                 rows["episode"].append(index)
                 rows["step"].append(step)
