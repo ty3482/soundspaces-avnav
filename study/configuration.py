@@ -543,3 +543,10 @@ for _base, _src in (("mp3d_tel_cnnbin_gru2_mapd_ent02", "tel-5m-v2"), ("mp3d_bin
 for _w, _tag in ((0.1, "aux01"), (1.0, "aux1")):
     SCHEMES[f"mp3d_bin_gru2_map_ent02_{_tag}"] = SCHEMES["mp3d_bin_gru2_map_ent02"]
     EXTRAS[f"mp3d_bin_gru2_map_ent02_{_tag}"] = {**EXTRAS["mp3d_bin_gru2_map_ent02"], "aux_goal": _w}
+
+# Replica counterpart of mp3d_bin_gru2_map_ent02_aux1 (2026-12-09): the localise-then-plan agent
+# (study.localise, evaluate --planner belief) needs the aux goal head. Identical to the Replica
+# "Ours" control bin_gru2_map (entropy 0.20, 5M steps) plus the aux goal loss at weight 1.0 (the
+# weight whose head the MP3D belief agent uses).
+SCHEMES["bin_gru2_map_aux1"] = SCHEMES["bin_gru2_map"]
+EXTRAS["bin_gru2_map_aux1"] = {**EXTRAS["bin_gru2_map"], "aux_goal": 1.0}
