@@ -31,10 +31,15 @@ def main():
     p.add_argument("root", type=Path)
     p.add_argument("label")
     p.add_argument("split")
+    p.add_argument("--control", help="single-checkpoint mode: compare every run directory with this one")
     args = p.parse_args()
     groups = geometry(args.split)
     runs = {}
     for d in sorted(args.root.glob(f"*/{args.label}/metrics.json")):
+        if args.control:
+            name = d.parent.parent.name
+            runs[("x", "none" if name == args.control else name)] = {"0": load(d)}
+            continue
         prefix, seed, mode = d.parent.parent.name.rsplit("-", 2) if d.parent.parent.name.count("-") >= 2 \
             else (d.parent.parent.name.split("-")[0], "0", d.parent.parent.name.split("-")[1])
         runs.setdefault((prefix, mode), {})[seed] = load(d)
