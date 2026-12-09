@@ -17,7 +17,9 @@ Per step and environment, before the action is sent:
       belief: the maximum of a grid posterior over world cells (BeliefGrid) that accumulates
               the aux head's bearing and log-distance predictions from every new (cell,
               heading) pose, so bearings from different places triangulate the source;
-  - if |agent - g| >= handover radius, the action is the planner's next low-level step
+  - if the episode has run more than --engage-after steps (0 = from the start; 2026-12-09: the
+    policy alone is efficient on short and straight routes, its failures are long wanders) and
+    |agent - g| >= handover radius, the action is the planner's next low-level step
     towards g (FORWARD / LEFT / RIGHT; the planner never stops); otherwise, or when the
     planner returns no step (already in g's cell, or no path), the policy's own action.
 
@@ -49,8 +51,9 @@ class BeliefGrid:
     head. kappa and sigma are fixed beforehand from study.aux_diag on validation at 1M steps
     (not tuned on the evaluation episodes)."""
 
-    def __init__(self, origin, cell, kappa, sigma):
+    def __init__(self, origin, cell, kappa, sigma, decay=1.0):
         self.origin, self.cell, self.kappa, self.sigma = np.asarray(origin, float), float(cell), kappa, sigma
+        self.decay = decay  # < 1: older poses' evidence fades (logp *= decay before each update)
         n = int(HALF_EXTENT_M / cell)
         ij = np.arange(-n, n + 1)
         self.gx, self.gz = np.meshgrid(self.origin[0] + ij * cell, self.origin[1] + ij * cell, indexing="ij")
@@ -67,6 +70,8 @@ class BeliefGrid:
         self.updates += 1
         l_hat, c_hat, s_hat = (float(v) for v in pred)
         bearing = math.radians(heading_deg) - math.atan2(s_hat, c_hat)
+        if self.decay < 1.0:
+            self.logp *= self.decay
         dx, dz = self.gx - x, self.gz - z
         dist = np.hypot(dx, dz)
         self.logp += self.kappa * np.cos(np.arctan2(dz, dx) - bearing)

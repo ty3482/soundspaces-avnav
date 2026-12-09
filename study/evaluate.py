@@ -317,11 +317,13 @@ def _planner_override(envs, planner, plans, observations, picks):
             target = (gx, gz)
         else:
             if rec["belief"] is None:
-                rec["belief"] = BeliefGrid(pose["origin"], pose["cell"], planner["kappa"], planner["sigma"])
+                rec["belief"] = BeliefGrid(pose["origin"], pose["cell"], planner["kappa"], planner["sigma"],
+                                           planner["decay"])
             rec["belief"].update(x, z, h, AUX_PRED[0][i].tolist())
             target = rec["belief"].estimate()
             rec["est_err"].append(round(math.hypot(target[0] - gx, target[1] - gz), 2))
-        far = math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
+        far = (math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
+               and rec["steps"] > planner["engage_after"])
         targets.append({"target": list(target)} if far else None)
     need = [i for i, t in enumerate(targets) if t is not None]
     if not need:
@@ -390,6 +392,9 @@ def main():
     parser.add_argument("--obstacle-radius", type=float, default=0.0,
                         help="depth obstacle marks a cell only within this fraction of a cell of its centre")
     parser.add_argument("--obstacle-cost", type=float, default=8.0)
+    parser.add_argument("--engage-after", type=int, default=0,
+                        help="planner may act only after this many steps of the episode (study.localise)")
+    parser.add_argument("--belief-decay", type=float, default=1.0)
     parser.add_argument("--belief-kappa", type=float, default=3.0)
     parser.add_argument("--belief-sigma", type=float, default=0.5)
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
@@ -468,7 +473,8 @@ def main():
             temperature=args.temperature, trace=args.trace, oracle=args.oracle_waypoints,
             planner=None if not args.planner else {
                 "mode": args.planner, "handover": args.handover,
-                "kappa": args.belief_kappa, "sigma": args.belief_sigma},
+                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
+                "engage_after": args.engage_after, "decay": args.belief_decay},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -476,7 +482,8 @@ def main():
             data["planner"] = {"mode": args.planner, "handover_m": args.handover,
                                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
-                               "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost}
+                               "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
+                               "engage_after": args.engage_after, "decay": args.belief_decay}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:
