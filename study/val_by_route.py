@@ -22,8 +22,9 @@ import numpy as np
 T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776}
 
 
-def geometry(split):
-    path = Path("data/datasets/audionav/mp3d/v1") / split / f"{split}.json.gz"
+def geometry(split, path=None):
+    """Route group per episode id; path overrides the MP3D split location (e.g. Replica split files)."""
+    path = Path(path) if path else Path("data/datasets/audionav/mp3d/v1") / split / f"{split}.json.gz"
     out = {}
     for e in json.load(gzip.open(path, "rt"))["episodes"]:
         g = e["info"]["geodesic_distance"]

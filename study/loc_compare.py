@@ -32,8 +32,9 @@ def main():
     p.add_argument("label")
     p.add_argument("split")
     p.add_argument("--control", help="single-checkpoint mode: compare every run directory with this one")
+    p.add_argument("--split-file", help="split .json.gz for the route groups (default: MP3D split by name)")
     args = p.parse_args()
-    groups = geometry(args.split)
+    groups = geometry(args.split, args.split_file)
     runs = {}
     for d in sorted(args.root.glob(f"*/{args.label}/metrics.json")):
         if args.control:
