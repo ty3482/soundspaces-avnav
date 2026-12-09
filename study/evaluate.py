@@ -169,6 +169,21 @@ def sum_value_error(transitions, gamma):
 
 LOGITS = None  # --save-logits: list of per-step logits tensors (diagnostic only)
 AUX_PRED = None  # --aux-diag: the aux goal head's output of the latest decision (diagnostic only)
+# --aux-distance-scale k (2026-12-09): heard (telephone) task, models trained on other sounds. The
+# aux head reads distance partly from loudness, and on the telephone it predicts about half the true
+# distance (Replica test median 0.52 vs 0.80 on unheard sounds), so the agent stops early. In the heard
+# setting the sound is known, so k is fitted on its validation split (median true / predicted distance)
+# and every aux distance (acting head and --aux-members) becomes log1p(k * max(expm1(l_hat), 0)) before
+# the belief and the STOP gate read it. 1.0 = unchanged.
+AUX_DIST_SCALE = 1.0
+
+
+def _scale_aux(aux):
+    if AUX_DIST_SCALE == 1.0:
+        return aux
+    aux = aux.clone()
+    aux[:, 0] = torch.log1p(AUX_DIST_SCALE * torch.clamp(torch.expm1(aux[:, 0]), min=0.0))
+    return aux
 # --stop-gate (2026-12-09): STOP (action 0) is removed from the sampling distribution while the source
 # distance estimate exceeds tau; source "aux" = expm1 of the aux head's log1p-distance output, "true" =
 # the privileged pointgoal distance (ceiling only). STOP_GATE["true_distance"] is set per decision.
@@ -197,7 +212,7 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
         member_aux, parts = [], [None]
         for k, extra in enumerate(bundle.extra, start=1):
             h_k, part = extra.net(observations, state[k * n:(k + 1) * n], previous, masks)
-            member_aux.append(extra.aux_goal_head(h_k).detach().float().cpu())
+            member_aux.append(_scale_aux(extra.aux_goal_head(h_k).detach().float().cpu()))
             parts.append(part)
         policy = bundle.main
         hidden, parts[0] = policy.net(observations, state[:n], previous, masks)
@@ -205,7 +220,7 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
     else:
         hidden, state = policy.net(observations, state, previous, masks)
     logits = policy.action_distribution(hidden).logits
-    aux = policy.aux_goal_head(hidden).detach().float() if (AUX_PRED is not None or
+    aux = _scale_aux(policy.aux_goal_head(hidden).detach().float()) if (AUX_PRED is not None or
                                                              (STOP_GATE and STOP_GATE["source"] == "aux")) else None
     if AUX_PRED is not None:
         AUX_PRED[0] = aux.cpu()
@@ -463,6 +478,8 @@ def main():
     parser.add_argument("--belief-decay", type=float, default=1.0)
     parser.add_argument("--aux-members", nargs="+", type=Path,
                         help="extra checkpoints of the same variant whose aux heads are added to the belief")
+    parser.add_argument("--aux-distance-scale", type=float, default=1.0,
+                        help="multiply every aux distance prediction by k (heard sound: k fitted on its validation split)")
     parser.add_argument("--belief-robust", action="store_true",
                         help="heavy-tailed per-step likelihood fitted on Replica val unheard (study.localise.ROBUST_BY_PRED_L)")
     parser.add_argument("--belief-calibrated", action="store_true",
@@ -513,6 +530,11 @@ def main():
             parser.error("--aux-diag needs an aux_goal variant and --temperature")
         global AUX_PRED
         AUX_PRED = [None, None]
+    if args.aux_distance_scale != 1.0:
+        if not extras(variant).get("aux_goal"):
+            parser.error("--aux-distance-scale needs an aux_goal variant")
+        global AUX_DIST_SCALE
+        AUX_DIST_SCALE = float(args.aux_distance_scale)
     device = torch.device("cuda:0")
     if args.checkpoint:
         options = {run_options(c) for c in args.checkpoint}
@@ -582,7 +604,8 @@ def main():
                                "belief_confidence": args.belief_confidence,
                                "belief_calibrated": args.belief_calibrated,
                                "belief_robust": args.belief_robust,
-                               "aux_members": [str(c) for c in (args.aux_members or [])]}
+                               "aux_members": [str(c) for c in (args.aux_members or [])],
+                               "aux_distance_scale": args.aux_distance_scale}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:

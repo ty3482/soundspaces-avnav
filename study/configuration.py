@@ -550,3 +550,14 @@ for _w, _tag in ((0.1, "aux01"), (1.0, "aux1")):
 # weight whose head the MP3D belief agent uses).
 SCHEMES["bin_gru2_map_aux1"] = SCHEMES["bin_gru2_map"]
 EXTRAS["bin_gru2_map_aux1"] = {**EXTRAS["bin_gru2_map"], "aux_goal": 1.0}
+
+
+# Heard (telephone) localise-then-plan (2026-12-09): the multi-sound aux models score 79.7 / 77.4 on
+# test_telephone (Replica / MP3D) and on Replica fail by early STOPs because their aux head reads
+# distance from loudness and predicts about half the telephone's true distance. The literature trains
+# heard models on the telephone, so: the validation-selected telephone policies (Replica
+# tel_cnnbin_gru2_map, MP3D mp3d_tel_cnnbin_gru2_map_ent02) plus the aux goal loss at weight 1.0,
+# otherwise unchanged (train_telephone, val_telephone, 5M steps).
+for _base in ("tel_cnnbin_gru2_map", "mp3d_tel_cnnbin_gru2_map_ent02"):
+    SCHEMES[f"{_base}_aux1"] = SCHEMES[_base]
+    EXTRAS[f"{_base}_aux1"] = {**EXTRAS[_base], "aux_goal": 1.0}
