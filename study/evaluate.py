@@ -313,6 +313,7 @@ def _plan_summary(rec):
         out["est_err_m"] = rec["est_err"]  # belief: |estimate - source| at every step
     if rec["belief"] is not None:
         out["belief_updates"] = rec["belief"].updates
+        out["confidence"] = rec.get("conf", [])
     return out
 
 
@@ -339,8 +340,13 @@ def _planner_override(envs, planner, plans, observations, picks):
                                            planner["decay"])
             rec["belief"].update(x, z, h, AUX_PRED[0][i].tolist())
             target = rec["belief"].estimate()
-            rec["est_err"].append(round(math.hypot(target[0] - gx, target[1] - gz), 2))
-        far = (math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
+            conf = rec["belief"].confidence()
+            rec.setdefault("conf", []).append(round(conf, 3))
+            if planner["min_conf"] > 0 and conf < planner["min_conf"]:
+                target = None  # not localised yet: the policy acts
+            est = rec["belief"].estimate()
+            rec["est_err"].append(round(math.hypot(est[0] - gx, est[1] - gz), 2))
+        far = (target is not None and math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
                and rec["steps"] > planner["engage_after"])
         targets.append({"target": list(target)} if far else None)
     need = [i for i, t in enumerate(targets) if t is not None]
@@ -417,6 +423,8 @@ def main():
     parser.add_argument("--engage-after", type=int, default=0,
                         help="planner may act only after this many steps of the episode (study.localise)")
     parser.add_argument("--belief-decay", type=float, default=1.0)
+    parser.add_argument("--belief-confidence", type=float, default=0.0,
+                        help="planner acts only while the belief mass within 3 m of its maximum is >= this")
     parser.add_argument("--belief-kappa", type=float, default=3.0)
     parser.add_argument("--belief-sigma", type=float, default=0.5)
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
@@ -501,7 +509,8 @@ def main():
             planner=None if not args.planner else {
                 "mode": args.planner, "handover": args.handover,
                 "kappa": args.belief_kappa, "sigma": args.belief_sigma,
-                "engage_after": args.engage_after, "decay": args.belief_decay},
+                "engage_after": args.engage_after, "decay": args.belief_decay,
+                "min_conf": args.belief_confidence},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -513,7 +522,8 @@ def main():
                                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
                                "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
-                               "engage_after": args.engage_after, "decay": args.belief_decay}
+                               "engage_after": args.engage_after, "decay": args.belief_decay,
+                               "belief_confidence": args.belief_confidence}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:

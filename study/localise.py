@@ -17,6 +17,8 @@ Per step and environment, before the action is sent:
       belief: the maximum of a grid posterior over world cells (BeliefGrid) that accumulates
               the aux head's bearing and log-distance predictions from every new (cell,
               heading) pose, so bearings from different places triangulate the source;
+  - with --belief-confidence c (2026-12-09), the planner acts only while the posterior mass
+    within 3 m of the estimate is at least c (early, unlocalised steps stay with the policy);
   - if the episode has run more than --engage-after steps (0 = from the start; 2026-12-09: the
     policy alone is efficient on short and straight routes, its failures are long wanders) and
     |agent - g| >= handover radius, the action is the planner's next low-level step
@@ -76,6 +78,13 @@ class BeliefGrid:
         dist = np.hypot(dx, dz)
         self.logp += self.kappa * np.cos(np.arctan2(dz, dx) - bearing)
         self.logp -= (np.log1p(dist) - l_hat) ** 2 / (2 * self.sigma ** 2)
+
+    def confidence(self, radius_m=3.0):
+        """Posterior mass (softmax of logp over the grid) within radius_m of the maximum."""
+        p = np.exp(self.logp - self.logp.max())
+        p /= p.sum()
+        gx, gz = self.estimate()
+        return float(p[np.hypot(self.gx - gx, self.gz - gz) <= radius_m].sum())
 
     def estimate(self):
         k = np.unravel_index(int(np.argmax(self.logp)), self.logp.shape)
