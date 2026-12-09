@@ -2,15 +2,15 @@
 <div class="track"></div><div class="bar" style="width:1920px"></div>
 <p class="mark">Ablation</p>
 <div class="pg"></div>
-<h2 class="t">Two-ear cues and a map each add 12–17 SPL</h2>
+<h2 class="t">Biggest gains: two-ear cues, a map, localise &amp; plan</h2>
 <div class="col grow" style="justify-content:space-evenly">
-<img src="/_blob/9de70176a3de82343adfd699dc068951" alt="Horizontal bars of test SPL on unheard sounds, adding one change at a time; Replica panel left, Matterport3D panel right; our additions in blue, the AV-Nav start in grey. AV-Nav retrained: 42.6 and 23.2. Plus two-ear cues: 59.9 (+17.3) and 36.6 (+13.4). Plus a map and a bigger memory (2-layer GRU): 72.4 (+12.4) and 50.0 (+13.4). Plus a less random policy (smaller PPO entropy bonus, chosen on validation; Replica keeps the default): 72.4 (+0) and 65.3 (+15.3). A dashed vertical line in each panel marks the best published score, 63.3 and 52.2." style="width:1664px; height:520px; object-fit:contain">
-<p class="x soft" style="align-self:center; margin-top:20px">Test SPL on unheard sounds · mean of 3–5 seeds · each nonzero gain: paired 95% CI above 0</p>
+<img src="/_blob/bc1cdeff275c47d2ad405d34e69ba3f4" alt="Horizontal bars of test SPL on unheard sounds, adding one change at a time; Replica panel left, Matterport3D panel right; our additions in blue, the AV-Nav start in grey. AV-Nav retrained: 42.6 and 23.2. Plus two-ear cues: 59.9 (+17.3) and 36.6 (+13.4). Plus a map and a bigger memory (2-layer GRU): 72.4 (+12.4) and 50.0 (+13.4). Plus a less random policy (smaller PPO entropy bonus, chosen on validation; Replica keeps the default): 72.4 (+0) and 65.3 (+15.3). Plus a goal head that predicts distance and direction to the sound: 78.1 (+5.7, within seed noise) and 65.2 (-0.1). Plus localise and plan (a grid belief of where the sound is, built from the goal head, and a shortest path on the agent&#39;s own depth map): 89.9 (+11.9) and 78.1 (+12.9). Gain labels in blue have a seed-paired 95% interval above 0; grey ones are within seed noise. A dashed vertical line in each panel marks the best published score, 63.3 and 52.2." style="width:1664px; height:560px; object-fit:contain">
+<p class="x soft" style="align-self:center; margin-top:20px">Test SPL, unheard · mean of 3–5 seeds · gain blue: paired 95% CI above 0, grey: within noise</p>
 <p class="s" style="align-self:center; margin-top:22px"><b class="az">Did not help</b> <span class="soft">· pretrained vision &amp; audio encoders · Transformer memory</span></p>
 </div>
-<aside>- We start from AV-Nav, retrained by us; it already beats its paper number. Then we add one change at a time, each with several seeds.
-- First, two-ear cues: the loudness and timing differences between the ears. They give the direction, whatever the sound is. Plus 17 points on Replica, 13 on Matterport.
-- Second, a map of where the agent has been, with a bigger memory: another 12 to 13.
-- Last, a smaller entropy bonus makes the policy less random, so it wastes fewer steps. Chosen on validation, it adds 15 on Matterport; Replica keeps the default.
-- Pretrained vision and audio encoders, or a Transformer memory, did not help.</aside>
+<aside>- We start from AV-Nav, retrained by us, and add one change at a time, with several seeds.
+- Two-ear cues give the direction of any sound: plus 13 to 17.
+- A map of where the agent has been, with a bigger memory: another 12 to 13. A less random policy adds 15 on Matterport.
+- A goal head that guesses where the sound is: on its own, within seed noise.
+- But we collect its guesses on a grid of possible source positions, and plan the shortest path on the agent's own depth map. Near the sound, the learned policy takes over. That adds about 12 to 13.</aside>
 </section>

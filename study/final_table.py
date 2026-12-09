@@ -15,6 +15,9 @@ from pathlib import Path
 RUNS = "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/diag-decoding-v1"
 # A "results dir" starting with "run:" names a training-run group whose in-run sampled (T=1)
 # test lives at <runs>/../<group>/<config>-<seed>/test-sampled-<heard|unheard>/metrics.json.
+# A "results dir" of "loc:" reads the localise-then-plan finals (study/evaluate.py --planner, written by
+# runs/diag-loc-v1/final-*.sh): <runs>/../diag-loc-v1/<config with {seed} filled>/test<split>/metrics.json,
+# split H = multi-sound heard, U = unheard, T = telephone (the published "heard" task).
 T_CRIT = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776}  # two-sided 95% t quantiles by df
 
 # column -> (results dir, test split label, configuration of "Ours", seeds)
@@ -23,6 +26,22 @@ OURS = {
     "Replica unheard": ("results-v100-T1", "U", "bin_gru2_map", "101 202 303 404 505"),
     "MP3D heard": ("results-tel2-T1", "T", "mp3d_tel_cnnbin_gru2_map_ent02", "101 202 303"),
     "MP3D unheard": ("results-mp3d-T1", "U", "mp3d_bin_gru2_map_ent02", "101 202 303"),
+}
+# Localise-then-plan agent (policy with goal head + belief over source cells + planner on the agent's
+# own depth map); configurations fixed on validation before any test run. Replica = v2 (the 10th
+# validation candidate: robust likelihood, aux heads of the other two seeds, handover 0.5 m, STOP gate).
+OURS_LOC = {
+    "Replica heard": ("loc:", "T", "final-tel/raux1-{seed}-final", "101 202 303"),
+    "Replica unheard": ("loc:", "U", "final-replica2-522cb28/raux1-{seed}-comb", "101 202 303"),
+    "MP3D heard": ("loc:", "T", "final-tel/aux1-{seed}-final", "101 202 303"),
+    "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-belief", "101 202 303"),
+}
+# Same checkpoints without the planner (policy alone).
+OURS_LOC_POLICY = {
+    "Replica heard": ("loc:", "T", "final-tel/raux1-{seed}-none", "101 202 303"),
+    "Replica unheard": ("loc:", "U", "final-replica-83a74d4/raux1-{seed}-none", "101 202 303"),
+    "MP3D heard": ("loc:", "T", "final-tel/aux1-{seed}-none", "101 202 303"),
+    "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-none", "101 202 303"),
 }
 BASELINE = {
     "Replica heard": ("results-tel2-T1", "T", "tel_baseline", "101 202 303"),
@@ -76,6 +95,9 @@ LADDERS = {
                                          "MP3D": ("results-mp3d-T1", "U", "mp3d_bin_gru2_map", "101 202 303")}),
         ("+ entropy chosen on validation", {"Replica": ("results-v100-T1", "U", "bin_gru2_map", R5),
                                             "MP3D": ("results-mp3d-T1", "U", "mp3d_bin_gru2_map_ent02", "101 202 303")}),
+        ("+ goal head (policy alone)", {"Replica": OURS_LOC_POLICY["Replica unheard"][:3] + ("101 202 303",),
+                                        "MP3D": OURS_LOC_POLICY["MP3D unheard"][:3] + ("101 202 303",)}),
+        ("+ localise & plan", {"Replica": OURS_LOC["Replica unheard"], "MP3D": OURS_LOC["MP3D unheard"]}),
     ],
     "heard": [
         ("AV-Nav baseline (trained by us)", {"Replica": ("results-tel2-T1", "T", "tel_baseline", "101 202 303"),
@@ -99,7 +121,9 @@ LONG = [
 
 
 def load(runs, results, config, seed, split):
-    if results.startswith("run:"):
+    if results == "loc:":
+        path = Path(runs).parent / "diag-loc-v1" / config.format(seed=seed) / f"test{split}" / "metrics.json"
+    elif results.startswith("run:"):
         name = {"H": "heard", "U": "unheard"}[split]
         path = Path(runs).parent / results[4:] / f"{config}-{seed}" / f"test-sampled-{name}" / "metrics.json"
     else:
@@ -140,7 +164,8 @@ def main():
     print("## Test SPL (SR), mean over seeds, T=1, best.pth\n")
     print("| Row | " + " | ".join(OURS) + " |")
     print("| --- |" + " ---: |" * len(OURS))
-    for row, table in (("AV-Nav, trained by us", BASELINE), ("Ours", OURS)):
+    for row, table in (("AV-Nav, trained by us", BASELINE), ("Ours (policy, Dec 7)", OURS),
+                       ("Ours: goal-head policy alone", OURS_LOC_POLICY), ("Ours: localise-then-plan", OURS_LOC)):
         cells = []
         for col, (results, split, config, seeds) in table.items():
             got, missing = per_seed(a.runs, results, config, seeds.split(), split)
@@ -159,10 +184,10 @@ def main():
                 got, missing = per_seed(a.runs, results, config, seeds.split(), split)
                 report["missing"] += [f"{results}/{config}-{s} test{split}" for s in missing]
                 cell = f"{st.mean(v[0] for v in got.values()):.1f}" if got else "—"
-                if col in prev and prev[col][0] != (results, config):
-                    common = sorted(set(got) & set(prev[col][1]))
+                common = sorted(set(got) & set(prev[col][1])) if col in prev else []
+                if common and prev[col][0] != (results, config):
                     m, h = interval([got[s][0] - prev[col][1][s][0] for s in common])
-                    cell += f" ({m:+.1f} ± {h:.1f}{'*' if abs(m) > h else ''})"
+                    cell += f" ({m:+.1f} ± {h:.1f}{'*' if abs(m) > h else ''}, n={len(common)})"
                 prev[col] = ((results, config), got)
                 cells.append(cell)
             print(f"| {label} | " + " | ".join(cells) + " |")

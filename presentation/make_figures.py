@@ -23,11 +23,16 @@ from study.final_table import LADDERS, RUNS, interval, per_seed  # noqa: E402
 INK, SOFT, LINE, PAGE = "#1B1B17", "#55524A", "#E2DED5", "#FCFBF9"
 STEPS = ["#B2B1AB", "#8DC1EC", "#3D97DF", "#0077D0"]
 BEST_PUBLISHED = {"Replica": 63.3, "MP3D": 52.2}  # ASGF-Nav (arXiv 2604.02389), never-heard test SPL
-LABELS = ["AV-Nav (retrained)", "+ two-ear cues", "+ map & bigger memory", "+ less random policy"]
+LABELS = ["AV-Nav (retrained)", "+ two-ear cues", "+ map & bigger memory", "+ less random policy",
+          "+ goal head", "+ localise & plan"]
 TITLES = {"Replica": "Replica", "MP3D": "Matterport3D"}
 
 
 def ladder(column):
+    """Mean test SPL per row and, per step, (difference of the shown means, paired 95% CI
+    half-width over the seeds shared with the row above). Rows can have different seed sets
+    (Replica: 5 seeds up to the map row, 3 for the goal-head rows), so the label shows the
+    difference of the shown means and the colour shows whether the paired CI excludes 0."""
     values, deltas, prev = [], [], None
     for _, cols in LADDERS["unheard"]:
         results, split, config, seeds = cols[column]
@@ -39,10 +44,12 @@ def ladder(column):
         if prev is None:
             deltas.append(None)
         elif prev[0] == (results, config):
-            deltas.append((0.0, 0.0))
+            deltas.append((0.0, 0.0, 0.0))
         else:
             common = sorted(set(spl) & set(prev[1]))
-            deltas.append(interval([spl[s] - prev[1][s] for s in common]))
+            _, half = interval([spl[s] - prev[1][s] for s in common])
+            paired = st.mean(spl[s] - prev[1][s] for s in common)
+            deltas.append((st.mean(spl.values()) - st.mean(prev[1].values()), half, paired))
         prev = ((results, config), spl)
     return values, deltas
 
@@ -56,13 +63,13 @@ def main():
         font_manager.fontManager.addfont(str(f))
     plt.rcParams.update({"font.family": "IBM Plex Sans", "font.size": 26, "text.color": INK,
                          "figure.facecolor": PAGE, "axes.facecolor": PAGE})
-    # Canvas = the slide box (1664 x 520 px); 26 pt = 36 px on the slide, 22 pt = 30 px.
-    W, H = 1664, 520
+    # Canvas = the slide box (1664 x 560 px); 26 pt = 36 px on the slide, 22 pt = 30 px.
+    W, H = 1664, 560
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
     # OFF shifts the whole drawing right and RIGHT reserves room for the last delta label, so the
     # content (labels to the rightmost delta) sits centred in the slide box
     OFF, RIGHT = 72, 8
-    label_w, gap, top, bottom = 440, 56, 74, 62
+    label_w, gap, top, bottom = 400, 72, 66, 56
     panel_w = (W - OFF - RIGHT - label_w - gap) / 2
     rows = len(LABELS)
     row_h = (H - top - bottom) / rows
@@ -73,7 +80,7 @@ def main():
         y = H - top - (i + 0.5) * row_h
         fig.text(OFF / W, y / H, text.replace("\n", " "), ha="left", va="center", fontsize=26,
                  color=INK if i else SOFT)
-    report, xmax = {}, 95
+    report, xmax = {}, 104
     for k, column in enumerate(("Replica", "MP3D")):
         values, deltas = ladder(column)
         report[column] = (values, deltas)
@@ -88,7 +95,10 @@ def main():
             ax.text(v - 1.2, i, f"{v:.1f}", ha="right", va="center", fontsize=26, fontweight="semibold",
                     color="white", zorder=4)
             if d is not None:
-                text, color = (f"+{d[0]:.1f}", colors[column]) if d[0] > 0 else ("+0", SOFT)
+                # azure = paired 95% CI above 0; grey = within seed noise (or the same configuration)
+                sig = d[1] == d[1] and abs(d[2]) > d[1]
+                text = "+0" if d[:2] == (0.0, 0.0) else f"{d[0]:+.1f}".replace("-", "\u2212")
+                color = colors[column] if sig else SOFT
                 ax.text(v + 1.4, i, text, ha="left", va="center", fontsize=26, fontweight="semibold",
                         color=color, zorder=5,
                         bbox=dict(boxstyle="square,pad=0.12", facecolor=PAGE, edgecolor="none"))
@@ -103,7 +113,7 @@ def main():
     fig.savefig(a.out / "ablation.png", dpi=200, facecolor=PAGE)
     for column, (values, deltas) in report.items():
         print(column, [round(v, 1) for v in values],
-              [None if d is None else (round(d[0], 1), round(d[1], 1)) for d in deltas],
+              [None if d is None else tuple(round(x, 1) for x in d) for d in deltas],
               f"total +{100 * (values[-1] / values[0] - 1):.1f}%")
 
 

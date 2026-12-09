@@ -2,7 +2,7 @@
 
 An agent must walk to an invisible sound source in a 3D house and stop on it (SoundSpaces AudioGoal, Replica and Matterport3D). We asked which part of the standard AV-Nav agent (RGB-D CNN + binaural-spectrogram CNN → GRU → PPO) limits it, and whether modern components (frozen DINOv2/CLIP, WavJEPA/GRAM audio, Transformer memory, imitation pretraining) help.
 
-**Summary.** None of the proposed modern swaps beats the plain baseline once evaluation is fair. The real bottlenecks were **hearing that generalises to new sounds** and **spatial memory**. Fixing them gives the best published results on never-heard sounds on both datasets (Replica 72.4 vs. 63.3 SPL, Matterport3D 65.3 vs. 52.2). On the single known sound (telephone) we stay below the best map/waypoint methods; the remaining failures are long routes that bend around walls.
+**Summary.** None of the proposed modern swaps beats the plain baseline once evaluation is fair. The real bottlenecks were **hearing that generalises to new sounds**, **spatial memory**, and finally **long routes that bend around walls**. Binaural cues and a map fix the first two (never-heard sounds: Replica 72.4, Matterport3D 65.3 SPL). For the third we turned the agent into a **localise-then-plan** agent: the policy also predicts where the sound is, these guesses are accumulated into a map of likely source positions, and a shortest-path planner on the agent's own depth map walks there; the learned policy keeps control near the source and decides when to stop. This gives Replica 89.9 and Matterport3D 78.1 SPL on never-heard sounds (best published 63.3 and 52.2). On the standard heard task (the telephone), which these models never heard in training, it reaches 77.4 on Matterport3D, above the best published 73.7, and 79.7 on Replica, below the best published 89.2.
 
 ## 1. Comparison with published methods
 
@@ -12,16 +12,17 @@ Test SPL (0–100), success rate (SR, %) in brackets. "Heard" is the standard si
 | --- | ---: | ---: | ---: | ---: |
 | AV-Nav (Chen et al., ECCV 2020) | 74.4 (91.4) | 34.7 (50.9) | 54.3 (67.7) | 21.9 (33.5) |
 | AV-WaN (Chen et al., ICLR 2021) | 86.6 (98.7) | 34.7 (52.8) | 72.3 (93.6) | 40.9 (56.7) |
-| ORAN (Chen et al., ICCV 2023) | 84.2 (96.7) | 46.7 (60.9) | **73.7** (93.5) | 50.8 (59.4) |
+| ORAN (Chen et al., ICCV 2023) | 84.2 (96.7) | 46.7 (60.9) | 73.7 (93.5) | 50.8 (59.4) |
 | AGVP ([arXiv 2510.11760](https://arxiv.org/abs/2510.11760)) | 80.2 (94.6) | 46.8 (66.5) | 63.3 (90.2) | 41.2 (60.8) |
 | ASGF-Nav ([arXiv 2604.02389](https://arxiv.org/abs/2604.02389)) | 82.7 (94.5) | 63.3 (76.5) | 59.1 (87.6) | 52.2 (66.4) |
 | AV-WaN + BDATP ([arXiv 2604.05007](https://arxiv.org/abs/2604.05007)) | 79.2 (96.5) | 49.9 (70.7) | 66.4 (85.4) | 44.0 (65.4) |
 | Samba ([arXiv 2607.13110](https://arxiv.org/abs/2607.13110)) | 78.3 (93.4) | 42.4 (72.8) | 73.3 (95.0) | 47.1 (68.0) |
 | TDGP ([arXiv 2609.17421](https://arxiv.org/abs/2609.17421)) | **89.2** (98.7) | 41.7 (60.0) | 62.6 (73.7) | 36.1 (42.2) |
 | AV-Nav, trained by us (5M steps) | 74.5 (93.1) | 42.6 (64.8) | 44.7 (68.6) | 23.2 (38.9) |
-| **Ours** | 82.1 (98.7) | **72.4** (92.2) | 64.4 (79.8) | **65.3** (80.9) |
+| Ours, policy only (Dec 7) | 82.1 (98.7) | 72.4 (92.2) | 64.4 (79.8) | 65.3 (80.9) |
+| **Ours, localise-then-plan** | 79.7 (89.2) | **89.9** (97.2) | **77.4** (97.8) | **78.1** (97.8) |
 
-"Ours" = binaural cues + 2-layer GRU + spatial map; the heard (telephone) model also keeps the spectrogram CNN; PPO entropy chosen on validation per dataset (Replica 0.20, MP3D 0.02). Sanity check of our evaluation: the released AV-Nav checkpoints score 77.9 / 35.4 (Replica heard / unheard) and 54.6 (MP3D heard) here, close to the published 74.4 / 34.7 / 54.3.
+"Ours, policy only" = binaural cues + 2-layer GRU + spatial map; the heard (telephone) model also keeps the spectrogram CNN and is trained on the telephone sound; PPO entropy chosen on validation per dataset (Replica 0.20, MP3D 0.02). "Ours, localise-then-plan" = the same policy with a goal head, run inside the localise-then-plan controller of Section 2b; **one model per dataset for both columns**, trained on the 73 multi-sound training sounds, which do not include the telephone, so its heard (telephone) column is a sound it has never heard (the published heard models are trained on the telephone). The heard column of every row is the single-sound telephone task. Sanity check of our evaluation: the released AV-Nav checkpoints score 77.9 / 35.4 (Replica heard / unheard) and 54.6 (MP3D heard) here, close to the published 74.4 / 34.7 / 54.3.
 
 ## 2. What made the difference
 
@@ -35,6 +36,10 @@ Each row adds one change to the row above (test SPL, same protocol as Section 1;
 | + binaural cues instead of the spectrogram CNN | 59.9 (+17.3\*) | 36.6 (+13.4\*) |
 | + spatial map + 2-layer GRU | 72.4 (+12.4\*) | 50.0 (+13.4\*) |
 | + entropy chosen on validation (MP3D 0.02; Replica keeps 0.20) | 72.4 | 65.3 (+15.3\*) |
+| + goal head (auxiliary loss; policy acts alone) | 78.1 (+6.4) | 65.2 (−0.1) |
+| + localise & plan (Section 2b) | **89.9** (+11.9\*) | **78.1** (+12.9\*) |
+
+The last two rows have 3 seeds (101/202/303); their Δ is paired over these seeds, so on Replica it is not the difference of the shown means (the rows above have 5 seeds). The goal head alone is within seed noise on both datasets; its value is that its predictions feed the localiser.
 
 **Heard (telephone)**
 
@@ -45,9 +50,24 @@ Each row adds one change to the row above (test SPL, same protocol as Section 1;
 | + spectrogram CNN kept alongside the cues | 82.1 (+10.9\*) | 56.0 (+5.2\*) |
 | + entropy chosen on validation (MP3D 0.02; Replica keeps 0.20) | 82.1 | 64.4 (+8.4\*) |
 
+The localise-then-plan models (trained on the 73 multi-sound training sounds, not the telephone) score 79.7 / 77.4 on this telephone test, and the same checkpoints without the planner 66.2 / 65.3 (Replica / MP3D, 3 seeds; planner gain, paired by seed: +13.6 ± 4.8\* / +12.1 ± 2.4\*). On MP3D they beat the telephone-trained policy above (64.4) by 13.0 SPL (different models, so not paired) although they never heard the sound; on Replica they stay below it (82.1).
+
 - **Binaural cues**: per-band interaural level difference, coherence and phase difference computed from the waveform. They do not depend on what the sound is, so they transfer to new sounds; with one known sound, loudness and spectrum are also useful, hence the hybrid for the heard task.
 - **Spatial map**: an egocentric grid built only from the agent's own motion (visited cells, blocked moves, sound level heard at each cell), read by a small CNN.
 - **Entropy**: the PPO entropy bonus keeps the policy random; under sampled evaluation a sharper policy wastes fewer steps. It helps on MP3D, not on Replica; it is chosen on validation only.
+
+## 2b. Localise-then-plan
+
+The end-to-end policy hears the direction well but wanders on long routes that bend around walls (Section 3, finding 6). The localise-then-plan agent keeps the learned policy for hearing, the final approach and STOP, and hands long-range walking to a planner (`study/localise.py`, `study/evaluate.py --planner belief`).
+
+1. **Goal head.** During PPO training a linear layer on the policy's recurrent state predicts the source's log-distance and bearing, (log(1 + d), cos b, sin b), with an MSE auxiliary loss (weight 1). The label comes from the simulator's point-goal sensor during training only; at test time the agent gets no goal information.
+2. **Belief over source positions.** A grid of world cells (the simulator's navigation grid: Replica 0.5 m, MP3D 1 m) within 60 m of the start holds a log-posterior. Each time the agent reaches a new (cell, heading) pose, every cell gets the log-likelihood of the head's bearing and distance prediction (von Mises in bearing, Gaussian in log-distance; MP3D: κ = 3, σ = 0.5, fixed before evaluation). Older evidence fades (log-posterior × 0.85 per update). Bearings taken from different places triangulate the source; the estimate is the most likely cell.
+3. **Planner.** Shortest path on the agent's own map of the house, built from what it has seen in depth (a cell is blocked when an obstacle point lies within 0.3 cell widths of the cell centre), towards the estimate; the planner outputs forward / turn-left / turn-right and never stops.
+4. **Handover.** The planner acts only while the agent is farther than a handover radius from the estimate (MP3D 3 m, and only after the first 20 steps; Replica 0.5 m). Otherwise the policy acts. On Replica, STOP is also blocked while the goal head predicts a distance above 0.5 m.
+
+Replica uses a heavier-tailed likelihood (a von Mises + uniform mixture per predicted-distance bin, fitted on validation) and adds the goal heads of the other two seeds as extra evidence (3× head inference); this was the 10th Replica setting compared on validation and the first to pass the pre-registered rule (pooled heard + unheard validation, episode-paired 95% CI above 0: +1.4 [+0.7, +2.3] SPL over the first Replica configuration). The MP3D settings (handover, decay, obstacle radius, engage-after) were chosen among about 20 settings on validation. Both configurations were fixed before any test run and each was tested once per seed.
+
+The agent uses its own position and heading (from the simulator, as the AV-WaN maps do) for the map, the belief grid and the planner; it does not use the navigation mesh or the source position. A leak check confirmed that actions are identical whether or not the point-goal sensor is present in the observation.
 
 ## 3. Key findings
 
@@ -56,7 +76,9 @@ Each row adds one change to the row above (test SPL, same protocol as Section 1;
 3. **Hearing was sound-specific.** The trained CNN encodes direction and distance for training sounds but not for new ones (distance R² 0.8 → below 0 in linear probes). Source-invariant binaural cues fix this and remove the heard/unheard gap.
 4. **Memory of where the agent has been was the next bottleneck.** The spatial map cuts Replica unheard failures from 13.7% to 4.0% and lifts SPL on long and wall-bending routes from 55 to 73.
 5. **Knowing the direction is not enough.** An agent given the exact goal vector (no audio) scores only 51.5 on Replica and fails on routes that bend around walls.
-6. **What remains is navigation on long bent routes.** On MP3D almost all failures are 500-step timeouts; on routes longer than 20 m success is 93–97% when the route is nearly straight but 24–32% when it bends strongly. Position traces show the agent circling near the start although its map records where it has been. The released AV-WaN heard model, evaluated in our pipeline, scores 72.6 SPL / 92.4% SR on MP3D heard (published 72.3 / 93.6), so the comparison is like for like. Split by route, we match or beat it on short routes (85.0 vs. 84.0 SPL) and long straight routes (79.7 vs. 78.2), and are equally efficient when both succeed (83.8 vs. 84.8). The whole gap sits on long routes that bend: −11.9 SPL on moderately bent and −33.8 on strongly bent routes (success 29% vs. 79%). AV-WaN, ORAN and TDGP choose waypoints on a map and let a planner walk there. We tested the same split for our agent (`study/waypoints.py`, 9 × 9 waypoints on its own map, warm-started from our policy): with privileged waypoint choice the planner reaches 80.9 SPL on validation, but learned waypoints reach only 36.6 on the heard test (success 89%, paths about twice the shortest). A hybrid that may also take single steps stops using waypoints once rewards are discounted per step; its small heard gain is matched by the same extra training without waypoints. Choosing good waypoints, not walking to them, is what remains open.
+6. **The remaining failures of the policy were navigation on long bent routes.** On MP3D almost all failures are 500-step timeouts; on routes longer than 20 m success is 93–97% when the route is nearly straight but 24–32% when it bends strongly. Position traces show the agent circling near the start although its map records where it has been. The released AV-WaN heard model, evaluated in our pipeline, scores 72.6 SPL / 92.4% SR on MP3D heard (published 72.3 / 93.6), so the comparison is like for like. Split by route, we match or beat it on short routes (85.0 vs. 84.0 SPL) and long straight routes (79.7 vs. 78.2), and are equally efficient when both succeed (83.8 vs. 84.8). The whole gap sits on long routes that bend: −11.9 SPL on moderately bent and −33.8 on strongly bent routes (success 29% vs. 79%). AV-WaN, ORAN and TDGP choose waypoints on a map and let a planner walk there. We tested the same split for our agent (`study/waypoints.py`, 9 × 9 waypoints on its own map, warm-started from our policy): with privileged waypoint choice the planner reaches 80.9 SPL on validation, but learned waypoints reach only 36.6 on the heard test (success 89%, paths about twice the shortest). A hybrid that may also take single steps stops using waypoints once rewards are discounted per step; its small heard gain is matched by the same extra training without waypoints. Choosing good waypoints, not walking to them, was the open problem.
+7. **Localising the source and planning to it solves the long routes.** The localise-then-plan agent (Section 2b) aims the planner at its own estimate of the source instead of learning waypoints. Over the same checkpoints without the planner it adds +12.3 / +12.9 SPL on MP3D (multi-sound heard / unheard test, success 82 → 98%), and +11.9 SPL on Replica unheard. For one MP3D checkpoint on validation, giving the planner the true source position instead of the belief raises SPL from 75.7 / 73.5 to 82.9 / 80.7 (heard / unheard), so localisation, more than walking, limits it.
+8. **Replica's remaining errors are systematic mislocalisation.** In one unseen Replica scene (apartment_2) all three seeds' goal heads point more than 60° off on 54% of steps far from the source, and their errors are strongly correlated (r = 0.86–0.89), so ensembling or robust likelihoods help only a little (+1.4 SPL on validation).
 
 ## 4. What did not help
 
@@ -83,7 +105,10 @@ Replica rows use the validation-selected temperature unless noted, MP3D rows tem
 - **Selection.** Configuration, entropy, temperature and checkpoint are chosen on validation only; test is used once per configuration.
 - **Budget.** 5M training steps with 5 environments, less than upstream (30M / 60M), which is why our AV-Nav baseline is lower than published on MP3D heard (44.7 vs. 54.3).
 - **Statistics.** 3 seeds (5 for the main Replica configurations); paired t-intervals over seeds. Published numbers come from different code and training budgets and are not directly paired.
-- **Map pose.** The spatial map uses the agent's pose, as AV-WaN's maps do.
+- **Map pose.** The spatial map, the belief grid and the planner use the agent's pose, as AV-WaN's maps do.
+- **Hybrid agent.** The localise-then-plan agent is a learned policy plus a classical planner; its gain over the policy alone is measured on the same checkpoints (rows "goal head" and "localise & plan" in Section 2).
+- **Heard protocol.** The published heard columns are the single-sound telephone task. Our localise-then-plan models are evaluated on the official telephone test split (1,000 episodes per dataset) although they were trained on other sounds. Their multi-sound heard results (test sounds also used in training; MP3D `test_multiple` 79.6 SPL, Replica `test_paired_heard` 88.6) are a different task and are not compared with the published heard numbers.
+- **Selection count.** Replica's localise-then-plan configuration was the 10th setting compared on validation, MP3D's one of about 20; validation was used for every choice and the test once per configuration.
 
 ## Reproduce
 
@@ -96,6 +121,14 @@ study/lanes.sh <worktree> <runs-dir> 5000000 "aud_binaural:101 aud_binaural:202"
 # evaluate a checkpoint on a split at a sampling temperature
 EVAL_EXTRA="--temperature 0.5" study/eval_split.sh <code-snapshot> \
   splits/LATEST/test_paired_unheard.json.gz testU-T0.5 <out-dir> <run-dir>:best.pth
+```
+
+Localise-then-plan evaluation (configurations of Section 2b; scripts in `runs/diag-loc-v1/final-*.sh` record the exact commands):
+
+```bash
+python -m study.evaluate --variant mp3d_bin_gru2_map_ent02_aux1 --checkpoint <run>/best.pth \
+  --split-path <split>.json.gz --sample --seed 2027 --temperature 1.0 \
+  --planner belief --belief-decay 0.85 --obstacle-radius 0.3 --handover 3 --engage-after 20
 ```
 
 Analysis tools: `study/probe_audio.py` (linear probes), `study/repr_pretrain.py` / `study/repr_train.py` (offline encoder pretraining and fine-tuning), `study/probe_identity.py` (sound-identity probes), `study/summarize_eval.py` (paired test summary with failure breakdown), `study/make_val_heard.py` (heard-sound validation split), `study/check_binaural.py` and `study/check_gain_aug.py` (feature checks). The original greedy 18-run matrix is [v1.0.0](study/results/v1.0.0/results.json) (commit `ff29314`).

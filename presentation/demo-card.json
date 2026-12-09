@@ -1,24 +1,4 @@
-{
- "only_ours": 297,
- "only_base": 31,
- "episodes": 1000,
+{"only_ours": 321, "only_base": 19, "episodes": 1000,
  "bars_title": "Success rate, Replica, unheard sounds, all 1,000 test episodes",
- "bars": [
-  [
-   "Ours",
-   92.2,
-   "ours"
-  ],
-  [
-   "Best published",
-   76.5,
-   "other"
-  ],
-  [
-   "AV-Nav (retrained)",
-   64.8,
-   "base"
-  ]
- ],
- "source": "only_ours/only_base: seed-101 metrics.json of bin_gru2_map-101 vs baseline-101 (test-sampled-unheard); bars: README main table SR (ours mean of 5 seeds; best published = ASGF-Nav [5]; AV-Nav = trained by us, mean of 5 seeds)"
-}
+ "bars": [["Ours", 97.2, "ours"], ["Best published", 76.5, "other"], ["AV-Nav (retrained)", 64.8, "base"]],
+ "source": "only_ours/only_base: per-episode testU metrics.json of the localise-then-plan agent (Replica v2 config, policy seed 101; runs/diag-loc-v1/final-replica2-522cb28/raux1-101-comb) vs AV-Nav retrained seed 101 (runs/screen-5m-v1/baseline-101/test-sampled-unheard); bars: ours = mean of 3 seeds (101/202/303) of the same config, best published = ASGF-Nav as reported, AV-Nav = trained by us, mean of 5 seeds"}

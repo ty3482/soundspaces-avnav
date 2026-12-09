@@ -1,0 +1,1019 @@
+{
+ "final-83a74d4/aux1-101-belief": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-101/best.pth",
+  "checkpoint_sha256": "12556fd69869d28c39e1ff7ed3851f1ffef0c314d36e955f33f0560eed10395f",
+  "testH": {
+   "spl": 80.13,
+   "sr": 98.3,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "testU": {
+   "spl": 78.51,
+   "sr": 97.6,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valH": {
+   "spl": 76.24,
+   "sr": 98.2,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valU": {
+   "spl": 71.55,
+   "sr": 94.6,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-83a74d4/aux1-101-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-101/best.pth",
+  "checkpoint_sha256": "12556fd69869d28c39e1ff7ed3851f1ffef0c314d36e955f33f0560eed10395f",
+  "testH": {
+   "spl": 67.86,
+   "sr": 82.6,
+   "episodes": 1000,
+   "planner": null
+  },
+  "testU": {
+   "spl": 65.59,
+   "sr": 80.0,
+   "episodes": 1000,
+   "planner": null
+  },
+  "valH": {
+   "spl": 71.02,
+   "sr": 88.6,
+   "episodes": 500,
+   "planner": null
+  },
+  "valU": {
+   "spl": 66.0,
+   "sr": 82.6,
+   "episodes": 500,
+   "planner": null
+  }
+ },
+ "final-83a74d4/aux1-202-belief": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-202/best.pth",
+  "checkpoint_sha256": "bb4dd9fa6f43e98abffac8c9e97d175dbaba21d930e1a9c412c9c4e7039580df",
+  "testH": {
+   "spl": 79.0,
+   "sr": 99.0,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "testU": {
+   "spl": 77.97,
+   "sr": 98.8,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valH": {
+   "spl": 75.56,
+   "sr": 98.8,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valU": {
+   "spl": 71.84,
+   "sr": 97.2,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-83a74d4/aux1-202-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-202/best.pth",
+  "checkpoint_sha256": "bb4dd9fa6f43e98abffac8c9e97d175dbaba21d930e1a9c412c9c4e7039580df",
+  "testH": {
+   "spl": 65.55,
+   "sr": 80.2,
+   "episodes": 1000,
+   "planner": null
+  },
+  "testU": {
+   "spl": 63.28,
+   "sr": 78.2,
+   "episodes": 1000,
+   "planner": null
+  },
+  "valH": {
+   "spl": 67.89,
+   "sr": 90.0,
+   "episodes": 500,
+   "planner": null
+  },
+  "valU": {
+   "spl": 65.41,
+   "sr": 86.6,
+   "episodes": 500,
+   "planner": null
+  }
+ },
+ "final-83a74d4/aux1-303-belief": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-303/best.pth",
+  "checkpoint_sha256": "c5b5c422986ac10d775323fc4a5f027e00d2dfeb9fdf3143e7024a3bf254c5e3",
+  "testH": {
+   "spl": 79.6,
+   "sr": 98.3,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "testU": {
+   "spl": 77.86,
+   "sr": 97.1,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valH": {
+   "spl": 76.45,
+   "sr": 98.0,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valU": {
+   "spl": 72.24,
+   "sr": 93.8,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-83a74d4/aux1-303-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-303/best.pth",
+  "checkpoint_sha256": "c5b5c422986ac10d775323fc4a5f027e00d2dfeb9fdf3143e7024a3bf254c5e3",
+  "testH": {
+   "spl": 68.39,
+   "sr": 83.2,
+   "episodes": 1000,
+   "planner": null
+  },
+  "testU": {
+   "spl": 66.73,
+   "sr": 82.3,
+   "episodes": 1000,
+   "planner": null
+  },
+  "valH": {
+   "spl": 68.08,
+   "sr": 87.0,
+   "episodes": 500,
+   "planner": null
+  },
+  "valU": {
+   "spl": 65.05,
+   "sr": 82.6,
+   "episodes": 500,
+   "planner": null
+  }
+ },
+ "final-replica-83a74d4/raux1-101-belief": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+  "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+  "testH": {
+   "spl": 86.28,
+   "sr": 94.9,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "testU": {
+   "spl": 87.23,
+   "sr": 95.5,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valH": {
+   "spl": 74.96,
+   "sr": 87.4,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valU": {
+   "spl": 74.3,
+   "sr": 88.0,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-replica-83a74d4/raux1-101-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+  "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+  "testH": {
+   "spl": 77.24,
+   "sr": 95.1,
+   "episodes": 1000,
+   "planner": null
+  },
+  "testU": {
+   "spl": 77.4,
+   "sr": 94.7,
+   "episodes": 1000,
+   "planner": null
+  },
+  "valH": {
+   "spl": 70.79,
+   "sr": 86.4,
+   "episodes": 500,
+   "planner": null
+  },
+  "valU": {
+   "spl": 70.4,
+   "sr": 86.8,
+   "episodes": 500,
+   "planner": null
+  }
+ },
+ "final-replica-83a74d4/raux1-202-belief": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+  "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+  "testH": {
+   "spl": 88.33,
+   "sr": 96.3,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "testU": {
+   "spl": 88.12,
+   "sr": 95.8,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valH": {
+   "spl": 76.75,
+   "sr": 88.6,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valU": {
+   "spl": 76.8,
+   "sr": 88.6,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-replica-83a74d4/raux1-202-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+  "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+  "testH": {
+   "spl": 80.63,
+   "sr": 97.0,
+   "episodes": 1000,
+   "planner": null
+  },
+  "testU": {
+   "spl": 79.91,
+   "sr": 96.5,
+   "episodes": 1000,
+   "planner": null
+  },
+  "valH": {
+   "spl": 70.46,
+   "sr": 85.8,
+   "episodes": 500,
+   "planner": null
+  },
+  "valU": {
+   "spl": 69.35,
+   "sr": 85.2,
+   "episodes": 500,
+   "planner": null
+  }
+ },
+ "final-replica-83a74d4/raux1-303-belief": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+  "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+  "testH": {
+   "spl": 86.84,
+   "sr": 95.7,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "testU": {
+   "spl": 87.67,
+   "sr": 96.3,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valH": {
+   "spl": 74.93,
+   "sr": 88.4,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  },
+  "valU": {
+   "spl": 76.0,
+   "sr": 89.8,
+   "episodes": 500,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-replica-83a74d4/raux1-303-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+  "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+  "testH": {
+   "spl": 76.51,
+   "sr": 95.7,
+   "episodes": 1000,
+   "planner": null
+  },
+  "testU": {
+   "spl": 76.86,
+   "sr": 95.5,
+   "episodes": 1000,
+   "planner": null
+  },
+  "valH": {
+   "spl": 69.64,
+   "sr": 87.0,
+   "episodes": 500,
+   "planner": null
+  },
+  "valU": {
+   "spl": 71.24,
+   "sr": 88.0,
+   "episodes": 500,
+   "planner": null
+  }
+ },
+ "final-replica2-522cb28/raux1-101-comb": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+  "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+  "testH": {
+   "spl": 88.04,
+   "sr": 95.7,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ]
+   }
+  },
+  "testU": {
+   "spl": 89.53,
+   "sr": 96.7,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ]
+   }
+  }
+ },
+ "final-replica2-522cb28/raux1-202-comb": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+  "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+  "testH": {
+   "spl": 89.19,
+   "sr": 96.7,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ]
+   }
+  },
+  "testU": {
+   "spl": 90.44,
+   "sr": 97.5,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ]
+   }
+  }
+ },
+ "final-replica2-522cb28/raux1-303-comb": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+  "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+  "testH": {
+   "spl": 88.7,
+   "sr": 96.8,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth"
+    ]
+   }
+  },
+  "testU": {
+   "spl": 89.82,
+   "sr": 97.5,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth"
+    ]
+   }
+  }
+ },
+ "final-tel/aux1-101-final": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-101/best.pth",
+  "checkpoint_sha256": "12556fd69869d28c39e1ff7ed3851f1ffef0c314d36e955f33f0560eed10395f",
+  "testT": {
+   "spl": 77.75,
+   "sr": 97.8,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-tel/aux1-101-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-101/best.pth",
+  "checkpoint_sha256": "12556fd69869d28c39e1ff7ed3851f1ffef0c314d36e955f33f0560eed10395f",
+  "testT": {
+   "spl": 65.31,
+   "sr": 79.7,
+   "episodes": 1000,
+   "planner": null
+  }
+ },
+ "final-tel/aux1-202-final": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-202/best.pth",
+  "checkpoint_sha256": "bb4dd9fa6f43e98abffac8c9e97d175dbaba21d930e1a9c412c9c4e7039580df",
+  "testT": {
+   "spl": 77.16,
+   "sr": 98.8,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-tel/aux1-202-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-202/best.pth",
+  "checkpoint_sha256": "bb4dd9fa6f43e98abffac8c9e97d175dbaba21d930e1a9c412c9c4e7039580df",
+  "testT": {
+   "spl": 64.27,
+   "sr": 79.5,
+   "episodes": 1000,
+   "planner": null
+  }
+ },
+ "final-tel/aux1-303-final": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-303/best.pth",
+  "checkpoint_sha256": "c5b5c422986ac10d775323fc4a5f027e00d2dfeb9fdf3143e7024a3bf254c5e3",
+  "testT": {
+   "spl": 77.41,
+   "sr": 96.9,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false
+   }
+  }
+ },
+ "final-tel/aux1-303-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-303/best.pth",
+  "checkpoint_sha256": "c5b5c422986ac10d775323fc4a5f027e00d2dfeb9fdf3143e7024a3bf254c5e3",
+  "testT": {
+   "spl": 66.37,
+   "sr": 81.6,
+   "episodes": 1000,
+   "planner": null
+  }
+ },
+ "final-tel/raux1-101-final": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+  "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+  "testT": {
+   "spl": 79.2,
+   "sr": 88.6,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ]
+   }
+  }
+ },
+ "final-tel/raux1-101-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+  "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+  "testT": {
+   "spl": 63.77,
+   "sr": 81.0,
+   "episodes": 1000,
+   "planner": null
+  }
+ },
+ "final-tel/raux1-202-final": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+  "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+  "testT": {
+   "spl": 80.76,
+   "sr": 89.9,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ]
+   }
+  }
+ },
+ "final-tel/raux1-202-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+  "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+  "testT": {
+   "spl": 69.2,
+   "sr": 84.2,
+   "episodes": 1000,
+   "planner": null
+  }
+ },
+ "final-tel/raux1-303-final": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+  "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+  "testT": {
+   "spl": 79.24,
+   "sr": 89.1,
+   "episodes": 1000,
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth"
+    ]
+   }
+  }
+ },
+ "final-tel/raux1-303-none": {
+  "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+  "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+  "testT": {
+   "spl": 65.55,
+   "sr": 83.4,
+   "episodes": 1000,
+   "planner": null
+  }
+ }
+}
