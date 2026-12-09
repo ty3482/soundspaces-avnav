@@ -149,6 +149,10 @@ def sum_value_error(transitions, gamma):
 
 LOGITS = None  # --save-logits: list of per-step logits tensors (diagnostic only)
 AUX_PRED = None  # --aux-diag: the aux goal head's output of the latest decision (diagnostic only)
+# --stop-gate (2026-12-09): STOP (action 0) is removed from the sampling distribution while the source
+# distance estimate exceeds tau; source "aux" = expm1 of the aux head's log1p-distance output, "true" =
+# the privileged pointgoal distance (ceiling only). STOP_GATE["true_distance"] is set per decision.
+STOP_GATE = None
 
 
 def choose_actions(policy, observations, state, previous, masks, sample, temperature):
@@ -169,13 +173,25 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
         return values, actions, state
     hidden, state = policy.net(observations, state, previous, masks)
     logits = policy.action_distribution(hidden).logits
+    aux = policy.aux_goal_head(hidden).detach().float() if (AUX_PRED is not None or
+                                                             (STOP_GATE and STOP_GATE["source"] == "aux")) else None
     if AUX_PRED is not None:
-        AUX_PRED[0] = policy.aux_goal_head(hidden).detach().float().cpu()
+        AUX_PRED[0] = aux.cpu()
     if LOGITS is not None:
         # raw head output (Categorical.logits is normalised, which hides the logit scale)
         head = getattr(policy.action_distribution, "linear", None)
         LOGITS.append((head(hidden) if head is not None else logits).detach().float().cpu())
     probabilities = torch.softmax(logits / temperature, dim=-1)
+    if STOP_GATE:
+        if STOP_GATE["source"] == "aux":
+            distance = torch.expm1(aux[:, 0])
+        else:
+            distance = torch.tensor(STOP_GATE["true_distance"], device=probabilities.device)
+        gated = distance > STOP_GATE["tau"]
+        probabilities = probabilities.clone()
+        probabilities[gated, 0] = 0.0
+        probabilities = probabilities / probabilities.sum(dim=-1, keepdim=True)
+        STOP_GATE["gated_steps"] += int(gated.sum())
     return policy.critic(hidden), torch.multinomial(probabilities, 1), state
 
 
@@ -203,6 +219,8 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         if trace:
             for i, cell in enumerate(envs.call(["agent_cell"] * len(current))):
                 cells[i].append(cell)
+        if STOP_GATE and STOP_GATE["source"] == "true":
+            STOP_GATE["true_distance"] = [float(o["pointgoal_with_gps_compass"][0]) for o in observations]
         if policy is not None:
             values, actions, state = choose_actions(
                 policy, features(observations), state, previous, masks, sample, temperature
@@ -392,6 +410,10 @@ def main():
     parser.add_argument("--obstacle-radius", type=float, default=0.0,
                         help="depth obstacle marks a cell only within this fraction of a cell of its centre")
     parser.add_argument("--obstacle-cost", type=float, default=8.0)
+    parser.add_argument("--stop-gate", type=float,
+                        help="remove STOP while the source distance estimate exceeds this many metres")
+    parser.add_argument("--stop-gate-source", choices=("aux", "true"), default="aux",
+                        help="aux: the aux head's distance; true: privileged distance (ceiling only)")
     parser.add_argument("--engage-after", type=int, default=0,
                         help="planner may act only after this many steps of the episode (study.localise)")
     parser.add_argument("--belief-decay", type=float, default=1.0)
@@ -423,7 +445,12 @@ def main():
         config.STUDY_PLANNER_OBSTACLE_RADIUS = args.obstacle_radius
         config.STUDY_PLANNER_OBSTACLE_COST = args.obstacle_cost
         config.freeze()
-    if args.aux_diag or args.planner:
+    if args.stop_gate is not None:
+        if args.temperature is None or (args.stop_gate_source == "aux" and not extras(variant).get("aux_goal")):
+            parser.error("--stop-gate needs --temperature (and an aux_goal variant for source aux)")
+        global STOP_GATE
+        STOP_GATE = {"tau": args.stop_gate, "source": args.stop_gate_source, "gated_steps": 0}
+    if args.aux_diag or args.planner or (args.stop_gate is not None and args.stop_gate_source == "true"):
         config.defrost()
         config.TASK_CONFIG.TASK.SENSORS = [*config.TASK_CONFIG.TASK.SENSORS, "POINTGOAL_WITH_GPS_COMPASS_SENSOR"]
         config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
@@ -478,6 +505,9 @@ def main():
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
+        if STOP_GATE:
+            data["stop_gate"] = {"tau": args.stop_gate, "source": args.stop_gate_source,
+                                 "gated_decisions": STOP_GATE["gated_steps"]}
         if args.planner:
             data["planner"] = {"mode": args.planner, "handover_m": args.handover,
                                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
