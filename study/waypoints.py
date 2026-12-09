@@ -175,7 +175,7 @@ class WaypointMixin:
             if cell in visited_cells or (cell in self._free and cell not in self._obstacle):
                 return 1.0
             if cell in self._obstacle:
-                return OBSTACLE_COST
+                return getattr(self, "_obstacle_cost", OBSTACLE_COST)
             return UNKNOWN_COST
 
         best = {start: 0.0}

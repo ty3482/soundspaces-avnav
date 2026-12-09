@@ -62,6 +62,9 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         super().__init__(config, dataset)
         self._map_init(config)
         self._waypoint_init(config)
+        # study.localise evaluation options (eval only)
+        self._planner_graph = bool(config.get("STUDY_PLANNER_GRAPH", False))
+        self._obstacle_cost = float(config.get("STUDY_PLANNER_OBSTACLE_COST", 8.0))
 
     def reset(self):
         return self._waypoint_observe(self._map_reset(super().reset()))
@@ -92,17 +95,45 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         the agent already stands in the target cell or the planner finds no path."""
         if target is None:
             return -1
-        _, point, heading = self._pose()
+        node, point, heading = self._pose()
         heading = int(round(heading / 90.0)) * 90 % 360
         here, goal = self._cell_of(point), self._world_cell(*target)
         if here == goal:
             return -1
-        nxt = self._plan(here, goal)
+        if self._planner_graph:  # privileged ceiling: shortest path on the simulator's graph
+            nxt = self._graph_next(node, target)
+        else:
+            nxt = self._plan(here, goal)
         if nxt is None:
             return -1
-        want = {(1, 0): 0, (0, 1): 90, (-1, 0): 180, (0, -1): 270}[(nxt[0] - here[0], nxt[1] - here[1])]
+        want = {(1, 0): 0, (0, 1): 90, (-1, 0): 180, (0, -1): 270}.get((nxt[0] - here[0], nxt[1] - here[1]))
+        if want is None:
+            return -1
         turn = (want - heading) % 360
         return 1 if turn == 0 else (2 if turn == 270 else 3)
+
+    def _graph_next(self, node, target):
+        """Next cell on a shortest path over the simulator's navigation graph from node to the
+        same-floor node nearest target (privileged; STUDY_PLANNER_GRAPH ceiling only)."""
+        import networkx as nx
+
+        sim = self.habitat_env.sim
+        y = float(sim.graph.nodes[node]["point"][1])
+        best, goal = float("inf"), None
+        for n, data in sim.graph.nodes(data=True):
+            p = data["point"]
+            if abs(float(p[1]) - y) < 1.0:
+                d = (float(p[0]) - target[0]) ** 2 + (float(p[2]) - target[1]) ** 2
+                if d < best:
+                    best, goal = d, n
+        if goal is None or goal == node:
+            return None
+        try:
+            path = nx.shortest_path(sim.graph, node, goal)
+        except nx.NetworkXNoPath:
+            return None
+        p = sim.graph.nodes[path[1]]["point"]
+        return self._world_cell(float(p[0]), float(p[2]))
 
 
 class EpisodeWeightedSceneIterator(EpisodeIterator):

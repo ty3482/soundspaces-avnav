@@ -56,6 +56,10 @@ class SpatialMapMixin:
         # STUDY_PLANNER_DEPTH (2026-12-09, study.localise): record depth obstacles / floor for the
         # map planner only; the rendered map keeps its 3 channels, so a 3-channel policy still loads
         self._plan_depth = self._map_on and bool(config.get("STUDY_PLANNER_DEPTH", False))
+        # STUDY_PLANNER_OBSTACLE_RADIUS (2026-12-09): a depth obstacle point marks its cell only if it
+        # lies within this fraction of a cell from the cell centre (navigation nodes sit at centres),
+        # so walls beside a traversable node do not mark the node; 0 = any point in the cell
+        self._obstacle_radius = float(config.get("STUDY_PLANNER_OBSTACLE_RADIUS", 0.0))
         self._size = int(config.get("STUDY_SPATIAL_MAP_SIZE", SIZE))
         assert self._size % 2 == 1, "the map is centred on the agent: odd side length"
         if self._map_on:
@@ -118,7 +122,13 @@ class SpatialMapMixin:
         obstacle = (height > OBSTACLE_BAND[0]) & (height < OBSTACLE_BAND[1])
         floor = height <= FLOOR_TOP
         for x, z in zip(wx[obstacle], wz[obstacle]):
-            self._obstacle.add(self._world_cell(x, z))
+            cell = self._world_cell(x, z)
+            if self._obstacle_radius > 0:
+                cx = self._origin[0] + cell[0] * self._cell
+                cz = self._origin[1] + cell[1] * self._cell
+                if np.hypot(x - cx, z - cz) > self._obstacle_radius * self._cell:
+                    continue
+            self._obstacle.add(cell)
         for x, z in zip(wx[floor], wz[floor]):
             self._free.add(self._world_cell(x, z))
 

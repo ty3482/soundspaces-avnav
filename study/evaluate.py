@@ -385,6 +385,11 @@ def main():
                              "ceiling; belief: aux-head bearing/distance posterior) beyond --handover, "
                              "the policy inside it; needs a spatial-map variant and --temperature")
     parser.add_argument("--handover", type=float, default=3.0, help="metres (study.localise)")
+    parser.add_argument("--planner-graph", action="store_true",
+                        help="privileged ceiling: plan on the simulator's navigation graph, not the own map")
+    parser.add_argument("--obstacle-radius", type=float, default=0.0,
+                        help="depth obstacle marks a cell only within this fraction of a cell of its centre")
+    parser.add_argument("--obstacle-cost", type=float, default=8.0)
     parser.add_argument("--belief-kappa", type=float, default=3.0)
     parser.add_argument("--belief-sigma", type=float, default=0.5)
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
@@ -409,6 +414,9 @@ def main():
             parser.error("--planner belief needs an aux_goal variant")
         config.defrost()
         config.STUDY_PLANNER_DEPTH = True
+        config.STUDY_PLANNER_GRAPH = bool(args.planner_graph)
+        config.STUDY_PLANNER_OBSTACLE_RADIUS = args.obstacle_radius
+        config.STUDY_PLANNER_OBSTACLE_COST = args.obstacle_cost
         config.freeze()
     if args.aux_diag or args.planner:
         config.defrost()
@@ -467,7 +475,8 @@ def main():
         if args.planner:
             data["planner"] = {"mode": args.planner, "handover_m": args.handover,
                                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
-                               "planner_depth": True}
+                               "planner_depth": True, "planner_graph": bool(args.planner_graph),
+                               "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:
