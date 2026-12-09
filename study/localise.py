@@ -103,15 +103,21 @@ class BeliefGrid:
             return
         self.seen.add(key)
         self.updates += 1
+        if self.decay < 1.0:
+            self.logp *= self.decay
+        dx, dz = self.gx - x, self.gz - z
+        dist = np.hypot(dx, dz)
+        # pred: one aux prediction (l, cos, sin) or, with --aux-members, a list of them whose
+        # log-likelihood terms are summed (independent-evidence localisation ensemble)
+        for one in (pred if isinstance(pred[0], (list, tuple)) else [pred]):
+            self._add(one, x, z, heading_deg, dx, dz, dist)
+
+    def _add(self, pred, x, z, heading_deg, dx, dz, dist):
         l_hat, c_hat, s_hat = (float(v) for v in pred)
         bearing = math.radians(heading_deg) - math.atan2(s_hat, c_hat)
         kappa = self.kappa
         if self.calibrated:
             kappa = next(k for bound, k in KAPPA_BY_PRED_L if l_hat < bound)
-        if self.decay < 1.0:
-            self.logp *= self.decay
-        dx, dz = self.gx - x, self.gz - z
-        dist = np.hypot(dx, dz)
         if self.robust:
             _, k, w, sig, wd = next(row for row in ROBUST_BY_PRED_L if l_hat < row[0])
             wd = max(wd, 1e-3)  # floor: a fitted 0 would let one distance outlier give a cell -inf forever

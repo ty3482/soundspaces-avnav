@@ -66,9 +66,29 @@ class Ensemble(torch.nn.Module):
         return torch.stack(values).mean(0), mean - torch.logsumexp(mean, -1, keepdim=True), torch.cat(states)
 
 
+class AuxBundle(torch.nn.Module):
+    """--aux-members (2026-12-09): one acting policy plus extra checkpoints of the same variant used
+    only for their aux goal heads (localisation ensemble for the belief). Every model keeps its own
+    recurrent state (stacked along the layer axis, acting policy first) and sees the same observations,
+    previous action and masks; actions, value and the stop gate come from the acting policy alone."""
+
+    def __init__(self, main, extra):
+        super().__init__()
+        self.main, self.extra = main, torch.nn.ModuleList(extra)
+        shapes = {recurrent_shape(m) for m in [main, *extra]}
+        if len(shapes) != 1:
+            raise ValueError(f"aux members differ in recurrent shape: {shapes}")
+        self.member_layers, self.width = shapes.pop()
+
+    def __len__(self):
+        return 1 + len(self.extra)
+
+
 def initial_state(policy, num_envs, device):
     if isinstance(policy, Ensemble):
         layers, width = policy.member_layers * len(policy.members), policy.width
+    elif isinstance(policy, AuxBundle):
+        layers, width = policy.member_layers * len(policy), policy.width
     else:
         layers, width = recurrent_shape(policy)
     state = torch.zeros(layers, num_envs, width, device=device)
@@ -171,12 +191,25 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
         values, actions, _, state = policy.act(
             observations, state, previous, masks, deterministic=not sample)
         return values, actions, state
-    hidden, state = policy.net(observations, state, previous, masks)
+    bundle = policy if isinstance(policy, AuxBundle) else None
+    if bundle is not None:
+        n = bundle.member_layers
+        member_aux, parts = [], [None]
+        for k, extra in enumerate(bundle.extra, start=1):
+            h_k, part = extra.net(observations, state[k * n:(k + 1) * n], previous, masks)
+            member_aux.append(extra.aux_goal_head(h_k).detach().float().cpu())
+            parts.append(part)
+        policy = bundle.main
+        hidden, parts[0] = policy.net(observations, state[:n], previous, masks)
+        state = torch.cat(parts)
+    else:
+        hidden, state = policy.net(observations, state, previous, masks)
     logits = policy.action_distribution(hidden).logits
     aux = policy.aux_goal_head(hidden).detach().float() if (AUX_PRED is not None or
                                                              (STOP_GATE and STOP_GATE["source"] == "aux")) else None
     if AUX_PRED is not None:
         AUX_PRED[0] = aux.cpu()
+        AUX_PRED[1] = member_aux if bundle is not None else None
     if LOGITS is not None:
         # raw head output (Categorical.logits is normalised, which hides the logit scale)
         head = getattr(policy.action_distribution, "linear", None)
@@ -239,7 +272,10 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         if AUX_PRED is not None:  # diagnostic: (head output, true polar goal) before this action
             truth = [o["pointgoal_with_gps_compass"] for o in observations]
             for i in range(len(current)):
-                auxes[i].append([*map(float, AUX_PRED[0][i]), *map(float, truth[i])])
+                row = [*map(float, AUX_PRED[0][i]), *map(float, truth[i])]
+                for member in (AUX_PRED[1] or []):  # --aux-members: extra heads' predictions appended
+                    row.extend(map(float, member[i]))
+                auxes[i].append(row)
         observations, rewards, finished, infos = map(list, zip(*envs.step(picks)))
         next_episodes = envs.current_episodes() if any(finished) else current
         keep = []
@@ -339,7 +375,8 @@ def _planner_override(envs, planner, plans, observations, picks):
                 rec["belief"] = BeliefGrid(pose["origin"], pose["cell"], planner["kappa"], planner["sigma"],
                                            planner["decay"], planner["calibrated"],
                                            planner.get("robust", False))
-            rec["belief"].update(x, z, h, AUX_PRED[0][i].tolist())
+            preds = [AUX_PRED[0][i].tolist()] + [m[i].tolist() for m in (AUX_PRED[1] or [])]
+            rec["belief"].update(x, z, h, preds if len(preds) > 1 else preds[0])
             target = rec["belief"].estimate()
             conf = rec["belief"].confidence()
             rec.setdefault("conf", []).append(round(conf, 3))
@@ -424,6 +461,8 @@ def main():
     parser.add_argument("--engage-after", type=int, default=0,
                         help="planner may act only after this many steps of the episode (study.localise)")
     parser.add_argument("--belief-decay", type=float, default=1.0)
+    parser.add_argument("--aux-members", nargs="+", type=Path,
+                        help="extra checkpoints of the same variant whose aux heads are added to the belief")
     parser.add_argument("--belief-robust", action="store_true",
                         help="heavy-tailed per-step likelihood fitted on Replica val unheard (study.localise.ROBUST_BY_PRED_L)")
     parser.add_argument("--belief-calibrated", action="store_true",
@@ -473,7 +512,7 @@ def main():
         if not extras(variant).get("aux_goal") or args.temperature is None:
             parser.error("--aux-diag needs an aux_goal variant and --temperature")
         global AUX_PRED
-        AUX_PRED = [None]
+        AUX_PRED = [None, None]
     device = torch.device("cuda:0")
     if args.checkpoint:
         options = {run_options(c) for c in args.checkpoint}
@@ -499,6 +538,17 @@ def main():
                 load_policy(member, checkpoint, official)
                 members.append(member)
             policy = members[0] if len(members) == 1 else Ensemble(members).eval()
+            if args.aux_members:
+                if len(members) != 1 or args.planner != "belief":
+                    parser.error("--aux-members needs one --checkpoint and --planner belief")
+                extra = []
+                for checkpoint in args.aux_members:
+                    if run_options(checkpoint) != run_options(args.checkpoint[0]):
+                        parser.error("--aux-members differ in evaluation options")
+                    member = build_policy(envs, config, features, variant, device).eval()
+                    load_policy(member, checkpoint, official)
+                    extra.append(member)
+                policy = AuxBundle(policy, extra).eval()
             if len(members) > 1 and (args.save_logits or args.oracle_waypoints):
                 parser.error("--save-logits/--oracle-waypoints are single-policy diagnostics")
         if args.temperature is not None and not args.temperature > 0:
@@ -531,7 +581,8 @@ def main():
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
                                "belief_calibrated": args.belief_calibrated,
-                               "belief_robust": args.belief_robust}
+                               "belief_robust": args.belief_robust,
+                               "aux_members": [str(c) for c in (args.aux_members or [])]}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
         if args.checkpoint and len(args.checkpoint) > 1:
