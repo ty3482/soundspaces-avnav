@@ -35,8 +35,42 @@ def configure_runtime(seed):
     torch.backends.cuda.enable_cudnn_sdp(False)
 
 
+class Ensemble(torch.nn.Module):
+    """Policies of independently trained seeds of one variant acting as one agent.
+
+    Each member keeps its own recurrent state (stacked along the layer axis) and sees the
+    same observations and previous action. The ensemble's action distribution is the
+    normalised mean of the members' log-probabilities (a geometric mean of the members'
+    policies): where members agree it equals each member's policy, where they disagree it
+    is flatter, so it does not sharpen the policy the way a lower temperature does. The
+    value is the members' mean value (only used for the value-error diagnostic).
+    """
+
+    def __init__(self, members):
+        super().__init__()
+        self.members = torch.nn.ModuleList(members)
+        shapes = {recurrent_shape(m) for m in members}
+        if len(shapes) != 1:
+            raise ValueError(f"ensemble members differ in recurrent shape: {shapes}")
+        self.member_layers, self.width = shapes.pop()
+
+    def step(self, observations, state, previous, masks):
+        values, logprobs, states = [], [], []
+        for k, member in enumerate(self.members):
+            part = state[k * self.member_layers:(k + 1) * self.member_layers]
+            hidden, part = member.net(observations, part, previous, masks)
+            logprobs.append(member.action_distribution(hidden).logits)  # normalised log-probs
+            values.append(member.critic(hidden))
+            states.append(part)
+        mean = torch.stack(logprobs).mean(0)
+        return torch.stack(values).mean(0), mean - torch.logsumexp(mean, -1, keepdim=True), torch.cat(states)
+
+
 def initial_state(policy, num_envs, device):
-    layers, width = recurrent_shape(policy)
+    if isinstance(policy, Ensemble):
+        layers, width = policy.member_layers * len(policy.members), policy.width
+    else:
+        layers, width = recurrent_shape(policy)
     state = torch.zeros(layers, num_envs, width, device=device)
     actions = torch.zeros(num_envs, 1, dtype=torch.long, device=device)
     masks = torch.zeros(num_envs, 1, device=device)
@@ -123,6 +157,11 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
     from softmax(logits / temperature): 1 matches ordinary sampling in distribution, values
     towards 0 approach the greedy policy while keeping some randomness to escape loops.
     """
+    if isinstance(policy, Ensemble):
+        if temperature is None:
+            raise ValueError("an ensemble needs --temperature (1.0 = the upstream sampled protocol)")
+        values, logits, state = policy.step(observations, state, previous, masks)
+        return values, torch.multinomial(torch.softmax(logits / temperature, dim=-1), 1), state
     if temperature is None:
         values, actions, _, state = policy.act(
             observations, state, previous, masks, deterministic=not sample)
@@ -240,7 +279,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--checkpoint", type=Path, nargs="+",
+                        help="one checkpoint, or several of the same variant (seed ensemble, see Ensemble)")
     parser.add_argument("--variant", choices=[*SCHEMES, "official", "random"], default="baseline")
     parser.add_argument("--split", default="test_telephone")
     parser.add_argument("--split-path", type=Path)
@@ -276,7 +316,13 @@ def main():
         waypoints=extras(variant).get("waypoints", 0),
     )
     device = torch.device("cuda:0")
-    precision, sharding, cache = run_options(args.checkpoint) if args.checkpoint else ("float32", "scene", False)
+    if args.checkpoint:
+        options = {run_options(c) for c in args.checkpoint}
+        if len(options) != 1:
+            parser.error(f"ensemble members differ in evaluation options: {options}")
+        precision, sharding, cache = options.pop()
+    else:
+        precision, sharding, cache = ("float32", "scene", False)
     if args.eval_sharding:
         sharding = args.eval_sharding
     envs = evaluation_envs(config, sharding)
@@ -288,8 +334,14 @@ def main():
         if args.variant != "random" and not args.oracle_waypoints:
             if args.checkpoint is None:
                 parser.error("--checkpoint is required for trained policies")
-            policy = build_policy(envs, config, features, variant, device).eval()
-            load_policy(policy, args.checkpoint, official)
+            members = []
+            for checkpoint in args.checkpoint:
+                member = build_policy(envs, config, features, variant, device).eval()
+                load_policy(member, checkpoint, official)
+                members.append(member)
+            policy = members[0] if len(members) == 1 else Ensemble(members).eval()
+            if len(members) > 1 and (args.save_logits or args.oracle_waypoints):
+                parser.error("--save-logits/--oracle-waypoints are single-policy diagnostics")
         if args.temperature is not None and not args.temperature > 0:
             parser.error("--temperature must be positive")
         if args.save_logits:
@@ -305,6 +357,9 @@ def main():
             torch.save(torch.cat(LOGITS), args.save_logits)
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
+        if args.checkpoint and len(args.checkpoint) > 1:
+            data["ensemble"] = {"members": [str(c) for c in args.checkpoint],
+                                "pooling": "mean of member log-probabilities, renormalised"}
         write_json(args.out / "metrics.json", data)
         print(json.dumps(data["summary"], sort_keys=True), flush=True)
     finally:
