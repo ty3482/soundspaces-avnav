@@ -11,6 +11,11 @@ sample is drawn instead from the episodes that the formal test (metrics.json of 
 scored as reached by the first run and failed by the second; the clip then shows typical
 cases of that kind, and the talk states how often it happens. The video itself is drawn by
 study/demo_compose.py on CPU.
+
+With --planner NAME OPTIONS_JSON (2026-12-09) the policy NAME acts as the localise-then-plan agent of
+study.evaluate --planner belief, with the same options as its formal test, e.g.
+'{"handover": 0.5, "stop_gate": 0.5, "decay": 0.85, "obstacle_radius": 0.3, "robust": true,
+  "aux_members": ["RUN_DIR_202/best.pth", "RUN_DIR_303/best.pth"]}'.
 """
 
 import argparse
@@ -25,6 +30,7 @@ import torch
 from habitat.datasets import make_dataset
 
 from study.configuration import extras, replica_config, waveform_mode
+import study.evaluate as E
 from study.evaluate import (build_policy, choose_actions, configure_runtime, initial_state,
                             load_policy, run_options)
 from study.features import features_for
@@ -63,8 +69,18 @@ def loudness(observations):
     return [float(np.sqrt(np.mean(wave[c] ** 2))) for c in range(min(2, wave.shape[0]))]
 
 
+class _One:
+    """VectorEnv.call stand-in for one environment (study.evaluate._planner_override)."""
+
+    def __init__(self, env):
+        self.env = env
+
+    def call(self, names, args=None):
+        return [getattr(self.env, n)(**((args or [{}])[k])) for k, n in enumerate(names)]
+
+
 @torch.no_grad()
-def rollout(run_dir, keys, args, out_dir):
+def rollout(run_dir, keys, args, out_dir, plan=None):
     variant = run_dir.name.rsplit("-", 1)[0]
     checkpoint = run_dir / "best.pth"
     config = replica_config(
@@ -73,6 +89,20 @@ def rollout(run_dir, keys, args, out_dir):
         dataset=extras(variant).get("dataset", "replica"),
         waypoints=extras(variant).get("waypoints", 0),
     )
+    planner = None
+    if plan is not None:  # same settings as study.evaluate --planner belief
+        config.defrost()
+        config.STUDY_PLANNER_DEPTH = True
+        config.STUDY_PLANNER_GRAPH = False
+        config.STUDY_PLANNER_OBSTACLE_RADIUS = float(plan.get("obstacle_radius", 0.0))
+        config.STUDY_PLANNER_OBSTACLE_COST = float(plan.get("obstacle_cost", 8.0))
+        config.TASK_CONFIG.TASK.SENSORS = [*config.TASK_CONFIG.TASK.SENSORS, "POINTGOAL_WITH_GPS_COMPASS_SENSOR"]
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.DIMENSIONALITY = 2
+        config.freeze()
+        planner = {"mode": "belief", "handover": float(plan.get("handover", 3.0)), "kappa": 3.0, "sigma": 0.5,
+                   "engage_after": int(plan.get("engage_after", 0)), "decay": float(plan.get("decay", 1.0)),
+                   "min_conf": 0.0, "calibrated": False, "robust": bool(plan.get("robust", False))}
     device = torch.device("cuda:0")
     precision, _, cache = run_options(checkpoint)
     dataset = make_dataset(config.TASK_CONFIG.DATASET.TYPE, config=config.TASK_CONFIG.DATASET)
@@ -90,6 +120,18 @@ def rollout(run_dir, keys, args, out_dir):
             if policy is None:
                 policy = build_policy(_Spaces(env), config, features, variant, device).eval()
                 load_policy(policy, checkpoint)
+                if plan is not None and plan.get("aux_members"):
+                    extra = []
+                    for path in plan["aux_members"]:
+                        member = build_policy(_Spaces(env), config, features, variant, device).eval()
+                        load_policy(member, Path(path))
+                        extra.append(member)
+                    policy = E.AuxBundle(policy, extra).eval()
+            # module globals of study.evaluate used by choose_actions / _planner_override
+            E.AUX_PRED = [None, None] if planner is not None else None
+            E.STOP_GATE = ({"tau": float(plan["stop_gate"]), "source": "aux", "gated_steps": 0}
+                           if plan is not None and plan.get("stop_gate") is not None else None)
+            plans = [E._plan_record()]
             observations = env.reset()
             episode = env.habitat_env.current_episode
             assert (scene_name(episode.scene_id), str(episode.episode_id)) == key
@@ -110,6 +152,9 @@ def rollout(run_dir, keys, args, out_dir):
                 _, action, state = choose_actions(policy, features([observations]), state, previous,
                                                   masks, True, 1.0)
                 pick = int(action.item())
+                if planner is not None:
+                    pick = E._planner_override(_One(env), planner, plans, [observations], [pick])[0]
+                    action = torch.tensor([[pick]], dtype=torch.long, device=device)
                 steps[-1]["action"] = pick
                 observations, _, done, info = env.step(action=pick)
                 previous = action
@@ -118,7 +163,8 @@ def rollout(run_dir, keys, args, out_dir):
                     record(observations)
                     break
             graph = np.stack([n["point"] for _, n in sim.graph.nodes(data=True)]).astype(np.float32)
-            data = {"key": key, "variant": variant, "checkpoint": str(checkpoint),
+            data = {"key": key, "variant": variant, "checkpoint": str(checkpoint), "planner": plan,
+                    "planner_steps": plans[0]["planner_steps"],
                     "sound": episode.info["sound"], "goal": np.asarray(episode.goals[0].position),
                     "start": np.asarray(episode.start_position), "graph": graph, "steps": steps,
                     "success": float(info["success"]), "spl": float(info["spl"]),
@@ -144,6 +190,8 @@ def main():
     ap.add_argument("--pick-seed", type=int, default=0)
     ap.add_argument("--seed", type=int, default=2027)
     ap.add_argument("--contrast", nargs=2, type=Path, metavar=("FIRST_METRICS", "SECOND_METRICS"))
+    ap.add_argument("--planner", nargs=2, metavar=("NAME", "OPTIONS_JSON"),
+                    help="run policy NAME as the localise-then-plan agent with these evaluate options")
     args = ap.parse_args()
     keys = pick_episodes(args.split_path, args.count, args.pick_seed, args.contrast)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -152,7 +200,8 @@ def main():
         name, run = spec.split("=", 1)
         target = args.out / name
         target.mkdir(exist_ok=True)
-        rollout(Path(run), keys, args, target)
+        plan = json.loads(args.planner[1]) if args.planner and args.planner[0] == name else None
+        rollout(Path(run), keys, args, target, plan)
 
 
 if __name__ == "__main__":
