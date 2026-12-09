@@ -148,6 +148,7 @@ def sum_value_error(transitions, gamma):
 
 
 LOGITS = None  # --save-logits: list of per-step logits tensors (diagnostic only)
+AUX_PRED = None  # --aux-diag: the aux goal head's output of the latest decision (diagnostic only)
 
 
 def choose_actions(policy, observations, state, previous, masks, sample, temperature):
@@ -168,6 +169,8 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
         return values, actions, state
     hidden, state = policy.net(observations, state, previous, masks)
     logits = policy.action_distribution(hidden).logits
+    if AUX_PRED is not None:
+        AUX_PRED[0] = policy.aux_goal_head(hidden).detach().float().cpu()
     if LOGITS is not None:
         # raw head output (Categorical.logits is normalised, which hides the logit scale)
         head = getattr(policy.action_distribution, "linear", None)
@@ -194,6 +197,7 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
     result = {}
     histories = [[] for _ in current]
     cells = [[] for _ in current]  # with trace: agent (x, z) before every action
+    auxes = [[] for _ in current]  # with --aux-diag: per step [pred(3), true (distance, bearing)]
     while len(result) < episode_total:
         if trace:
             for i, cell in enumerate(envs.call(["agent_cell"] * len(current))):
@@ -210,6 +214,10 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         else:
             picks = [generator.randrange(actions_per_environment) for _ in current]
             estimates = [0.0] * len(picks)
+        if AUX_PRED is not None:  # diagnostic: (head output, true polar goal) before this action
+            truth = [o["pointgoal_with_gps_compass"] for o in observations]
+            for i in range(len(current)):
+                auxes[i].append([*map(float, AUX_PRED[0][i]), *map(float, truth[i])])
         observations, rewards, finished, infos = map(list, zip(*envs.step(picks)))
         next_episodes = envs.current_episodes() if any(finished) else current
         keep = []
@@ -233,8 +241,11 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
                     }
                     if trace:
                         result[key]["cells"] = cells[i]
+                    if AUX_PRED is not None:
+                        result[key]["aux"] = auxes[i]
                 histories[i] = []
                 cells[i] = []
+                auxes[i] = []
             if episode_key(next_episodes[i]) not in result:
                 keep.append(i)
         if len(result) == episode_total:
@@ -248,6 +259,7 @@ def evaluate(envs, policy, features, device, limit=None, sample=False, seed=2027
         current = [next_episodes[i] for i in keep]
         histories = [histories[i] for i in keep]
         cells = [cells[i] for i in keep]
+        auxes = [auxes[i] for i in keep]
         if policy is not None:
             state = state[:, keep]
             previous = actions[keep]
@@ -300,6 +312,10 @@ def main():
                         help="diagnostic: save every decision's logits (needs --temperature) to this .pt")
     parser.add_argument("--trace", action="store_true",
                         help="also record the agent position before every action (diagnostics)")
+    parser.add_argument("--aux-diag", action="store_true",
+                        help="diagnostic: record the aux goal head's prediction and the true polar goal "
+                             "at every step (adds the pointgoal sensor to the eval envs; the policy "
+                             "does not read it; needs --temperature and an aux_goal variant)")
     parser.add_argument("--dataset", choices=("replica", "mp3d"),
                         help="dataset for --variant official/random (trained variants carry their own)")
     args = parser.parse_args()
@@ -315,6 +331,16 @@ def main():
         dataset=args.dataset or extras(variant).get("dataset", "replica"),
         waypoints=extras(variant).get("waypoints", 0),
     )
+    if args.aux_diag:
+        if not extras(variant).get("aux_goal") or args.temperature is None:
+            parser.error("--aux-diag needs an aux_goal variant and --temperature")
+        config.defrost()
+        config.TASK_CONFIG.TASK.SENSORS = [*config.TASK_CONFIG.TASK.SENSORS, "POINTGOAL_WITH_GPS_COMPASS_SENSOR"]
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
+        config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.DIMENSIONALITY = 2
+        config.freeze()
+        global AUX_PRED
+        AUX_PRED = [None]
     device = torch.device("cuda:0")
     if args.checkpoint:
         options = {run_options(c) for c in args.checkpoint}
