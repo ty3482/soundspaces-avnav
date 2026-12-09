@@ -46,6 +46,26 @@ HALF_EXTENT_M = 60.0
 KAPPA_BY_PRED_L = ((1.0, 6.6), (1.5, 3.6), (2.0, 2.7), (2.5, 2.0), (3.0, 1.7), (float("inf"), 1.1))
 SIGMA_CALIBRATED = 0.55
 
+# --belief-robust (2026-12-09, Replica): heavy-tailed likelihood. On Replica val the aux bearing error
+# is a mixture of a sharp component and ~60% near-uniform outliers (unseen scene apartment_2: 26-60% of
+# steps off by > 90 deg), so a thin-tailed von Mises lets every wrong bearing veto the true cell. Per
+# predicted log1p distance bin (upper bound of l_hat, kappa, bearing outlier weight w, log-distance
+# sigma, distance outlier weight wd), fitted by maximum likelihood (Nelder-Mead) on Replica
+# val_multiple_unheard steps (d >= 0.25 m) of the aux1 Replica final best.pth, seeds 101/202/303, belief
+# runs (runs/diag-loc-v1/final-replica-83a74d4; fit in runs/diag-loc-v1/robust-fit-valU.json).
+# Out-of-sample (val heard) mean log-likelihood per step: -2.87 (kappa 3, sigma 0.5) -> -1.93.
+# Step term: log((1-w) VM(err; kappa) + w / 2pi) + log((1-wd) N(r; sigma) + wd / 4), r = log1p d - l_hat.
+ROBUST_BY_PRED_L = ((0.7, 478.67, 0.620, 0.165, 0.416), (1.2, 76.02, 0.625, 0.653, 0.0),
+                    (1.7, 83.18, 0.569, 0.435, 0.0), (2.2, 50.73, 0.637, 0.304, 0.057),
+                    (float("inf"), 38.53, 0.303, 0.174, 0.047))
+
+
+def _log_i0e(k):
+    """log(I0(k) exp(-k)), stable for large k."""
+    if k < 50:
+        return math.log(float(np.i0(k))) - k
+    return -0.5 * math.log(2 * math.pi * k) + math.log1p(1 / (8 * k))
+
 
 def goal_world(x, z, heading_deg, rho, phi):
     a = math.radians(heading_deg) - phi
@@ -62,10 +82,11 @@ class BeliefGrid:
     head. kappa and sigma are fixed beforehand from study.aux_diag on validation at 1M steps
     (not tuned on the evaluation episodes)."""
 
-    def __init__(self, origin, cell, kappa, sigma, decay=1.0, calibrated=False):
+    def __init__(self, origin, cell, kappa, sigma, decay=1.0, calibrated=False, robust=False):
         self.origin, self.cell, self.kappa, self.sigma = np.asarray(origin, float), float(cell), kappa, sigma
         self.decay = decay  # < 1: older poses' evidence fades (logp *= decay before each update)
         self.calibrated = calibrated
+        self.robust = robust
         if calibrated:
             self.sigma = SIGMA_CALIBRATED
         n = int(HALF_EXTENT_M / cell)
@@ -91,6 +112,14 @@ class BeliefGrid:
             self.logp *= self.decay
         dx, dz = self.gx - x, self.gz - z
         dist = np.hypot(dx, dz)
+        if self.robust:
+            _, k, w, sig, wd = next(row for row in ROBUST_BY_PRED_L if l_hat < row[0])
+            wd = max(wd, 1e-3)  # floor: a fitted 0 would let one distance outlier give a cell -inf forever
+            vm = np.exp(k * (np.cos(np.arctan2(dz, dx) - bearing) - 1) - _log_i0e(k)) / (2 * math.pi)
+            r = np.log1p(dist) - l_hat
+            gauss = np.exp(-r ** 2 / (2 * sig ** 2)) / (math.sqrt(2 * math.pi) * sig)
+            self.logp += np.log((1 - w) * vm + w / (2 * math.pi)) + np.log((1 - wd) * gauss + wd / 4.0)
+            return
         self.logp += kappa * np.cos(np.arctan2(dz, dx) - bearing)
         self.logp -= (np.log1p(dist) - l_hat) ** 2 / (2 * self.sigma ** 2)
 
