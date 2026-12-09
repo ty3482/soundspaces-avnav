@@ -214,6 +214,8 @@ def outcome(data):
         return f"reached in {n} steps"
     if n >= 500:
         return "out of time (500 steps)"
+    if data["distance_to_goal"] <= 0.55:  # 0.5 m grid: one cell from the source
+        return "stopped one step short"
     return f"stopped {data['distance_to_goal']:.1f} m away"
 
 
@@ -345,23 +347,20 @@ def frames_contrast_card(font, card, seconds=5.0):
               "bars": [[label, percent, "ours"|"other"|"base"], ...], "bars_title": str}"""
     img = Image.new("RGB", (W, H), PAGE)
     d = ImageDraw.Draw(img)
-    d.text((W / 2, 70), f"AV-Nav fails, ours reaches: {card['only_ours']} of {card['episodes']:,} test episodes",
+    d.text((W / 2, 70), f"Same {card['episodes']:,} test episodes: ours reaches {card['only_ours']} that AV-Nav misses",
            font=font["mid"], fill=INK, anchor="mm")
-    d.text((W / 2, 128), f"the other way round: {card['only_base']}", font=font["lab"], fill=SOFT, anchor="mm")
+    d.text((W / 2, 128), f"AV-Nav reaches {card['only_base']} that ours misses · one seed of each", font=font["lab"],
+           fill=SOFT, anchor="mm")
     d.text((W / 2, 222), card["bars_title"], font=font["lab"], fill=SOFT, anchor="mm")
     x0, x1 = 600, 1360
-    colors = {"ours": AZ, "other": INK, "base": BASE}
+    colors = {"ours": AZ, "other": (60, 58, 52), "base": BASE}
     for k, (name, value, kind) in enumerate(card["bars"]):
         y = 280 + k * 112
         color = colors[kind]
         d.text((x0 - 30, y + 32), name, font=font["mid"], fill=color, anchor="rm")
         d.rounded_rectangle((x0, y, x1, y + 64), radius=12, fill=TILE)
-        if kind == "other":  # reported by a paper, not re-run by us: outlined bar
-            d.rounded_rectangle((x0, y, x0 + (x1 - x0) * value / 100, y + 64), radius=12, fill=PAGE,
-                                outline=color, width=4)
-        else:
-            d.rounded_rectangle((x0, y, x0 + (x1 - x0) * value / 100, y + 64), radius=12, fill=color)
-        d.text((x0 + (x1 - x0) * value / 100 + 24, y + 32), f"{value:.0f}%", font=font["mid"], fill=color,
+        d.rounded_rectangle((x0, y, x0 + (x1 - x0) * value / 100, y + 64), radius=12, fill=color)
+        d.text((x0 + (x1 - x0) * value / 100 + 24, y + 32), f"{int(value + 0.5)}%", font=font["mid"], fill=color,
                anchor="lm")
     frame = np.asarray(img)
     for _ in range(int(seconds * FPS)):
