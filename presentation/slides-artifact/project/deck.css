@@ -32,7 +32,7 @@ section {
    under the group headers, a rule under the header row, ours last behind a rule */
 .tb { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; border-bottom: 3px solid var(--ink); }
 .tr { display: flex; }
-.tr p { margin: 0; font-size: 36px; line-height: 1.15; padding: 5px 16px; white-space: nowrap; box-sizing: border-box; color: var(--ink); }
+.tr p { margin: 0; font-size: 36px; line-height: 1.15; padding: 7px 16px; white-space: nowrap; box-sizing: border-box; color: var(--ink); }
 .tr .c0 { width: 405px; }
 .tr .c1 { width: 134px; text-align: right; }
 .tr .c2 { width: 186px; text-align: right; }

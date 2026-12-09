@@ -23,7 +23,7 @@ from study.final_table import LADDERS, RUNS, interval, per_seed  # noqa: E402
 INK, SOFT, LINE, PAGE = "#1B1B17", "#55524A", "#E2DED5", "#FCFBF9"
 STEPS = ["#B2B1AB", "#8DC1EC", "#3D97DF", "#0077D0"]
 BEST_PUBLISHED = {"Replica": 63.3, "MP3D": 52.2}  # ASGF-Nav (arXiv 2604.02389), never-heard test SPL
-LABELS = ["AV-Nav (retrained)", "+ two-ear cues", "+ map & bigger memory", "+ exploration (tuned)"]
+LABELS = ["AV-Nav (retrained)", "+ two-ear cues", "+ map & bigger memory", "+ less random policy"]
 TITLES = {"Replica": "Replica", "MP3D": "Matterport3D"}
 
 
@@ -56,11 +56,14 @@ def main():
         font_manager.fontManager.addfont(str(f))
     plt.rcParams.update({"font.family": "IBM Plex Sans", "font.size": 26, "text.color": INK,
                          "figure.facecolor": PAGE, "axes.facecolor": PAGE})
-    # Canvas = the slide box (1664 x 560 px); 26 pt = 36 px on the slide, 22 pt = 30 px.
-    W, H = 1664, 560
+    # Canvas = the slide box (1664 x 520 px); 26 pt = 36 px on the slide, 22 pt = 30 px.
+    W, H = 1664, 520
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
-    label_w, gap, top, bottom = 440, 56, 78, 66
-    panel_w = (W - label_w - gap) / 2
+    # OFF shifts the whole drawing right and RIGHT reserves room for the last delta label, so the
+    # content (labels to the rightmost delta) sits centred in the slide box
+    OFF, RIGHT = 72, 8
+    label_w, gap, top, bottom = 440, 56, 74, 62
+    panel_w = (W - OFF - RIGHT - label_w - gap) / 2
     rows = len(LABELS)
     row_h = (H - top - bottom) / rows
     # blue = ours everywhere in the talk (video, table, KPI cards); grey = AV-Nav
@@ -68,13 +71,13 @@ def main():
     base_grey = "#B9B4A9"
     for i, text in enumerate(LABELS):
         y = H - top - (i + 0.5) * row_h
-        fig.text(0, y / H, text.replace("\n", " "), ha="left", va="center", fontsize=26,
+        fig.text(OFF / W, y / H, text.replace("\n", " "), ha="left", va="center", fontsize=26,
                  color=INK if i else SOFT)
     report, xmax = {}, 95
     for k, column in enumerate(("Replica", "MP3D")):
         values, deltas = ladder(column)
         report[column] = (values, deltas)
-        x0 = label_w + k * (panel_w + gap)
+        x0 = OFF + label_w + k * (panel_w + gap)
         ax = fig.add_axes([x0 / W, bottom / H, panel_w / W, (H - top - bottom) / H])
         ax.set_xlim(0, xmax)
         ax.set_ylim(rows - 0.5, -0.5)

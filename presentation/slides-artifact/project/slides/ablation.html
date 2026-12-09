@@ -4,13 +4,13 @@
 <div class="pg"></div>
 <h2 class="t">Two-ear cues and a map each add 12–17 SPL</h2>
 <div class="col grow" style="justify-content:space-evenly">
-<img src="/_blob/4bde85a2137484973d510758ee578e4f" alt="Horizontal bars of test SPL on unheard sounds, adding one change at a time; Replica panel left, Matterport3D panel right; our additions in blue, the AV-Nav start in grey. AV-Nav retrained: 42.6 and 23.2. Plus two-ear cues: 59.9 (+17.3) and 36.6 (+13.4). Plus a map and a bigger memory (2-layer GRU): 72.4 (+12.4) and 50.0 (+13.4). Plus exploration (entropy bonus) tuned on validation: 72.4 (+0) and 65.3 (+15.3). A dashed vertical line in each panel marks the best published score, 63.3 and 52.2." style="width:1664px; height:560px; object-fit:contain">
-<p class="x soft" style="align-self:center">Test SPL on unheard sounds · mean of 3–5 seeds · each gain: paired 95% CI above 0</p>
-<p class="s" style="align-self:center"><b class="az">Did not help</b> <span class="soft">· pretrained vision &amp; audio encoders · Transformer memory</span></p>
+<img src="/_blob/9de70176a3de82343adfd699dc068951" alt="Horizontal bars of test SPL on unheard sounds, adding one change at a time; Replica panel left, Matterport3D panel right; our additions in blue, the AV-Nav start in grey. AV-Nav retrained: 42.6 and 23.2. Plus two-ear cues: 59.9 (+17.3) and 36.6 (+13.4). Plus a map and a bigger memory (2-layer GRU): 72.4 (+12.4) and 50.0 (+13.4). Plus a less random policy (smaller PPO entropy bonus, chosen on validation; Replica keeps the default): 72.4 (+0) and 65.3 (+15.3). A dashed vertical line in each panel marks the best published score, 63.3 and 52.2." style="width:1664px; height:520px; object-fit:contain">
+<p class="x soft" style="align-self:center; margin-top:20px">Test SPL on unheard sounds · mean of 3–5 seeds · each nonzero gain: paired 95% CI above 0</p>
+<p class="s" style="align-self:center; margin-top:22px"><b class="az">Did not help</b> <span class="soft">· pretrained vision &amp; audio encoders · Transformer memory</span></p>
 </div>
 <aside>- We start from AV-Nav, retrained by us; it already beats its paper number. Then we add one change at a time, each with several seeds.
 - First, two-ear cues: the loudness and timing differences between the ears. They give the direction, whatever the sound is. Plus 17 points on Replica, 13 on Matterport.
 - Second, a map of where the agent has been, with a bigger memory: another 12 to 13.
-- On Matterport, more exploration, tuned on validation, adds 15 more.
+- Last, a smaller entropy bonus makes the policy less random, so it wastes fewer steps. Chosen on validation, it adds 15 on Matterport; Replica keeps the default.
 - Pretrained vision and audio encoders, or a Transformer memory, did not help.</aside>
 </section>
