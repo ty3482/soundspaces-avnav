@@ -35,6 +35,27 @@ SIZE, KEY = 31, "spatial_map"  # default side; STUDY_SPATIAL_MAP_SIZE overrides 
 # heights are measured from 1.10 m below the camera and the bands leave >= 0.13 m margin.
 CAMERA_HEIGHT, MAX_DEPTH, HFOV, STRIDE = 1.10, 10.0, 90.0, 4
 OBSTACLE_BAND, FLOOR_TOP = (0.25, 1.5), 0.12
+EDGE_ALONG, EDGE_ACROSS = 0.3, 0.25  # half-extent (cells) of the box around an edge midpoint (STUDY_PLANNER_EDGE_COST)
+
+
+def edge_key(a, b):
+    """Undirected edge between two adjacent map cells."""
+    return (a, b) if a <= b else (b, a)
+
+
+def depth_edges(u, v):
+    """Edges between 4-adjacent lattice cells (integer coordinates) blocked by obstacle points at map
+    coordinates (u, v) in cells: a point blocks the edge whose midpoint box (EDGE_ALONG along the edge,
+    EDGE_ACROSS across it) contains it."""
+    out = set()
+    u, v = np.asarray(u, dtype=np.float64), np.asarray(v, dtype=np.float64)
+    i, j = np.floor(u).astype(int), np.rint(v).astype(int)  # edges (i, j)-(i+1, j)
+    keep = (np.abs(u - (i + 0.5)) <= EDGE_ALONG) & (np.abs(v - j) <= EDGE_ACROSS)
+    out.update(((a, b), (a + 1, b)) for a, b in set(zip(i[keep].tolist(), j[keep].tolist())))
+    i, j = np.rint(u).astype(int), np.floor(v).astype(int)  # edges (i, j)-(i, j+1)
+    keep = (np.abs(v - (j + 0.5)) <= EDGE_ALONG) & (np.abs(u - i) <= EDGE_ACROSS)
+    out.update(((a, b), (a, b + 1)) for a, b in set(zip(i[keep].tolist(), j[keep].tolist())))
+    return out
 
 
 def level_db(observations):
@@ -60,6 +81,12 @@ class SpatialMapMixin:
         # lies within this fraction of a cell from the cell centre (navigation nodes sit at centres),
         # so walls beside a traversable node do not mark the node; 0 = any point in the cell
         self._obstacle_radius = float(config.get("STUDY_PLANNER_OBSTACLE_RADIUS", 0.0))
+        # STUDY_PLANNER_EDGE_COST (2026-12-10): walls usually stand between two navigation nodes, i.e. on
+        # the edge, so with an obstacle radius they mark no cell and the planner learns of them only by
+        # bumping into every edge in turn (val trace: out-and-back detours). A depth obstacle point near the
+        # middle of the segment joining two adjacent nodes (EDGE_ALONG / EDGE_ACROSS cells) marks that
+        # edge; the map planner adds this cost to crossing a marked edge the agent has not walked. 0 = off.
+        self._edge_cost = float(config.get("STUDY_PLANNER_EDGE_COST", 0.0))
         self._size = int(config.get("STUDY_SPATIAL_MAP_SIZE", SIZE))
         assert self._size % 2 == 1, "the map is centred on the agent: odd side length"
         if self._map_on:
@@ -79,6 +106,7 @@ class SpatialMapMixin:
             return observations
         self._visits, self._levels, self._points, self._bumps = {}, {}, {}, set()
         self._obstacle, self._free = set(), set()
+        self._edges_seen, self._traversed = set(), set()
         self._origin = self._pose()[1]
         return self._map_record(observations)
 
@@ -89,6 +117,11 @@ class SpatialMapMixin:
             node, _, heading = self._pose()
             if node == before:
                 self._bumps.add((node, heading))
+            elif self._edge_cost > 0:
+                graph = self.habitat_env.sim.graph
+                a, b = (graph.nodes[n]["point"] for n in (before, node))
+                self._traversed.add(edge_key(self._world_cell(float(a[0]), float(a[2])),
+                                             self._world_cell(float(b[0]), float(b[2]))))
         return self._map_record(observations)
 
     def _map_record(self, observations):
@@ -131,6 +164,9 @@ class SpatialMapMixin:
             self._obstacle.add(cell)
         for x, z in zip(wx[floor], wz[floor]):
             self._free.add(self._world_cell(x, z))
+        if self._edge_cost > 0:
+            self._edges_seen.update(depth_edges((wx[obstacle] - self._origin[0]) / self._cell,
+                                                (wz[obstacle] - self._origin[1]) / self._cell))
 
     def _render(self, here, heading, level):
         size = self._size

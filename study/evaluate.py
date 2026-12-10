@@ -491,6 +491,8 @@ def main():
     parser.add_argument("--obstacle-radius", type=float, default=0.0,
                         help="depth obstacle marks a cell only within this fraction of a cell of its centre")
     parser.add_argument("--obstacle-cost", type=float, default=8.0)
+    parser.add_argument("--edge-cost", type=float, default=0.0,
+                        help="map planner: extra cost of crossing an edge that depth saw blocked (0 = off)")
     parser.add_argument("--stop-gate", type=float,
                         help="remove STOP while the source distance estimate exceeds this many metres")
     parser.add_argument("--stop-gate-source", choices=("aux", "true"), default="aux",
@@ -542,6 +544,7 @@ def main():
         config.STUDY_PLANNER_GRAPH = bool(args.planner_graph)
         config.STUDY_PLANNER_OBSTACLE_RADIUS = args.obstacle_radius
         config.STUDY_PLANNER_OBSTACLE_COST = args.obstacle_cost
+        config.STUDY_PLANNER_EDGE_COST = args.edge_cost
         config.freeze()
     if args.stop_gate is not None:
         if args.temperature is None or (args.stop_gate_source == "aux" and not extras(variant).get("aux_goal")):
@@ -654,6 +657,7 @@ def main():
                                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
                                "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
+                               "edge_cost": args.edge_cost,
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
                                "belief_calibrated": args.belief_calibrated,

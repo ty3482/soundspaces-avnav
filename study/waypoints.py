@@ -178,6 +178,10 @@ class WaypointMixin:
                 return getattr(self, "_obstacle_cost", OBSTACLE_COST)
             return UNKNOWN_COST
 
+        edge_cost = getattr(self, "_edge_cost", 0.0)
+        if edge_cost > 0:  # STUDY_PLANNER_EDGE_COST (study.spatial_map): depth-marked edges not walked
+            marked = self._edges_seen - self._traversed
+
         best = {start: 0.0}
         first = {start: None}
         heap = [(0.0, start)]
@@ -194,6 +198,8 @@ class WaypointMixin:
                 if (cell, nxt) in blocked:
                     continue
                 nd = d + cost(nxt)
+                if edge_cost > 0 and ((cell, nxt) if cell <= nxt else (nxt, cell)) in marked:
+                    nd += edge_cost
                 if nd < best.get(nxt, float("inf")):
                     best[nxt] = nd
                     first[nxt] = nxt if cell == start else first[cell]
