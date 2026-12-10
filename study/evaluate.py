@@ -430,6 +430,8 @@ def _planner_override(envs, planner, plans, observations, picks):
                 rec.setdefault("target_err", []).append(round(math.hypot(target[0] - gx, target[1] - gz), 2))
         far = (target is not None and math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
                and rec["steps"] > planner["engage_after"])
+        if far and planner.get("max_dist", 0) > 0 and math.hypot(target[0] - x, target[1] - z) > planner["max_dist"]:
+            far = False  # --planner-max-dist: beyond it the aux bearing is unreliable; the policy acts
         targets.append({"target": list(target)} if far else None)
     need = [i for i, t in enumerate(targets) if t is not None]
     if not need:
@@ -509,6 +511,8 @@ def main():
     parser.add_argument("--scan-radius", type=int, default=0,
                         help="map planner: turn in place to see all four headings before a path through unseen "
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
+    parser.add_argument("--planner-max-dist", type=float, default=0.0,
+                        help="planner acts only while its target is within this many metres (0 = no limit)")
     parser.add_argument("--belief-target", choices=("map", "median"), default="map",
                         help="planner target: belief maximum (map) or the cell minimising expected distance (median)")
     parser.add_argument("--belief-temper", type=float, default=1.0,
@@ -667,7 +671,8 @@ def main():
                 "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                 "engage_after": args.engage_after, "decay": args.belief_decay,
                 "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated,
-                "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper},
+                "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
+                "max_dist": args.planner_max_dist},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -684,6 +689,7 @@ def main():
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
                                "belief_target": args.belief_target, "belief_temper": args.belief_temper,
+                               "planner_max_dist": args.planner_max_dist,
                                "belief_calibrated": args.belief_calibrated,
                                "belief_robust": args.belief_robust,
                                "belief_robust_table": ROBUST_TABLE,
