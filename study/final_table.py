@@ -30,17 +30,24 @@ OURS = {
 # Localise-then-plan agent (policy with goal head + belief over source cells + planner on the agent's
 # own depth map); configurations fixed on validation before any test run. Replica = v2 (the 10th
 # validation candidate: robust likelihood, aux heads of the other two seeds, handover 0.5 m, STOP gate).
+# Heard (telephone) column: telephone-trained aux policies (runs/tel-5m-v2, commit b58b7ce), as in the
+# published heard protocol; arm chosen by mean val_telephone SPL (Replica comb, MP3D final), tested once.
 OURS_LOC = {
-    "Replica heard": ("loc:", "T", "final-tel/raux1-{seed}-final", "101 202 303"),
+    "Replica heard": ("loc:", "T", "testtelaux-b58b7ce/traux1-{seed}-comb", "101 202 303"),
     "Replica unheard": ("loc:", "U", "final-replica2-522cb28/raux1-{seed}-comb", "101 202 303"),
-    "MP3D heard": ("loc:", "T", "final-tel/aux1-{seed}-final", "101 202 303"),
+    "MP3D heard": ("loc:", "T", "testtelaux-b58b7ce/taux1-{seed}-final", "101 202 303"),
     "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-belief", "101 202 303"),
+}
+# The multi-sound localise-then-plan models (never trained on the telephone) on the telephone test.
+OURS_LOC_MULTI_TEL = {
+    "Replica heard": ("loc:", "T", "final-tel/raux1-{seed}-final", "101 202 303"),
+    "MP3D heard": ("loc:", "T", "final-tel/aux1-{seed}-final", "101 202 303"),
 }
 # Same checkpoints without the planner (policy alone).
 OURS_LOC_POLICY = {
-    "Replica heard": ("loc:", "T", "final-tel/raux1-{seed}-none", "101 202 303"),
+    "Replica heard": ("loc:", "T", "testtelaux-b58b7ce/traux1-{seed}-none", "101 202 303"),
     "Replica unheard": ("loc:", "U", "final-replica-83a74d4/raux1-{seed}-none", "101 202 303"),
-    "MP3D heard": ("loc:", "T", "final-tel/aux1-{seed}-none", "101 202 303"),
+    "MP3D heard": ("loc:", "T", "testtelaux-b58b7ce/taux1-{seed}-none", "101 202 303"),
     "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-none", "101 202 303"),
 }
 BASELINE = {
@@ -108,6 +115,9 @@ LADDERS = {
                                     "MP3D": ("results-tel2-T1", "T", "mp3d_tel_cnnbin_gru2_map", "101 202 303")}),
         ("+ entropy chosen on validation", {"Replica": ("results-tel2-T1", "T", "tel_cnnbin_gru2_map", "101 202 303"),
                                             "MP3D": ("results-tel2-T1", "T", "mp3d_tel_cnnbin_gru2_map_ent02", "101 202 303")}),
+        ("+ goal head (policy alone)", {"Replica": OURS_LOC_POLICY["Replica heard"],
+                                        "MP3D": OURS_LOC_POLICY["MP3D heard"]}),
+        ("+ localise & plan", {"Replica": OURS_LOC["Replica heard"], "MP3D": OURS_LOC["MP3D heard"]}),
     ],
 }
 
@@ -173,6 +183,13 @@ def main():
             report["missing"] += [f"{results}/{config}-{s} test{split}" for s in missing]
             cells.append(fmt_cell(list(got.values())))
         print(f"| {row} | " + " | ".join(cells) + " |")
+    cells = []
+    for col, (results, split, config, seeds) in OURS_LOC_MULTI_TEL.items():
+        got, missing = per_seed(a.runs, results, config, seeds.split(), split)
+        report["main"][f"multi-sound localise-then-plan on telephone|{col}"] = {"config": config, "seeds": got}
+        cells.append(f"{col} {fmt_cell(list(got.values()))}")
+    print("\nMulti-sound localise-then-plan models (never trained on the telephone) on the telephone test: "
+          + "; ".join(cells))
 
     for task, rows in LADDERS.items():
         print(f"\n## Ladder ({task}); Δ vs row above, paired by seed, 95% t-interval\n")

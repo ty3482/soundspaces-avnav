@@ -1,0 +1,1611 @@
+{
+ "training": {
+  "mp3d_tel_cnnbin_gru2_map_ent02_aux1-101": {
+   "run_dir": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101",
+   "recipe": {
+    "variant": "mp3d_tel_cnnbin_gru2_map_ent02_aux1",
+    "seed": 101,
+    "steps": 4999500,
+    "bc_steps": 0,
+    "steps_per_update": 750,
+    "updates": 6666,
+    "ppo_optimizer_updates": 26664,
+    "bc_optimizer_updates": 0,
+    "environment_config": "BASE_TASK_CONFIG_PATH: configs/audionav/av_nav/mp3d/audiogoal.yaml\nCHECKPOINT_FOLDER: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/data\nCHECKPOINT_INTERVAL: 50\nCMD_TRAILING_OPTS: []\nDEBUG: false\nDISPLAY_RESOLUTION: 128\nENV_NAME: AudioNavRLEnv\nEVAL:\n  SPLIT: train_telephone\n  USE_CKPT_CONFIG: false\nEVAL_CKPT_PATH_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/data\nEXTRA_RGB: false\nLOG_FILE: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/train.log\nLOG_INTERVAL: 10\nNUM_PROCESSES: 5\nNUM_UPDATES: 6666\nRL:\n  DISTANCE_REWARD_SCALE: 1.0\n  PPO:\n    clip_param: 0.1\n    entropy_coef: 0.02\n    eps: 1.0e-05\n    gamma: 0.99\n    hidden_size: 512\n    lr: 0.00025\n    max_grad_norm: 0.5\n    num_mini_batch: 1\n    num_steps: 150\n    ppo_epoch: 4\n    reward_window_size: 50\n    tau: 0.95\n    use_gae: true\n    use_linear_clip_decay: true\n    use_linear_lr_decay: true\n    value_loss_coef: 0.5\n  SLACK_REWARD: -0.01\n  SUCCESS_REWARD: 10.0\n  TIME_DIFF: false\n  WITH_DISTANCE_REWARD: true\n  WITH_TIME_PENALTY: true\nSEED: 101\nSENSORS: &id001\n- RGB_SENSOR\n- DEPTH_SENSOR\nSIMULATOR_GPU_ID: 0\nSTUDY_SPATIAL_MAP: true\nSTUDY_SPATIAL_MAP_DEPTH: false\nSTUDY_SPATIAL_MAP_SIZE: 31\nTASK_CONFIG:\n  DATASET:\n    CONTENT_SCENES:\n    - 17DRP5sb8fy\n    - 1LXtFkjw3qL\n    - 29hnd4uzFmX\n    - 2n8kARJN3HM\n    - 5LpN3gDmAk7\n    - 5q7pvUzZiYa\n    - 759xd9YjKW5\n    - 7y3sRwLe3Va\n    - 82sE5b5pLXE\n    - 8WUmhLawc2A\n    - B6ByNegPMKs\n    - D7G3Y4RVNrH\n    - D7N2EKCX4Sj\n    - E9uDoFAP3SH\n    - EDJbREhghzL\n    - GdvgFV5R1Z5\n    - HxpKQynjfin\n    - JF19kD82Mey\n    - JeFG25nYj2p\n    - JmbYfDe2QKZ\n    - PX4nDJXEHrG\n    - Pm6F8kyY3z2\n    - PuKPg4mmafe\n    - S9hNv5qa7GM\n    - SN83YJsR3w2\n    - ULsKaCPVFJR\n    - Uxmj2M2itWa\n    - V2XKFyX4ASd\n    - VFuaQ6m2Qom\n    - VLzqgDo317F\n    - VVfe2KiqLaN\n    - Vvot9Ly1tCj\n    - VzqfbhrpDEA\n    - XcA2TqTSSAj\n    - YmJkqBEsHnH\n    - ZMojNkEp431\n    - aayBHfsNo7d\n    - ac26ZMwG7aT\n    - b8cTxDM8gDG\n    - cV4RVeZvu5T\n    - e9zR4mvMWw7\n    - gTV8FGcVJC9\n    - i5noydFURQK\n    - jh4fc5c5qoQ\n    - kEZ7cmS4wCh\n    - mJXqzFtmKg4\n    - p5wJjkQkbXX\n    - pRbA3pwrgk9\n    - qoiz87JEwZ2\n    - r1Q1Z4BcV1o\n    - r47D5H71a5s\n    - rPc6DW4iMge\n    - s8pcmisQ38h\n    - sKLMLpTHeUy\n    - sT4fr6TAbpF\n    - uNb9QFRL6hY\n    - ur6pFq6Qu1A\n    - vyrNrziPKCB\n    DATA_PATH: data/datasets/audionav/mp3d/{version}/{split}/{split}.json.gz\n    SCENES_DIR: data/scene_datasets/mp3d\n    SPLIT: train_telephone\n    TYPE: AudioNav\n    VERSION: v1\n  ENVIRONMENT:\n    ITERATOR_OPTIONS:\n      CYCLE: true\n      GROUP_BY_SCENE: true\n      MAX_SCENE_REPEAT_EPISODES: -1\n      MAX_SCENE_REPEAT_STEPS: 10000\n      NUM_EPISODE_SAMPLE: -1\n      SHUFFLE: false\n      STEP_REPETITION_RANGE: 0.2\n    MAX_EPISODE_SECONDS: 0\n    MAX_EPISODE_STEPS: 500\n  PYROBOT:\n    BASE_CONTROLLER: proportional\n    BASE_PLANNER: none\n    BUMP_SENSOR:\n      TYPE: PyRobotBumpSensor\n    DEPTH_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      MAX_DEPTH: 5.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      TYPE: PyRobotDepthSensor\n      WIDTH: 640\n    LOCOBOT:\n      ACTIONS:\n      - BASE_ACTIONS\n      - CAMERA_ACTIONS\n      BASE_ACTIONS:\n      - go_to_relative\n      - go_to_absolute\n      CAMERA_ACTIONS:\n      - set_pan\n      - set_tilt\n      - set_pan_tilt\n    RGB_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      TYPE: PyRobotRGBSensor\n      WIDTH: 640\n    ROBOT: locobot\n    ROBOTS:\n    - locobot\n    SENSORS:\n    - RGB_SENSOR\n    - DEPTH_SENSOR\n    - BUMP_SENSOR\n  SEED: 101\n  SIMULATOR:\n    ACTION_SPACE_CONFIG: v0\n    AGENTS:\n    - AGENT_0\n    AGENT_0:\n      ANGULAR_ACCELERATION: 12.56\n      ANGULAR_FRICTION: 1.0\n      COEFFICIENT_OF_RESTITUTION: 0.0\n      HEIGHT: 1.5\n      IS_SET_START_STATE: false\n      LINEAR_ACCELERATION: 20.0\n      LINEAR_FRICTION: 0.5\n      MASS: 32.0\n      RADIUS: 0.1\n      SENSORS: *id001\n      START_POSITION:\n      - 0\n      - 0\n      - 0\n      START_ROTATION:\n      - 0\n      - 0\n      - 0\n      - 1\n    AUDIO:\n      BINAURAL_RIR_DIR: tar:data/binaural_rirs_tar\n      EVERLASTING: true\n      GRAPH_FILE: graph.pkl\n      HAS_DISTRACTOR_SOUND: false\n      METADATA_DIR: data/metadata\n      POINTS_FILE: points.txt\n      RIR_SAMPLING_RATE: 16000\n      SCENE: ''\n      SOURCE_SOUND_DIR: data/sounds/1s_all\n    CONTINUOUS_VIEW_CHANGE: false\n    DEFAULT_AGENT_ID: 0\n    DEPTH_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      MAX_DEPTH: 10.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimDepthSensor\n      WIDTH: 128\n    FORWARD_STEP_SIZE: 1.0\n    GRID_SIZE: 1.0\n    HABITAT_SIM_V0:\n      ALLOW_SLIDING: true\n      ENABLE_PHYSICS: false\n      GPU_DEVICE_ID: 0\n      GPU_GPU: false\n      PHYSICS_CONFIG_FILE: ./data/default.physics_config.json\n    RGB_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimRGBSensor\n      WIDTH: 128\n    SCENE: data/scene_datasets/habitat-test-scenes/van-gogh-room.glb\n    SCENE_DATASET: mp3d\n    SCENE_OBSERVATION_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/data/observations-habitat017-mp3d-v1\n    SEED: 100\n    SEMANTIC_SENSOR:\n      HEIGHT: 480\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimSemanticSensor\n      WIDTH: 640\n    TILT_ANGLE: 15\n    TURN_ANGLE: 10\n    TYPE: SoundSpacesSim\n    USE_RENDERED_OBSERVATIONS: true\n    USE_SYNC_VECENV: false\n    VIEW_CHANGE_FPS: 10\n  TASK:\n    ACTIONS:\n      ANSWER:\n        TYPE: AnswerAction\n      LOOK_DOWN:\n        TYPE: LookDownAction\n      LOOK_UP:\n        TYPE: LookUpAction\n      MOVE_FORWARD:\n        TYPE: MoveForwardAction\n      STOP:\n        TYPE: StopAction\n      TELEPORT:\n        TYPE: TeleportAction\n      TURN_LEFT:\n        TYPE: TurnLeftAction\n      TURN_RIGHT:\n        TYPE: TurnRightAction\n    ANSWER_ACCURACY:\n      TYPE: AnswerAccuracy\n    AUDIOGOAL_SENSOR:\n      TYPE: AudioGoalSensor\n    COLLISIONS:\n      TYPE: Collisions\n    COMPASS_SENSOR:\n      TYPE: CompassSensor\n    CORRECT_ANSWER:\n      TYPE: CorrectAnswer\n    DISTANCE_TO_GOAL:\n      DISTANCE_TO: POINT\n      TYPE: DistanceToGoal\n    EPISODE_INFO:\n      TYPE: EpisodeInfo\n    GOAL_SENSOR_UUID: audiogoal\n    GPS_SENSOR:\n      DIMENSIONALITY: 2\n      TYPE: GPSSensor\n    HEADING_SENSOR:\n      TYPE: HeadingSensor\n    IMAGEGOAL_SENSOR:\n      TYPE: ImageGoalSensor\n    INSTRUCTION_SENSOR:\n      TYPE: InstructionSensor\n    INSTRUCTION_SENSOR_UUID: instruction\n    MEASUREMENTS:\n    - DISTANCE_TO_GOAL\n    - NORMALIZED_DISTANCE_TO_GOAL\n    - SUCCESS\n    - SPL\n    - SOFT_SPL\n    - NUM_ACTION\n    - SUCCESS_WEIGHTED_BY_NUM_ACTION\n    NORMALIZED_DISTANCE_TO_GOAL:\n      TYPE: NormalizedDistanceToGoal\n    NUM_ACTION:\n      TYPE: NA\n    OBJECTGOAL_SENSOR:\n      GOAL_SPEC: TASK_CATEGORY_ID\n      GOAL_SPEC_MAX_VAL: 50\n      TYPE: ObjectGoalSensor\n    POINTGOAL_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalSensor\n    POINTGOAL_WITH_GPS_COMPASS_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalWithGPSCompassSensor\n    POSSIBLE_ACTIONS:\n    - STOP\n    - MOVE_FORWARD\n    - TURN_LEFT\n    - TURN_RIGHT\n    PROXIMITY_SENSOR:\n      MAX_DETECTION_RADIUS: 2.0\n      TYPE: ProximitySensor\n    QUESTION_SENSOR:\n      TYPE: QuestionSensor\n    SENSORS:\n    - SPECTROGRAM_SENSOR\n    - AUDIOGOAL_SENSOR\n    - POINTGOAL_WITH_GPS_COMPASS_SENSOR\n    SOFT_SPL:\n      TYPE: SoftSPL\n    SPECTROGRAM_SENSOR:\n      TYPE: SpectrogramSensor\n    SPL:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: SPL\n    SUCCESS:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: Success\n    SUCCESS_DISTANCE: 0.2\n    SUCCESS_WEIGHTED_BY_NUM_ACTION:\n      TYPE: SNA\n    TOP_DOWN_MAP:\n      DRAW_BORDER: true\n      DRAW_GOAL_AABBS: true\n      DRAW_GOAL_POSITIONS: true\n      DRAW_SHORTEST_PATH: true\n      DRAW_SOURCE: true\n      DRAW_SOURCE_AND_TARGET: true\n      DRAW_VIEW_POINTS: true\n      FOG_OF_WAR:\n        DRAW: true\n        FOV: 90\n        VISIBILITY_DIST: 5.0\n      MAP_PADDING: 3\n      MAP_RESOLUTION: 10000\n      MAX_EPISODE_STEPS: 1000\n      TYPE: TopDownMap\n    TYPE: AudioNav\nTENSORBOARD_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/tb\nTEST_EPISODE_COUNT: 2\nTORCH_GPU_ID: 0\nTRAINER_NAME: AVNavTrainer\nUSE_LAST_CKPT: false\nUSE_SYNC_VECENV: false\nUSE_VECENV: true\nVIDEO_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/video_dir\nVIDEO_OPTION: []\nVISUALIZATION_OPTION: []\n",
+    "val_updates": [
+     1334,
+     2667,
+     4000,
+     5333,
+     6666
+    ],
+    "precision": "float32",
+    "tf32": false,
+    "attention": "math_sdpa",
+    "mha_fastpath": false,
+    "smoke": false,
+    "val_action_selection": "sampled",
+    "keep_val_weights": true,
+    "extras": {
+     "audio_binaural": true,
+     "binaural_with_cnn": true,
+     "gru_layers": 2,
+     "spatial_map": true,
+     "dataset": "mp3d",
+     "train_split": "train_telephone",
+     "val_split": "val_telephone",
+     "entropy_coef": 0.02,
+     "aux_goal": 1.0
+    },
+    "eval_sharding": "episode"
+   },
+   "segments": [
+    [
+     "30756025",
+     "gpu-0003",
+     "gpu8_medium"
+    ]
+   ],
+   "device": "Tesla V100-SXM2-16GB, 580.126.20, 16384 MiB",
+   "git_revision": [
+    "b58b7ce7fce2fea84749baffd690daa0c38a3c0c",
+    "b6f4ade07df820d4f0d989bf3604fb12768558e4"
+   ],
+   "per_million_steps_mean_train_metrics": {
+    "1M": {
+     "policy_loss": -0.0,
+     "value_loss": 2.6851,
+     "entropy": 0.7601,
+     "aux_goal_loss": 0.3275,
+     "mean_recent_success": 0.8767
+    },
+    "2M": {
+     "policy_loss": -0.0011,
+     "value_loss": 2.3978,
+     "entropy": 0.4554,
+     "aux_goal_loss": 0.236,
+     "mean_recent_success": 0.9877
+    },
+    "3M": {
+     "policy_loss": -0.0011,
+     "value_loss": 2.3273,
+     "entropy": 0.3677,
+     "aux_goal_loss": 0.201,
+     "mean_recent_success": 0.9919
+    },
+    "4M": {
+     "policy_loss": -0.0008,
+     "value_loss": 2.2463,
+     "entropy": 0.3375,
+     "aux_goal_loss": 0.1699,
+     "mean_recent_success": 0.9936
+    },
+    "5M": {
+     "policy_loss": -0.0003,
+     "value_loss": 1.9682,
+     "entropy": 0.2822,
+     "aux_goal_loss": 0.1472,
+     "mean_recent_success": 0.9959
+    }
+   },
+   "in_run_validation_val_telephone": {
+    "001000500": {
+     "spl": 60.64,
+     "success": 85.8
+    },
+    "002000250": {
+     "spl": 63.84,
+     "success": 84.0
+    },
+    "003000000": {
+     "spl": 67.14,
+     "success": 85.2
+    },
+    "003999750": {
+     "spl": 68.59,
+     "success": 87.8
+    },
+    "004999500": {
+     "spl": 70.05,
+     "success": 88.6
+    }
+   },
+   "best_pth_sha256": "b2b08e705652f4c3eeeff25841ea5f0cb1b5bb41d63c57778e71f3ee0a9fe157",
+   "best_pth_equals_val": "004999500 (tensor-equal state_dict; = argmax in-run val SPL)",
+   "last_pth_sha256": "43805a2631696ac9e54a6a600e32b06607f51f5b7684064ab65cc7fd10e067f0"
+  },
+  "mp3d_tel_cnnbin_gru2_map_ent02_aux1-202": {
+   "run_dir": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202",
+   "recipe": {
+    "variant": "mp3d_tel_cnnbin_gru2_map_ent02_aux1",
+    "seed": 202,
+    "steps": 4999500,
+    "bc_steps": 0,
+    "steps_per_update": 750,
+    "updates": 6666,
+    "ppo_optimizer_updates": 26664,
+    "bc_optimizer_updates": 0,
+    "environment_config": "BASE_TASK_CONFIG_PATH: configs/audionav/av_nav/mp3d/audiogoal.yaml\nCHECKPOINT_FOLDER: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/data\nCHECKPOINT_INTERVAL: 50\nCMD_TRAILING_OPTS: []\nDEBUG: false\nDISPLAY_RESOLUTION: 128\nENV_NAME: AudioNavRLEnv\nEVAL:\n  SPLIT: train_telephone\n  USE_CKPT_CONFIG: false\nEVAL_CKPT_PATH_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/data\nEXTRA_RGB: false\nLOG_FILE: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/train.log\nLOG_INTERVAL: 10\nNUM_PROCESSES: 5\nNUM_UPDATES: 6666\nRL:\n  DISTANCE_REWARD_SCALE: 1.0\n  PPO:\n    clip_param: 0.1\n    entropy_coef: 0.02\n    eps: 1.0e-05\n    gamma: 0.99\n    hidden_size: 512\n    lr: 0.00025\n    max_grad_norm: 0.5\n    num_mini_batch: 1\n    num_steps: 150\n    ppo_epoch: 4\n    reward_window_size: 50\n    tau: 0.95\n    use_gae: true\n    use_linear_clip_decay: true\n    use_linear_lr_decay: true\n    value_loss_coef: 0.5\n  SLACK_REWARD: -0.01\n  SUCCESS_REWARD: 10.0\n  TIME_DIFF: false\n  WITH_DISTANCE_REWARD: true\n  WITH_TIME_PENALTY: true\nSEED: 202\nSENSORS: &id001\n- RGB_SENSOR\n- DEPTH_SENSOR\nSIMULATOR_GPU_ID: 0\nSTUDY_SPATIAL_MAP: true\nSTUDY_SPATIAL_MAP_DEPTH: false\nSTUDY_SPATIAL_MAP_SIZE: 31\nTASK_CONFIG:\n  DATASET:\n    CONTENT_SCENES:\n    - 17DRP5sb8fy\n    - 1LXtFkjw3qL\n    - 29hnd4uzFmX\n    - 2n8kARJN3HM\n    - 5LpN3gDmAk7\n    - 5q7pvUzZiYa\n    - 759xd9YjKW5\n    - 7y3sRwLe3Va\n    - 82sE5b5pLXE\n    - 8WUmhLawc2A\n    - B6ByNegPMKs\n    - D7G3Y4RVNrH\n    - D7N2EKCX4Sj\n    - E9uDoFAP3SH\n    - EDJbREhghzL\n    - GdvgFV5R1Z5\n    - HxpKQynjfin\n    - JF19kD82Mey\n    - JeFG25nYj2p\n    - JmbYfDe2QKZ\n    - PX4nDJXEHrG\n    - Pm6F8kyY3z2\n    - PuKPg4mmafe\n    - S9hNv5qa7GM\n    - SN83YJsR3w2\n    - ULsKaCPVFJR\n    - Uxmj2M2itWa\n    - V2XKFyX4ASd\n    - VFuaQ6m2Qom\n    - VLzqgDo317F\n    - VVfe2KiqLaN\n    - Vvot9Ly1tCj\n    - VzqfbhrpDEA\n    - XcA2TqTSSAj\n    - YmJkqBEsHnH\n    - ZMojNkEp431\n    - aayBHfsNo7d\n    - ac26ZMwG7aT\n    - b8cTxDM8gDG\n    - cV4RVeZvu5T\n    - e9zR4mvMWw7\n    - gTV8FGcVJC9\n    - i5noydFURQK\n    - jh4fc5c5qoQ\n    - kEZ7cmS4wCh\n    - mJXqzFtmKg4\n    - p5wJjkQkbXX\n    - pRbA3pwrgk9\n    - qoiz87JEwZ2\n    - r1Q1Z4BcV1o\n    - r47D5H71a5s\n    - rPc6DW4iMge\n    - s8pcmisQ38h\n    - sKLMLpTHeUy\n    - sT4fr6TAbpF\n    - uNb9QFRL6hY\n    - ur6pFq6Qu1A\n    - vyrNrziPKCB\n    DATA_PATH: data/datasets/audionav/mp3d/{version}/{split}/{split}.json.gz\n    SCENES_DIR: data/scene_datasets/mp3d\n    SPLIT: train_telephone\n    TYPE: AudioNav\n    VERSION: v1\n  ENVIRONMENT:\n    ITERATOR_OPTIONS:\n      CYCLE: true\n      GROUP_BY_SCENE: true\n      MAX_SCENE_REPEAT_EPISODES: -1\n      MAX_SCENE_REPEAT_STEPS: 10000\n      NUM_EPISODE_SAMPLE: -1\n      SHUFFLE: false\n      STEP_REPETITION_RANGE: 0.2\n    MAX_EPISODE_SECONDS: 0\n    MAX_EPISODE_STEPS: 500\n  PYROBOT:\n    BASE_CONTROLLER: proportional\n    BASE_PLANNER: none\n    BUMP_SENSOR:\n      TYPE: PyRobotBumpSensor\n    DEPTH_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      MAX_DEPTH: 5.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      TYPE: PyRobotDepthSensor\n      WIDTH: 640\n    LOCOBOT:\n      ACTIONS:\n      - BASE_ACTIONS\n      - CAMERA_ACTIONS\n      BASE_ACTIONS:\n      - go_to_relative\n      - go_to_absolute\n      CAMERA_ACTIONS:\n      - set_pan\n      - set_tilt\n      - set_pan_tilt\n    RGB_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      TYPE: PyRobotRGBSensor\n      WIDTH: 640\n    ROBOT: locobot\n    ROBOTS:\n    - locobot\n    SENSORS:\n    - RGB_SENSOR\n    - DEPTH_SENSOR\n    - BUMP_SENSOR\n  SEED: 202\n  SIMULATOR:\n    ACTION_SPACE_CONFIG: v0\n    AGENTS:\n    - AGENT_0\n    AGENT_0:\n      ANGULAR_ACCELERATION: 12.56\n      ANGULAR_FRICTION: 1.0\n      COEFFICIENT_OF_RESTITUTION: 0.0\n      HEIGHT: 1.5\n      IS_SET_START_STATE: false\n      LINEAR_ACCELERATION: 20.0\n      LINEAR_FRICTION: 0.5\n      MASS: 32.0\n      RADIUS: 0.1\n      SENSORS: *id001\n      START_POSITION:\n      - 0\n      - 0\n      - 0\n      START_ROTATION:\n      - 0\n      - 0\n      - 0\n      - 1\n    AUDIO:\n      BINAURAL_RIR_DIR: tar:data/binaural_rirs_tar\n      EVERLASTING: true\n      GRAPH_FILE: graph.pkl\n      HAS_DISTRACTOR_SOUND: false\n      METADATA_DIR: data/metadata\n      POINTS_FILE: points.txt\n      RIR_SAMPLING_RATE: 16000\n      SCENE: ''\n      SOURCE_SOUND_DIR: data/sounds/1s_all\n    CONTINUOUS_VIEW_CHANGE: false\n    DEFAULT_AGENT_ID: 0\n    DEPTH_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      MAX_DEPTH: 10.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimDepthSensor\n      WIDTH: 128\n    FORWARD_STEP_SIZE: 1.0\n    GRID_SIZE: 1.0\n    HABITAT_SIM_V0:\n      ALLOW_SLIDING: true\n      ENABLE_PHYSICS: false\n      GPU_DEVICE_ID: 0\n      GPU_GPU: false\n      PHYSICS_CONFIG_FILE: ./data/default.physics_config.json\n    RGB_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimRGBSensor\n      WIDTH: 128\n    SCENE: data/scene_datasets/habitat-test-scenes/van-gogh-room.glb\n    SCENE_DATASET: mp3d\n    SCENE_OBSERVATION_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/data/observations-habitat017-mp3d-v1\n    SEED: 100\n    SEMANTIC_SENSOR:\n      HEIGHT: 480\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimSemanticSensor\n      WIDTH: 640\n    TILT_ANGLE: 15\n    TURN_ANGLE: 10\n    TYPE: SoundSpacesSim\n    USE_RENDERED_OBSERVATIONS: true\n    USE_SYNC_VECENV: false\n    VIEW_CHANGE_FPS: 10\n  TASK:\n    ACTIONS:\n      ANSWER:\n        TYPE: AnswerAction\n      LOOK_DOWN:\n        TYPE: LookDownAction\n      LOOK_UP:\n        TYPE: LookUpAction\n      MOVE_FORWARD:\n        TYPE: MoveForwardAction\n      STOP:\n        TYPE: StopAction\n      TELEPORT:\n        TYPE: TeleportAction\n      TURN_LEFT:\n        TYPE: TurnLeftAction\n      TURN_RIGHT:\n        TYPE: TurnRightAction\n    ANSWER_ACCURACY:\n      TYPE: AnswerAccuracy\n    AUDIOGOAL_SENSOR:\n      TYPE: AudioGoalSensor\n    COLLISIONS:\n      TYPE: Collisions\n    COMPASS_SENSOR:\n      TYPE: CompassSensor\n    CORRECT_ANSWER:\n      TYPE: CorrectAnswer\n    DISTANCE_TO_GOAL:\n      DISTANCE_TO: POINT\n      TYPE: DistanceToGoal\n    EPISODE_INFO:\n      TYPE: EpisodeInfo\n    GOAL_SENSOR_UUID: audiogoal\n    GPS_SENSOR:\n      DIMENSIONALITY: 2\n      TYPE: GPSSensor\n    HEADING_SENSOR:\n      TYPE: HeadingSensor\n    IMAGEGOAL_SENSOR:\n      TYPE: ImageGoalSensor\n    INSTRUCTION_SENSOR:\n      TYPE: InstructionSensor\n    INSTRUCTION_SENSOR_UUID: instruction\n    MEASUREMENTS:\n    - DISTANCE_TO_GOAL\n    - NORMALIZED_DISTANCE_TO_GOAL\n    - SUCCESS\n    - SPL\n    - SOFT_SPL\n    - NUM_ACTION\n    - SUCCESS_WEIGHTED_BY_NUM_ACTION\n    NORMALIZED_DISTANCE_TO_GOAL:\n      TYPE: NormalizedDistanceToGoal\n    NUM_ACTION:\n      TYPE: NA\n    OBJECTGOAL_SENSOR:\n      GOAL_SPEC: TASK_CATEGORY_ID\n      GOAL_SPEC_MAX_VAL: 50\n      TYPE: ObjectGoalSensor\n    POINTGOAL_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalSensor\n    POINTGOAL_WITH_GPS_COMPASS_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalWithGPSCompassSensor\n    POSSIBLE_ACTIONS:\n    - STOP\n    - MOVE_FORWARD\n    - TURN_LEFT\n    - TURN_RIGHT\n    PROXIMITY_SENSOR:\n      MAX_DETECTION_RADIUS: 2.0\n      TYPE: ProximitySensor\n    QUESTION_SENSOR:\n      TYPE: QuestionSensor\n    SENSORS:\n    - SPECTROGRAM_SENSOR\n    - AUDIOGOAL_SENSOR\n    - POINTGOAL_WITH_GPS_COMPASS_SENSOR\n    SOFT_SPL:\n      TYPE: SoftSPL\n    SPECTROGRAM_SENSOR:\n      TYPE: SpectrogramSensor\n    SPL:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: SPL\n    SUCCESS:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: Success\n    SUCCESS_DISTANCE: 0.2\n    SUCCESS_WEIGHTED_BY_NUM_ACTION:\n      TYPE: SNA\n    TOP_DOWN_MAP:\n      DRAW_BORDER: true\n      DRAW_GOAL_AABBS: true\n      DRAW_GOAL_POSITIONS: true\n      DRAW_SHORTEST_PATH: true\n      DRAW_SOURCE: true\n      DRAW_SOURCE_AND_TARGET: true\n      DRAW_VIEW_POINTS: true\n      FOG_OF_WAR:\n        DRAW: true\n        FOV: 90\n        VISIBILITY_DIST: 5.0\n      MAP_PADDING: 3\n      MAP_RESOLUTION: 10000\n      MAX_EPISODE_STEPS: 1000\n      TYPE: TopDownMap\n    TYPE: AudioNav\nTENSORBOARD_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/tb\nTEST_EPISODE_COUNT: 2\nTORCH_GPU_ID: 0\nTRAINER_NAME: AVNavTrainer\nUSE_LAST_CKPT: false\nUSE_SYNC_VECENV: false\nUSE_VECENV: true\nVIDEO_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/video_dir\nVIDEO_OPTION: []\nVISUALIZATION_OPTION: []\n",
+    "val_updates": [
+     1334,
+     2667,
+     4000,
+     5333,
+     6666
+    ],
+    "precision": "float32",
+    "tf32": false,
+    "attention": "math_sdpa",
+    "mha_fastpath": false,
+    "smoke": false,
+    "val_action_selection": "sampled",
+    "keep_val_weights": true,
+    "extras": {
+     "audio_binaural": true,
+     "binaural_with_cnn": true,
+     "gru_layers": 2,
+     "spatial_map": true,
+     "dataset": "mp3d",
+     "train_split": "train_telephone",
+     "val_split": "val_telephone",
+     "entropy_coef": 0.02,
+     "aux_goal": 1.0
+    },
+    "eval_sharding": "episode"
+   },
+   "segments": [
+    [
+     "30756026",
+     "gn-0018",
+     "gpu4_medium"
+    ]
+   ],
+   "device": "Tesla V100-SXM2-16GB, 580.126.20, 16384 MiB",
+   "git_revision": [
+    "b58b7ce7fce2fea84749baffd690daa0c38a3c0c",
+    "b6f4ade07df820d4f0d989bf3604fb12768558e4"
+   ],
+   "per_million_steps_mean_train_metrics": {
+    "1M": {
+     "policy_loss": -0.0001,
+     "value_loss": 2.6709,
+     "entropy": 0.7001,
+     "aux_goal_loss": 0.3313,
+     "mean_recent_success": 0.8901
+    },
+    "2M": {
+     "policy_loss": -0.0011,
+     "value_loss": 2.4026,
+     "entropy": 0.4077,
+     "aux_goal_loss": 0.2338,
+     "mean_recent_success": 0.9887
+    },
+    "3M": {
+     "policy_loss": -0.0011,
+     "value_loss": 2.2465,
+     "entropy": 0.348,
+     "aux_goal_loss": 0.194,
+     "mean_recent_success": 0.991
+    },
+    "4M": {
+     "policy_loss": -0.0009,
+     "value_loss": 2.1848,
+     "entropy": 0.2972,
+     "aux_goal_loss": 0.1716,
+     "mean_recent_success": 0.9947
+    },
+    "5M": {
+     "policy_loss": -0.0003,
+     "value_loss": 1.8579,
+     "entropy": 0.2566,
+     "aux_goal_loss": 0.142,
+     "mean_recent_success": 0.9962
+    }
+   },
+   "in_run_validation_val_telephone": {
+    "001000500": {
+     "spl": 64.87,
+     "success": 83.4
+    },
+    "002000250": {
+     "spl": 66.39,
+     "success": 87.2
+    },
+    "003000000": {
+     "spl": 68.9,
+     "success": 87.6
+    },
+    "003999750": {
+     "spl": 65.99,
+     "success": 88.2
+    },
+    "004999500": {
+     "spl": 66.28,
+     "success": 85.4
+    }
+   },
+   "best_pth_sha256": "825e5c4621a07524463c41a8d7a175a01f175c90f83b31ad6ccfef5f3e5b2445",
+   "best_pth_equals_val": "003000000 (tensor-equal state_dict; = argmax in-run val SPL)",
+   "last_pth_sha256": "0400e44dda1b80b2b1e631fc2e9d17ae98ca9f28258472345dd4cd5d0e5204ce"
+  },
+  "mp3d_tel_cnnbin_gru2_map_ent02_aux1-303": {
+   "run_dir": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303",
+   "recipe": {
+    "variant": "mp3d_tel_cnnbin_gru2_map_ent02_aux1",
+    "seed": 303,
+    "steps": 4999500,
+    "bc_steps": 0,
+    "steps_per_update": 750,
+    "updates": 6666,
+    "ppo_optimizer_updates": 26664,
+    "bc_optimizer_updates": 0,
+    "environment_config": "BASE_TASK_CONFIG_PATH: configs/audionav/av_nav/mp3d/audiogoal.yaml\nCHECKPOINT_FOLDER: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/data\nCHECKPOINT_INTERVAL: 50\nCMD_TRAILING_OPTS: []\nDEBUG: false\nDISPLAY_RESOLUTION: 128\nENV_NAME: AudioNavRLEnv\nEVAL:\n  SPLIT: train_telephone\n  USE_CKPT_CONFIG: false\nEVAL_CKPT_PATH_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/data\nEXTRA_RGB: false\nLOG_FILE: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/train.log\nLOG_INTERVAL: 10\nNUM_PROCESSES: 5\nNUM_UPDATES: 6666\nRL:\n  DISTANCE_REWARD_SCALE: 1.0\n  PPO:\n    clip_param: 0.1\n    entropy_coef: 0.02\n    eps: 1.0e-05\n    gamma: 0.99\n    hidden_size: 512\n    lr: 0.00025\n    max_grad_norm: 0.5\n    num_mini_batch: 1\n    num_steps: 150\n    ppo_epoch: 4\n    reward_window_size: 50\n    tau: 0.95\n    use_gae: true\n    use_linear_clip_decay: true\n    use_linear_lr_decay: true\n    value_loss_coef: 0.5\n  SLACK_REWARD: -0.01\n  SUCCESS_REWARD: 10.0\n  TIME_DIFF: false\n  WITH_DISTANCE_REWARD: true\n  WITH_TIME_PENALTY: true\nSEED: 303\nSENSORS: &id001\n- RGB_SENSOR\n- DEPTH_SENSOR\nSIMULATOR_GPU_ID: 0\nSTUDY_SPATIAL_MAP: true\nSTUDY_SPATIAL_MAP_DEPTH: false\nSTUDY_SPATIAL_MAP_SIZE: 31\nTASK_CONFIG:\n  DATASET:\n    CONTENT_SCENES:\n    - 17DRP5sb8fy\n    - 1LXtFkjw3qL\n    - 29hnd4uzFmX\n    - 2n8kARJN3HM\n    - 5LpN3gDmAk7\n    - 5q7pvUzZiYa\n    - 759xd9YjKW5\n    - 7y3sRwLe3Va\n    - 82sE5b5pLXE\n    - 8WUmhLawc2A\n    - B6ByNegPMKs\n    - D7G3Y4RVNrH\n    - D7N2EKCX4Sj\n    - E9uDoFAP3SH\n    - EDJbREhghzL\n    - GdvgFV5R1Z5\n    - HxpKQynjfin\n    - JF19kD82Mey\n    - JeFG25nYj2p\n    - JmbYfDe2QKZ\n    - PX4nDJXEHrG\n    - Pm6F8kyY3z2\n    - PuKPg4mmafe\n    - S9hNv5qa7GM\n    - SN83YJsR3w2\n    - ULsKaCPVFJR\n    - Uxmj2M2itWa\n    - V2XKFyX4ASd\n    - VFuaQ6m2Qom\n    - VLzqgDo317F\n    - VVfe2KiqLaN\n    - Vvot9Ly1tCj\n    - VzqfbhrpDEA\n    - XcA2TqTSSAj\n    - YmJkqBEsHnH\n    - ZMojNkEp431\n    - aayBHfsNo7d\n    - ac26ZMwG7aT\n    - b8cTxDM8gDG\n    - cV4RVeZvu5T\n    - e9zR4mvMWw7\n    - gTV8FGcVJC9\n    - i5noydFURQK\n    - jh4fc5c5qoQ\n    - kEZ7cmS4wCh\n    - mJXqzFtmKg4\n    - p5wJjkQkbXX\n    - pRbA3pwrgk9\n    - qoiz87JEwZ2\n    - r1Q1Z4BcV1o\n    - r47D5H71a5s\n    - rPc6DW4iMge\n    - s8pcmisQ38h\n    - sKLMLpTHeUy\n    - sT4fr6TAbpF\n    - uNb9QFRL6hY\n    - ur6pFq6Qu1A\n    - vyrNrziPKCB\n    DATA_PATH: data/datasets/audionav/mp3d/{version}/{split}/{split}.json.gz\n    SCENES_DIR: data/scene_datasets/mp3d\n    SPLIT: train_telephone\n    TYPE: AudioNav\n    VERSION: v1\n  ENVIRONMENT:\n    ITERATOR_OPTIONS:\n      CYCLE: true\n      GROUP_BY_SCENE: true\n      MAX_SCENE_REPEAT_EPISODES: -1\n      MAX_SCENE_REPEAT_STEPS: 10000\n      NUM_EPISODE_SAMPLE: -1\n      SHUFFLE: false\n      STEP_REPETITION_RANGE: 0.2\n    MAX_EPISODE_SECONDS: 0\n    MAX_EPISODE_STEPS: 500\n  PYROBOT:\n    BASE_CONTROLLER: proportional\n    BASE_PLANNER: none\n    BUMP_SENSOR:\n      TYPE: PyRobotBumpSensor\n    DEPTH_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      MAX_DEPTH: 5.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      TYPE: PyRobotDepthSensor\n      WIDTH: 640\n    LOCOBOT:\n      ACTIONS:\n      - BASE_ACTIONS\n      - CAMERA_ACTIONS\n      BASE_ACTIONS:\n      - go_to_relative\n      - go_to_absolute\n      CAMERA_ACTIONS:\n      - set_pan\n      - set_tilt\n      - set_pan_tilt\n    RGB_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      TYPE: PyRobotRGBSensor\n      WIDTH: 640\n    ROBOT: locobot\n    ROBOTS:\n    - locobot\n    SENSORS:\n    - RGB_SENSOR\n    - DEPTH_SENSOR\n    - BUMP_SENSOR\n  SEED: 303\n  SIMULATOR:\n    ACTION_SPACE_CONFIG: v0\n    AGENTS:\n    - AGENT_0\n    AGENT_0:\n      ANGULAR_ACCELERATION: 12.56\n      ANGULAR_FRICTION: 1.0\n      COEFFICIENT_OF_RESTITUTION: 0.0\n      HEIGHT: 1.5\n      IS_SET_START_STATE: false\n      LINEAR_ACCELERATION: 20.0\n      LINEAR_FRICTION: 0.5\n      MASS: 32.0\n      RADIUS: 0.1\n      SENSORS: *id001\n      START_POSITION:\n      - 0\n      - 0\n      - 0\n      START_ROTATION:\n      - 0\n      - 0\n      - 0\n      - 1\n    AUDIO:\n      BINAURAL_RIR_DIR: tar:data/binaural_rirs_tar\n      EVERLASTING: true\n      GRAPH_FILE: graph.pkl\n      HAS_DISTRACTOR_SOUND: false\n      METADATA_DIR: data/metadata\n      POINTS_FILE: points.txt\n      RIR_SAMPLING_RATE: 16000\n      SCENE: ''\n      SOURCE_SOUND_DIR: data/sounds/1s_all\n    CONTINUOUS_VIEW_CHANGE: false\n    DEFAULT_AGENT_ID: 0\n    DEPTH_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      MAX_DEPTH: 10.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimDepthSensor\n      WIDTH: 128\n    FORWARD_STEP_SIZE: 1.0\n    GRID_SIZE: 1.0\n    HABITAT_SIM_V0:\n      ALLOW_SLIDING: true\n      ENABLE_PHYSICS: false\n      GPU_DEVICE_ID: 0\n      GPU_GPU: false\n      PHYSICS_CONFIG_FILE: ./data/default.physics_config.json\n    RGB_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimRGBSensor\n      WIDTH: 128\n    SCENE: data/scene_datasets/habitat-test-scenes/van-gogh-room.glb\n    SCENE_DATASET: mp3d\n    SCENE_OBSERVATION_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/data/observations-habitat017-mp3d-v1\n    SEED: 100\n    SEMANTIC_SENSOR:\n      HEIGHT: 480\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimSemanticSensor\n      WIDTH: 640\n    TILT_ANGLE: 15\n    TURN_ANGLE: 10\n    TYPE: SoundSpacesSim\n    USE_RENDERED_OBSERVATIONS: true\n    USE_SYNC_VECENV: false\n    VIEW_CHANGE_FPS: 10\n  TASK:\n    ACTIONS:\n      ANSWER:\n        TYPE: AnswerAction\n      LOOK_DOWN:\n        TYPE: LookDownAction\n      LOOK_UP:\n        TYPE: LookUpAction\n      MOVE_FORWARD:\n        TYPE: MoveForwardAction\n      STOP:\n        TYPE: StopAction\n      TELEPORT:\n        TYPE: TeleportAction\n      TURN_LEFT:\n        TYPE: TurnLeftAction\n      TURN_RIGHT:\n        TYPE: TurnRightAction\n    ANSWER_ACCURACY:\n      TYPE: AnswerAccuracy\n    AUDIOGOAL_SENSOR:\n      TYPE: AudioGoalSensor\n    COLLISIONS:\n      TYPE: Collisions\n    COMPASS_SENSOR:\n      TYPE: CompassSensor\n    CORRECT_ANSWER:\n      TYPE: CorrectAnswer\n    DISTANCE_TO_GOAL:\n      DISTANCE_TO: POINT\n      TYPE: DistanceToGoal\n    EPISODE_INFO:\n      TYPE: EpisodeInfo\n    GOAL_SENSOR_UUID: audiogoal\n    GPS_SENSOR:\n      DIMENSIONALITY: 2\n      TYPE: GPSSensor\n    HEADING_SENSOR:\n      TYPE: HeadingSensor\n    IMAGEGOAL_SENSOR:\n      TYPE: ImageGoalSensor\n    INSTRUCTION_SENSOR:\n      TYPE: InstructionSensor\n    INSTRUCTION_SENSOR_UUID: instruction\n    MEASUREMENTS:\n    - DISTANCE_TO_GOAL\n    - NORMALIZED_DISTANCE_TO_GOAL\n    - SUCCESS\n    - SPL\n    - SOFT_SPL\n    - NUM_ACTION\n    - SUCCESS_WEIGHTED_BY_NUM_ACTION\n    NORMALIZED_DISTANCE_TO_GOAL:\n      TYPE: NormalizedDistanceToGoal\n    NUM_ACTION:\n      TYPE: NA\n    OBJECTGOAL_SENSOR:\n      GOAL_SPEC: TASK_CATEGORY_ID\n      GOAL_SPEC_MAX_VAL: 50\n      TYPE: ObjectGoalSensor\n    POINTGOAL_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalSensor\n    POINTGOAL_WITH_GPS_COMPASS_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalWithGPSCompassSensor\n    POSSIBLE_ACTIONS:\n    - STOP\n    - MOVE_FORWARD\n    - TURN_LEFT\n    - TURN_RIGHT\n    PROXIMITY_SENSOR:\n      MAX_DETECTION_RADIUS: 2.0\n      TYPE: ProximitySensor\n    QUESTION_SENSOR:\n      TYPE: QuestionSensor\n    SENSORS:\n    - SPECTROGRAM_SENSOR\n    - AUDIOGOAL_SENSOR\n    - POINTGOAL_WITH_GPS_COMPASS_SENSOR\n    SOFT_SPL:\n      TYPE: SoftSPL\n    SPECTROGRAM_SENSOR:\n      TYPE: SpectrogramSensor\n    SPL:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: SPL\n    SUCCESS:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: Success\n    SUCCESS_DISTANCE: 0.2\n    SUCCESS_WEIGHTED_BY_NUM_ACTION:\n      TYPE: SNA\n    TOP_DOWN_MAP:\n      DRAW_BORDER: true\n      DRAW_GOAL_AABBS: true\n      DRAW_GOAL_POSITIONS: true\n      DRAW_SHORTEST_PATH: true\n      DRAW_SOURCE: true\n      DRAW_SOURCE_AND_TARGET: true\n      DRAW_VIEW_POINTS: true\n      FOG_OF_WAR:\n        DRAW: true\n        FOV: 90\n        VISIBILITY_DIST: 5.0\n      MAP_PADDING: 3\n      MAP_RESOLUTION: 10000\n      MAX_EPISODE_STEPS: 1000\n      TYPE: TopDownMap\n    TYPE: AudioNav\nTENSORBOARD_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/tb\nTEST_EPISODE_COUNT: 2\nTORCH_GPU_ID: 0\nTRAINER_NAME: AVNavTrainer\nUSE_LAST_CKPT: false\nUSE_SYNC_VECENV: false\nUSE_VECENV: true\nVIDEO_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/video_dir\nVIDEO_OPTION: []\nVISUALIZATION_OPTION: []\n",
+    "val_updates": [
+     1334,
+     2667,
+     4000,
+     5333,
+     6666
+    ],
+    "precision": "float32",
+    "tf32": false,
+    "attention": "math_sdpa",
+    "mha_fastpath": false,
+    "smoke": false,
+    "val_action_selection": "sampled",
+    "keep_val_weights": true,
+    "extras": {
+     "audio_binaural": true,
+     "binaural_with_cnn": true,
+     "gru_layers": 2,
+     "spatial_map": true,
+     "dataset": "mp3d",
+     "train_split": "train_telephone",
+     "val_split": "val_telephone",
+     "entropy_coef": 0.02,
+     "aux_goal": 1.0
+    },
+    "eval_sharding": "episode"
+   },
+   "segments": [
+    [
+     "30756027",
+     "gn-0023",
+     "gpu4_long"
+    ]
+   ],
+   "device": "Tesla V100-SXM2-16GB, 580.126.20, 16384 MiB",
+   "git_revision": [
+    "b58b7ce7fce2fea84749baffd690daa0c38a3c0c",
+    "b6f4ade07df820d4f0d989bf3604fb12768558e4"
+   ],
+   "per_million_steps_mean_train_metrics": {
+    "1M": {
+     "policy_loss": 0.0,
+     "value_loss": 2.5598,
+     "entropy": 0.6623,
+     "aux_goal_loss": 0.3222,
+     "mean_recent_success": 0.8973
+    },
+    "2M": {
+     "policy_loss": -0.0012,
+     "value_loss": 2.3823,
+     "entropy": 0.3882,
+     "aux_goal_loss": 0.2204,
+     "mean_recent_success": 0.9904
+    },
+    "3M": {
+     "policy_loss": -0.0012,
+     "value_loss": 2.2908,
+     "entropy": 0.334,
+     "aux_goal_loss": 0.1871,
+     "mean_recent_success": 0.9927
+    },
+    "4M": {
+     "policy_loss": -0.0009,
+     "value_loss": 2.0431,
+     "entropy": 0.2851,
+     "aux_goal_loss": 0.1605,
+     "mean_recent_success": 0.9952
+    },
+    "5M": {
+     "policy_loss": -0.0003,
+     "value_loss": 1.8238,
+     "entropy": 0.2451,
+     "aux_goal_loss": 0.1367,
+     "mean_recent_success": 0.9972
+    }
+   },
+   "in_run_validation_val_telephone": {
+    "001000500": {
+     "spl": 65.26,
+     "success": 86.4
+    },
+    "002000250": {
+     "spl": 67.97,
+     "success": 90.2
+    },
+    "003000000": {
+     "spl": 70.38,
+     "success": 91.8
+    },
+    "003999750": {
+     "spl": 69.95,
+     "success": 92.6
+    },
+    "004999500": {
+     "spl": 70.83,
+     "success": 88.8
+    }
+   },
+   "best_pth_sha256": "06be4a7677a53d30d946249bc1707217ac48d891b5e52f3e730ff8b210025643",
+   "best_pth_equals_val": "004999500 (tensor-equal state_dict; = argmax in-run val SPL)",
+   "last_pth_sha256": "12c24fe34a0dc4c8bb30eb8a00d8bfb41cb0aa5443a3e0c51fa2a9dbbaaa17a1"
+  },
+  "tel_cnnbin_gru2_map_aux1-101": {
+   "run_dir": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101",
+   "recipe": {
+    "variant": "tel_cnnbin_gru2_map_aux1",
+    "seed": 101,
+    "steps": 4999500,
+    "bc_steps": 0,
+    "steps_per_update": 750,
+    "updates": 6666,
+    "ppo_optimizer_updates": 26664,
+    "bc_optimizer_updates": 0,
+    "environment_config": "BASE_TASK_CONFIG_PATH: configs/audionav/av_nav/replica/audiogoal.yaml\nCHECKPOINT_FOLDER: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/data\nCHECKPOINT_INTERVAL: 50\nCMD_TRAILING_OPTS: []\nDEBUG: false\nDISPLAY_RESOLUTION: 128\nENV_NAME: AudioNavRLEnv\nEVAL:\n  SPLIT: train_telephone\n  USE_CKPT_CONFIG: false\nEVAL_CKPT_PATH_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/data\nEXTRA_RGB: false\nLOG_FILE: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/train.log\nLOG_INTERVAL: 10\nNUM_PROCESSES: 5\nNUM_UPDATES: 6666\nRL:\n  DISTANCE_REWARD_SCALE: 1.0\n  PPO:\n    clip_param: 0.1\n    entropy_coef: 0.2\n    eps: 1.0e-05\n    gamma: 0.99\n    hidden_size: 512\n    lr: 0.00025\n    max_grad_norm: 0.5\n    num_mini_batch: 1\n    num_steps: 150\n    ppo_epoch: 4\n    reward_window_size: 50\n    tau: 0.95\n    use_gae: true\n    use_linear_clip_decay: true\n    use_linear_lr_decay: true\n    value_loss_coef: 0.5\n  SLACK_REWARD: -0.01\n  SUCCESS_REWARD: 10.0\n  TIME_DIFF: false\n  WITH_DISTANCE_REWARD: true\n  WITH_TIME_PENALTY: true\nSEED: 101\nSENSORS: &id001\n- RGB_SENSOR\n- DEPTH_SENSOR\nSIMULATOR_GPU_ID: 0\nSTUDY_SPATIAL_MAP: true\nSTUDY_SPATIAL_MAP_DEPTH: false\nSTUDY_SPATIAL_MAP_SIZE: 31\nTASK_CONFIG:\n  DATASET:\n    CONTENT_SCENES:\n    - '*'\n    DATA_PATH: data/datasets/audionav/replica/{version}/{split}/{split}.json.gz\n    SCENES_DIR: data/scene_datasets/replica\n    SPLIT: train_telephone\n    TYPE: AudioNav\n    VERSION: v1\n  ENVIRONMENT:\n    ITERATOR_OPTIONS:\n      CYCLE: true\n      GROUP_BY_SCENE: true\n      MAX_SCENE_REPEAT_EPISODES: -1\n      MAX_SCENE_REPEAT_STEPS: 10000\n      NUM_EPISODE_SAMPLE: -1\n      SHUFFLE: false\n      STEP_REPETITION_RANGE: 0.2\n    MAX_EPISODE_SECONDS: 0\n    MAX_EPISODE_STEPS: 500\n  PYROBOT:\n    BASE_CONTROLLER: proportional\n    BASE_PLANNER: none\n    BUMP_SENSOR:\n      TYPE: PyRobotBumpSensor\n    DEPTH_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      MAX_DEPTH: 5.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      TYPE: PyRobotDepthSensor\n      WIDTH: 640\n    LOCOBOT:\n      ACTIONS:\n      - BASE_ACTIONS\n      - CAMERA_ACTIONS\n      BASE_ACTIONS:\n      - go_to_relative\n      - go_to_absolute\n      CAMERA_ACTIONS:\n      - set_pan\n      - set_tilt\n      - set_pan_tilt\n    RGB_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      TYPE: PyRobotRGBSensor\n      WIDTH: 640\n    ROBOT: locobot\n    ROBOTS:\n    - locobot\n    SENSORS:\n    - RGB_SENSOR\n    - DEPTH_SENSOR\n    - BUMP_SENSOR\n  SEED: 101\n  SIMULATOR:\n    ACTION_SPACE_CONFIG: v0\n    AGENTS:\n    - AGENT_0\n    AGENT_0:\n      ANGULAR_ACCELERATION: 12.56\n      ANGULAR_FRICTION: 1.0\n      COEFFICIENT_OF_RESTITUTION: 0.0\n      HEIGHT: 1.5\n      IS_SET_START_STATE: false\n      LINEAR_ACCELERATION: 20.0\n      LINEAR_FRICTION: 0.5\n      MASS: 32.0\n      RADIUS: 0.1\n      SENSORS: *id001\n      START_POSITION:\n      - 0\n      - 0\n      - 0\n      START_ROTATION:\n      - 0\n      - 0\n      - 0\n      - 1\n    AUDIO:\n      BINAURAL_RIR_DIR: data/binaural_rirs\n      EVERLASTING: true\n      GRAPH_FILE: graph.pkl\n      HAS_DISTRACTOR_SOUND: false\n      METADATA_DIR: data/metadata\n      POINTS_FILE: points.txt\n      RIR_SAMPLING_RATE: 44100\n      SCENE: ''\n      SOURCE_SOUND_DIR: data/sounds/1s_all\n    CONTINUOUS_VIEW_CHANGE: false\n    DEFAULT_AGENT_ID: 0\n    DEPTH_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      MAX_DEPTH: 10.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimDepthSensor\n      WIDTH: 128\n    FORWARD_STEP_SIZE: 0.5\n    GRID_SIZE: 0.5\n    HABITAT_SIM_V0:\n      ALLOW_SLIDING: true\n      ENABLE_PHYSICS: false\n      GPU_DEVICE_ID: 0\n      GPU_GPU: false\n      PHYSICS_CONFIG_FILE: ./data/default.physics_config.json\n    RGB_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimRGBSensor\n      WIDTH: 128\n    SCENE: data/scene_datasets/habitat-test-scenes/van-gogh-room.glb\n    SCENE_DATASET: replica\n    SCENE_OBSERVATION_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/data/observations-habitat017-v1\n    SEED: 100\n    SEMANTIC_SENSOR:\n      HEIGHT: 480\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimSemanticSensor\n      WIDTH: 640\n    TILT_ANGLE: 15\n    TURN_ANGLE: 10\n    TYPE: SoundSpacesSim\n    USE_RENDERED_OBSERVATIONS: true\n    USE_SYNC_VECENV: false\n    VIEW_CHANGE_FPS: 10\n  TASK:\n    ACTIONS:\n      ANSWER:\n        TYPE: AnswerAction\n      LOOK_DOWN:\n        TYPE: LookDownAction\n      LOOK_UP:\n        TYPE: LookUpAction\n      MOVE_FORWARD:\n        TYPE: MoveForwardAction\n      STOP:\n        TYPE: StopAction\n      TELEPORT:\n        TYPE: TeleportAction\n      TURN_LEFT:\n        TYPE: TurnLeftAction\n      TURN_RIGHT:\n        TYPE: TurnRightAction\n    ANSWER_ACCURACY:\n      TYPE: AnswerAccuracy\n    AUDIOGOAL_SENSOR:\n      TYPE: AudioGoalSensor\n    COLLISIONS:\n      TYPE: Collisions\n    COMPASS_SENSOR:\n      TYPE: CompassSensor\n    CORRECT_ANSWER:\n      TYPE: CorrectAnswer\n    DISTANCE_TO_GOAL:\n      DISTANCE_TO: POINT\n      TYPE: DistanceToGoal\n    EPISODE_INFO:\n      TYPE: EpisodeInfo\n    GOAL_SENSOR_UUID: audiogoal\n    GPS_SENSOR:\n      DIMENSIONALITY: 2\n      TYPE: GPSSensor\n    HEADING_SENSOR:\n      TYPE: HeadingSensor\n    IMAGEGOAL_SENSOR:\n      TYPE: ImageGoalSensor\n    INSTRUCTION_SENSOR:\n      TYPE: InstructionSensor\n    INSTRUCTION_SENSOR_UUID: instruction\n    MEASUREMENTS:\n    - DISTANCE_TO_GOAL\n    - NORMALIZED_DISTANCE_TO_GOAL\n    - SUCCESS\n    - SPL\n    - SOFT_SPL\n    - NUM_ACTION\n    - SUCCESS_WEIGHTED_BY_NUM_ACTION\n    NORMALIZED_DISTANCE_TO_GOAL:\n      TYPE: NormalizedDistanceToGoal\n    NUM_ACTION:\n      TYPE: NA\n    OBJECTGOAL_SENSOR:\n      GOAL_SPEC: TASK_CATEGORY_ID\n      GOAL_SPEC_MAX_VAL: 50\n      TYPE: ObjectGoalSensor\n    POINTGOAL_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalSensor\n    POINTGOAL_WITH_GPS_COMPASS_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalWithGPSCompassSensor\n    POSSIBLE_ACTIONS:\n    - STOP\n    - MOVE_FORWARD\n    - TURN_LEFT\n    - TURN_RIGHT\n    PROXIMITY_SENSOR:\n      MAX_DETECTION_RADIUS: 2.0\n      TYPE: ProximitySensor\n    QUESTION_SENSOR:\n      TYPE: QuestionSensor\n    SENSORS:\n    - SPECTROGRAM_SENSOR\n    - AUDIOGOAL_SENSOR\n    - POINTGOAL_WITH_GPS_COMPASS_SENSOR\n    SOFT_SPL:\n      TYPE: SoftSPL\n    SPECTROGRAM_SENSOR:\n      TYPE: SpectrogramSensor\n    SPL:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: SPL\n    SUCCESS:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: Success\n    SUCCESS_DISTANCE: 0.2\n    SUCCESS_WEIGHTED_BY_NUM_ACTION:\n      TYPE: SNA\n    TOP_DOWN_MAP:\n      DRAW_BORDER: true\n      DRAW_GOAL_AABBS: true\n      DRAW_GOAL_POSITIONS: true\n      DRAW_SHORTEST_PATH: true\n      DRAW_SOURCE: true\n      DRAW_SOURCE_AND_TARGET: true\n      DRAW_VIEW_POINTS: true\n      FOG_OF_WAR:\n        DRAW: true\n        FOV: 90\n        VISIBILITY_DIST: 5.0\n      MAP_PADDING: 3\n      MAP_RESOLUTION: 10000\n      MAX_EPISODE_STEPS: 1000\n      TYPE: TopDownMap\n    TYPE: AudioNav\nTENSORBOARD_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/tb\nTEST_EPISODE_COUNT: 2\nTORCH_GPU_ID: 0\nTRAINER_NAME: AVNavTrainer\nUSE_LAST_CKPT: false\nUSE_SYNC_VECENV: false\nUSE_VECENV: true\nVIDEO_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/video_dir\nVIDEO_OPTION: []\nVISUALIZATION_OPTION: []\n",
+    "val_updates": [
+     1334,
+     2667,
+     4000,
+     5333,
+     6666
+    ],
+    "precision": "float32",
+    "tf32": false,
+    "attention": "math_sdpa",
+    "mha_fastpath": false,
+    "smoke": false,
+    "val_action_selection": "sampled",
+    "keep_val_weights": true,
+    "extras": {
+     "audio_binaural": true,
+     "binaural_with_cnn": true,
+     "gru_layers": 2,
+     "spatial_map": true,
+     "dataset": "replica",
+     "train_split": "train_telephone",
+     "val_split": "val_telephone",
+     "aux_goal": 1.0
+    },
+    "eval_sharding": "episode"
+   },
+   "segments": [
+    [
+     "30756022",
+     "gpu-0001",
+     "gpu8_medium"
+    ]
+   ],
+   "device": "Tesla V100-SXM2-16GB, 580.126.20, 16384 MiB",
+   "git_revision": [
+    "b58b7ce7fce2fea84749baffd690daa0c38a3c0c",
+    "b6f4ade07df820d4f0d989bf3604fb12768558e4"
+   ],
+   "per_million_steps_mean_train_metrics": {
+    "1M": {
+     "policy_loss": -0.0017,
+     "value_loss": 0.8452,
+     "entropy": 0.8885,
+     "aux_goal_loss": 0.1286,
+     "mean_recent_success": 0.8609
+    },
+    "2M": {
+     "policy_loss": -0.0052,
+     "value_loss": 0.2435,
+     "entropy": 0.6183,
+     "aux_goal_loss": 0.0264,
+     "mean_recent_success": 0.9951
+    },
+    "3M": {
+     "policy_loss": -0.0042,
+     "value_loss": 0.1418,
+     "entropy": 0.5252,
+     "aux_goal_loss": 0.0179,
+     "mean_recent_success": 0.998
+    },
+    "4M": {
+     "policy_loss": -0.0026,
+     "value_loss": 0.1127,
+     "entropy": 0.4791,
+     "aux_goal_loss": 0.0119,
+     "mean_recent_success": 0.9985
+    },
+    "5M": {
+     "policy_loss": -0.0009,
+     "value_loss": 0.0849,
+     "entropy": 0.4599,
+     "aux_goal_loss": 0.0086,
+     "mean_recent_success": 0.9991
+    }
+   },
+   "in_run_validation_val_telephone": {
+    "001000500": {
+     "spl": 70.43,
+     "success": 90.6
+    },
+    "002000250": {
+     "spl": 72.21,
+     "success": 88.6
+    },
+    "003000000": {
+     "spl": 75.12,
+     "success": 91.0
+    },
+    "003999750": {
+     "spl": 74.81,
+     "success": 90.0
+    },
+    "004999500": {
+     "spl": 74.51,
+     "success": 90.0
+    }
+   },
+   "best_pth_sha256": "217a0cd733ae4a1b7b4cb446b2fb609d0965a0109324fab23a7279f02800347d",
+   "best_pth_equals_val": "003000000 (tensor-equal state_dict; = argmax in-run val SPL)",
+   "last_pth_sha256": "f4aaea09b9ccb930c3fa45f23712c8b2a65f37eb3a47803ccb4a9e9602e1e69c"
+  },
+  "tel_cnnbin_gru2_map_aux1-202": {
+   "run_dir": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202",
+   "recipe": {
+    "variant": "tel_cnnbin_gru2_map_aux1",
+    "seed": 202,
+    "steps": 4999500,
+    "bc_steps": 0,
+    "steps_per_update": 750,
+    "updates": 6666,
+    "ppo_optimizer_updates": 26664,
+    "bc_optimizer_updates": 0,
+    "environment_config": "BASE_TASK_CONFIG_PATH: configs/audionav/av_nav/replica/audiogoal.yaml\nCHECKPOINT_FOLDER: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/data\nCHECKPOINT_INTERVAL: 50\nCMD_TRAILING_OPTS: []\nDEBUG: false\nDISPLAY_RESOLUTION: 128\nENV_NAME: AudioNavRLEnv\nEVAL:\n  SPLIT: train_telephone\n  USE_CKPT_CONFIG: false\nEVAL_CKPT_PATH_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/data\nEXTRA_RGB: false\nLOG_FILE: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/train.log\nLOG_INTERVAL: 10\nNUM_PROCESSES: 5\nNUM_UPDATES: 6666\nRL:\n  DISTANCE_REWARD_SCALE: 1.0\n  PPO:\n    clip_param: 0.1\n    entropy_coef: 0.2\n    eps: 1.0e-05\n    gamma: 0.99\n    hidden_size: 512\n    lr: 0.00025\n    max_grad_norm: 0.5\n    num_mini_batch: 1\n    num_steps: 150\n    ppo_epoch: 4\n    reward_window_size: 50\n    tau: 0.95\n    use_gae: true\n    use_linear_clip_decay: true\n    use_linear_lr_decay: true\n    value_loss_coef: 0.5\n  SLACK_REWARD: -0.01\n  SUCCESS_REWARD: 10.0\n  TIME_DIFF: false\n  WITH_DISTANCE_REWARD: true\n  WITH_TIME_PENALTY: true\nSEED: 202\nSENSORS: &id001\n- RGB_SENSOR\n- DEPTH_SENSOR\nSIMULATOR_GPU_ID: 0\nSTUDY_SPATIAL_MAP: true\nSTUDY_SPATIAL_MAP_DEPTH: false\nSTUDY_SPATIAL_MAP_SIZE: 31\nTASK_CONFIG:\n  DATASET:\n    CONTENT_SCENES:\n    - '*'\n    DATA_PATH: data/datasets/audionav/replica/{version}/{split}/{split}.json.gz\n    SCENES_DIR: data/scene_datasets/replica\n    SPLIT: train_telephone\n    TYPE: AudioNav\n    VERSION: v1\n  ENVIRONMENT:\n    ITERATOR_OPTIONS:\n      CYCLE: true\n      GROUP_BY_SCENE: true\n      MAX_SCENE_REPEAT_EPISODES: -1\n      MAX_SCENE_REPEAT_STEPS: 10000\n      NUM_EPISODE_SAMPLE: -1\n      SHUFFLE: false\n      STEP_REPETITION_RANGE: 0.2\n    MAX_EPISODE_SECONDS: 0\n    MAX_EPISODE_STEPS: 500\n  PYROBOT:\n    BASE_CONTROLLER: proportional\n    BASE_PLANNER: none\n    BUMP_SENSOR:\n      TYPE: PyRobotBumpSensor\n    DEPTH_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      MAX_DEPTH: 5.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      TYPE: PyRobotDepthSensor\n      WIDTH: 640\n    LOCOBOT:\n      ACTIONS:\n      - BASE_ACTIONS\n      - CAMERA_ACTIONS\n      BASE_ACTIONS:\n      - go_to_relative\n      - go_to_absolute\n      CAMERA_ACTIONS:\n      - set_pan\n      - set_tilt\n      - set_pan_tilt\n    RGB_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      TYPE: PyRobotRGBSensor\n      WIDTH: 640\n    ROBOT: locobot\n    ROBOTS:\n    - locobot\n    SENSORS:\n    - RGB_SENSOR\n    - DEPTH_SENSOR\n    - BUMP_SENSOR\n  SEED: 202\n  SIMULATOR:\n    ACTION_SPACE_CONFIG: v0\n    AGENTS:\n    - AGENT_0\n    AGENT_0:\n      ANGULAR_ACCELERATION: 12.56\n      ANGULAR_FRICTION: 1.0\n      COEFFICIENT_OF_RESTITUTION: 0.0\n      HEIGHT: 1.5\n      IS_SET_START_STATE: false\n      LINEAR_ACCELERATION: 20.0\n      LINEAR_FRICTION: 0.5\n      MASS: 32.0\n      RADIUS: 0.1\n      SENSORS: *id001\n      START_POSITION:\n      - 0\n      - 0\n      - 0\n      START_ROTATION:\n      - 0\n      - 0\n      - 0\n      - 1\n    AUDIO:\n      BINAURAL_RIR_DIR: data/binaural_rirs\n      EVERLASTING: true\n      GRAPH_FILE: graph.pkl\n      HAS_DISTRACTOR_SOUND: false\n      METADATA_DIR: data/metadata\n      POINTS_FILE: points.txt\n      RIR_SAMPLING_RATE: 44100\n      SCENE: ''\n      SOURCE_SOUND_DIR: data/sounds/1s_all\n    CONTINUOUS_VIEW_CHANGE: false\n    DEFAULT_AGENT_ID: 0\n    DEPTH_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      MAX_DEPTH: 10.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimDepthSensor\n      WIDTH: 128\n    FORWARD_STEP_SIZE: 0.5\n    GRID_SIZE: 0.5\n    HABITAT_SIM_V0:\n      ALLOW_SLIDING: true\n      ENABLE_PHYSICS: false\n      GPU_DEVICE_ID: 0\n      GPU_GPU: false\n      PHYSICS_CONFIG_FILE: ./data/default.physics_config.json\n    RGB_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimRGBSensor\n      WIDTH: 128\n    SCENE: data/scene_datasets/habitat-test-scenes/van-gogh-room.glb\n    SCENE_DATASET: replica\n    SCENE_OBSERVATION_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/data/observations-habitat017-v1\n    SEED: 100\n    SEMANTIC_SENSOR:\n      HEIGHT: 480\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimSemanticSensor\n      WIDTH: 640\n    TILT_ANGLE: 15\n    TURN_ANGLE: 10\n    TYPE: SoundSpacesSim\n    USE_RENDERED_OBSERVATIONS: true\n    USE_SYNC_VECENV: false\n    VIEW_CHANGE_FPS: 10\n  TASK:\n    ACTIONS:\n      ANSWER:\n        TYPE: AnswerAction\n      LOOK_DOWN:\n        TYPE: LookDownAction\n      LOOK_UP:\n        TYPE: LookUpAction\n      MOVE_FORWARD:\n        TYPE: MoveForwardAction\n      STOP:\n        TYPE: StopAction\n      TELEPORT:\n        TYPE: TeleportAction\n      TURN_LEFT:\n        TYPE: TurnLeftAction\n      TURN_RIGHT:\n        TYPE: TurnRightAction\n    ANSWER_ACCURACY:\n      TYPE: AnswerAccuracy\n    AUDIOGOAL_SENSOR:\n      TYPE: AudioGoalSensor\n    COLLISIONS:\n      TYPE: Collisions\n    COMPASS_SENSOR:\n      TYPE: CompassSensor\n    CORRECT_ANSWER:\n      TYPE: CorrectAnswer\n    DISTANCE_TO_GOAL:\n      DISTANCE_TO: POINT\n      TYPE: DistanceToGoal\n    EPISODE_INFO:\n      TYPE: EpisodeInfo\n    GOAL_SENSOR_UUID: audiogoal\n    GPS_SENSOR:\n      DIMENSIONALITY: 2\n      TYPE: GPSSensor\n    HEADING_SENSOR:\n      TYPE: HeadingSensor\n    IMAGEGOAL_SENSOR:\n      TYPE: ImageGoalSensor\n    INSTRUCTION_SENSOR:\n      TYPE: InstructionSensor\n    INSTRUCTION_SENSOR_UUID: instruction\n    MEASUREMENTS:\n    - DISTANCE_TO_GOAL\n    - NORMALIZED_DISTANCE_TO_GOAL\n    - SUCCESS\n    - SPL\n    - SOFT_SPL\n    - NUM_ACTION\n    - SUCCESS_WEIGHTED_BY_NUM_ACTION\n    NORMALIZED_DISTANCE_TO_GOAL:\n      TYPE: NormalizedDistanceToGoal\n    NUM_ACTION:\n      TYPE: NA\n    OBJECTGOAL_SENSOR:\n      GOAL_SPEC: TASK_CATEGORY_ID\n      GOAL_SPEC_MAX_VAL: 50\n      TYPE: ObjectGoalSensor\n    POINTGOAL_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalSensor\n    POINTGOAL_WITH_GPS_COMPASS_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalWithGPSCompassSensor\n    POSSIBLE_ACTIONS:\n    - STOP\n    - MOVE_FORWARD\n    - TURN_LEFT\n    - TURN_RIGHT\n    PROXIMITY_SENSOR:\n      MAX_DETECTION_RADIUS: 2.0\n      TYPE: ProximitySensor\n    QUESTION_SENSOR:\n      TYPE: QuestionSensor\n    SENSORS:\n    - SPECTROGRAM_SENSOR\n    - AUDIOGOAL_SENSOR\n    - POINTGOAL_WITH_GPS_COMPASS_SENSOR\n    SOFT_SPL:\n      TYPE: SoftSPL\n    SPECTROGRAM_SENSOR:\n      TYPE: SpectrogramSensor\n    SPL:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: SPL\n    SUCCESS:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: Success\n    SUCCESS_DISTANCE: 0.2\n    SUCCESS_WEIGHTED_BY_NUM_ACTION:\n      TYPE: SNA\n    TOP_DOWN_MAP:\n      DRAW_BORDER: true\n      DRAW_GOAL_AABBS: true\n      DRAW_GOAL_POSITIONS: true\n      DRAW_SHORTEST_PATH: true\n      DRAW_SOURCE: true\n      DRAW_SOURCE_AND_TARGET: true\n      DRAW_VIEW_POINTS: true\n      FOG_OF_WAR:\n        DRAW: true\n        FOV: 90\n        VISIBILITY_DIST: 5.0\n      MAP_PADDING: 3\n      MAP_RESOLUTION: 10000\n      MAX_EPISODE_STEPS: 1000\n      TYPE: TopDownMap\n    TYPE: AudioNav\nTENSORBOARD_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/tb\nTEST_EPISODE_COUNT: 2\nTORCH_GPU_ID: 0\nTRAINER_NAME: AVNavTrainer\nUSE_LAST_CKPT: false\nUSE_SYNC_VECENV: false\nUSE_VECENV: true\nVIDEO_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/video_dir\nVIDEO_OPTION: []\nVISUALIZATION_OPTION: []\n",
+    "val_updates": [
+     1334,
+     2667,
+     4000,
+     5333,
+     6666
+    ],
+    "precision": "float32",
+    "tf32": false,
+    "attention": "math_sdpa",
+    "mha_fastpath": false,
+    "smoke": false,
+    "val_action_selection": "sampled",
+    "keep_val_weights": true,
+    "extras": {
+     "audio_binaural": true,
+     "binaural_with_cnn": true,
+     "gru_layers": 2,
+     "spatial_map": true,
+     "dataset": "replica",
+     "train_split": "train_telephone",
+     "val_split": "val_telephone",
+     "aux_goal": 1.0
+    },
+    "eval_sharding": "episode"
+   },
+   "segments": [
+    [
+     "30756023",
+     "gpu-0005",
+     "gpu8_medium"
+    ]
+   ],
+   "device": "Tesla V100-SXM2-16GB, 580.126.20, 16384 MiB",
+   "git_revision": [
+    "b58b7ce7fce2fea84749baffd690daa0c38a3c0c",
+    "b6f4ade07df820d4f0d989bf3604fb12768558e4"
+   ],
+   "per_million_steps_mean_train_metrics": {
+    "1M": {
+     "policy_loss": -0.0018,
+     "value_loss": 0.8559,
+     "entropy": 0.8883,
+     "aux_goal_loss": 0.1215,
+     "mean_recent_success": 0.8652
+    },
+    "2M": {
+     "policy_loss": -0.0054,
+     "value_loss": 0.2149,
+     "entropy": 0.604,
+     "aux_goal_loss": 0.0258,
+     "mean_recent_success": 0.9957
+    },
+    "3M": {
+     "policy_loss": -0.0042,
+     "value_loss": 0.1467,
+     "entropy": 0.5247,
+     "aux_goal_loss": 0.0172,
+     "mean_recent_success": 0.9978
+    },
+    "4M": {
+     "policy_loss": -0.0026,
+     "value_loss": 0.1064,
+     "entropy": 0.4743,
+     "aux_goal_loss": 0.0116,
+     "mean_recent_success": 0.9986
+    },
+    "5M": {
+     "policy_loss": -0.0009,
+     "value_loss": 0.0809,
+     "entropy": 0.4652,
+     "aux_goal_loss": 0.008,
+     "mean_recent_success": 0.9992
+    }
+   },
+   "in_run_validation_val_telephone": {
+    "001000500": {
+     "spl": 74.91,
+     "success": 92.0
+    },
+    "002000250": {
+     "spl": 73.29,
+     "success": 91.0
+    },
+    "003000000": {
+     "spl": 76.44,
+     "success": 90.0
+    },
+    "003999750": {
+     "spl": 73.97,
+     "success": 90.2
+    },
+    "004999500": {
+     "spl": 74.77,
+     "success": 90.4
+    }
+   },
+   "best_pth_sha256": "2b54c7955d443e277c80001d2e70531c02771abb2929306635c9fcc09c7517c7",
+   "best_pth_equals_val": "003000000 (tensor-equal state_dict; = argmax in-run val SPL)",
+   "last_pth_sha256": "1287bf6dc1a16b62e3d0dfe953414e1fde2f2cd097b47f8fed5d3eb0cddf5c4b"
+  },
+  "tel_cnnbin_gru2_map_aux1-303": {
+   "run_dir": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303",
+   "recipe": {
+    "variant": "tel_cnnbin_gru2_map_aux1",
+    "seed": 303,
+    "steps": 4999500,
+    "bc_steps": 0,
+    "steps_per_update": 750,
+    "updates": 6666,
+    "ppo_optimizer_updates": 26664,
+    "bc_optimizer_updates": 0,
+    "environment_config": "BASE_TASK_CONFIG_PATH: configs/audionav/av_nav/replica/audiogoal.yaml\nCHECKPOINT_FOLDER: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/data\nCHECKPOINT_INTERVAL: 50\nCMD_TRAILING_OPTS: []\nDEBUG: false\nDISPLAY_RESOLUTION: 128\nENV_NAME: AudioNavRLEnv\nEVAL:\n  SPLIT: train_telephone\n  USE_CKPT_CONFIG: false\nEVAL_CKPT_PATH_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/data\nEXTRA_RGB: false\nLOG_FILE: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/train.log\nLOG_INTERVAL: 10\nNUM_PROCESSES: 5\nNUM_UPDATES: 6666\nRL:\n  DISTANCE_REWARD_SCALE: 1.0\n  PPO:\n    clip_param: 0.1\n    entropy_coef: 0.2\n    eps: 1.0e-05\n    gamma: 0.99\n    hidden_size: 512\n    lr: 0.00025\n    max_grad_norm: 0.5\n    num_mini_batch: 1\n    num_steps: 150\n    ppo_epoch: 4\n    reward_window_size: 50\n    tau: 0.95\n    use_gae: true\n    use_linear_clip_decay: true\n    use_linear_lr_decay: true\n    value_loss_coef: 0.5\n  SLACK_REWARD: -0.01\n  SUCCESS_REWARD: 10.0\n  TIME_DIFF: false\n  WITH_DISTANCE_REWARD: true\n  WITH_TIME_PENALTY: true\nSEED: 303\nSENSORS: &id001\n- RGB_SENSOR\n- DEPTH_SENSOR\nSIMULATOR_GPU_ID: 0\nSTUDY_SPATIAL_MAP: true\nSTUDY_SPATIAL_MAP_DEPTH: false\nSTUDY_SPATIAL_MAP_SIZE: 31\nTASK_CONFIG:\n  DATASET:\n    CONTENT_SCENES:\n    - '*'\n    DATA_PATH: data/datasets/audionav/replica/{version}/{split}/{split}.json.gz\n    SCENES_DIR: data/scene_datasets/replica\n    SPLIT: train_telephone\n    TYPE: AudioNav\n    VERSION: v1\n  ENVIRONMENT:\n    ITERATOR_OPTIONS:\n      CYCLE: true\n      GROUP_BY_SCENE: true\n      MAX_SCENE_REPEAT_EPISODES: -1\n      MAX_SCENE_REPEAT_STEPS: 10000\n      NUM_EPISODE_SAMPLE: -1\n      SHUFFLE: false\n      STEP_REPETITION_RANGE: 0.2\n    MAX_EPISODE_SECONDS: 0\n    MAX_EPISODE_STEPS: 500\n  PYROBOT:\n    BASE_CONTROLLER: proportional\n    BASE_PLANNER: none\n    BUMP_SENSOR:\n      TYPE: PyRobotBumpSensor\n    DEPTH_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      MAX_DEPTH: 5.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      TYPE: PyRobotDepthSensor\n      WIDTH: 640\n    LOCOBOT:\n      ACTIONS:\n      - BASE_ACTIONS\n      - CAMERA_ACTIONS\n      BASE_ACTIONS:\n      - go_to_relative\n      - go_to_absolute\n      CAMERA_ACTIONS:\n      - set_pan\n      - set_tilt\n      - set_pan_tilt\n    RGB_SENSOR:\n      CENTER_CROP: false\n      HEIGHT: 480\n      TYPE: PyRobotRGBSensor\n      WIDTH: 640\n    ROBOT: locobot\n    ROBOTS:\n    - locobot\n    SENSORS:\n    - RGB_SENSOR\n    - DEPTH_SENSOR\n    - BUMP_SENSOR\n  SEED: 303\n  SIMULATOR:\n    ACTION_SPACE_CONFIG: v0\n    AGENTS:\n    - AGENT_0\n    AGENT_0:\n      ANGULAR_ACCELERATION: 12.56\n      ANGULAR_FRICTION: 1.0\n      COEFFICIENT_OF_RESTITUTION: 0.0\n      HEIGHT: 1.5\n      IS_SET_START_STATE: false\n      LINEAR_ACCELERATION: 20.0\n      LINEAR_FRICTION: 0.5\n      MASS: 32.0\n      RADIUS: 0.1\n      SENSORS: *id001\n      START_POSITION:\n      - 0\n      - 0\n      - 0\n      START_ROTATION:\n      - 0\n      - 0\n      - 0\n      - 1\n    AUDIO:\n      BINAURAL_RIR_DIR: data/binaural_rirs\n      EVERLASTING: true\n      GRAPH_FILE: graph.pkl\n      HAS_DISTRACTOR_SOUND: false\n      METADATA_DIR: data/metadata\n      POINTS_FILE: points.txt\n      RIR_SAMPLING_RATE: 44100\n      SCENE: ''\n      SOURCE_SOUND_DIR: data/sounds/1s_all\n    CONTINUOUS_VIEW_CHANGE: false\n    DEFAULT_AGENT_ID: 0\n    DEPTH_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      MAX_DEPTH: 10.0\n      MIN_DEPTH: 0.0\n      NORMALIZE_DEPTH: true\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimDepthSensor\n      WIDTH: 128\n    FORWARD_STEP_SIZE: 0.5\n    GRID_SIZE: 0.5\n    HABITAT_SIM_V0:\n      ALLOW_SLIDING: true\n      ENABLE_PHYSICS: false\n      GPU_DEVICE_ID: 0\n      GPU_GPU: false\n      PHYSICS_CONFIG_FILE: ./data/default.physics_config.json\n    RGB_SENSOR:\n      HEIGHT: 128\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimRGBSensor\n      WIDTH: 128\n    SCENE: data/scene_datasets/habitat-test-scenes/van-gogh-room.glb\n    SCENE_DATASET: replica\n    SCENE_OBSERVATION_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/data/observations-habitat017-v1\n    SEED: 100\n    SEMANTIC_SENSOR:\n      HEIGHT: 480\n      HFOV: 90\n      ORIENTATION:\n      - 0.0\n      - 0.0\n      - 0.0\n      POSITION:\n      - 0\n      - 1.25\n      - 0\n      TYPE: HabitatSimSemanticSensor\n      WIDTH: 640\n    TILT_ANGLE: 15\n    TURN_ANGLE: 10\n    TYPE: SoundSpacesSim\n    USE_RENDERED_OBSERVATIONS: true\n    USE_SYNC_VECENV: false\n    VIEW_CHANGE_FPS: 10\n  TASK:\n    ACTIONS:\n      ANSWER:\n        TYPE: AnswerAction\n      LOOK_DOWN:\n        TYPE: LookDownAction\n      LOOK_UP:\n        TYPE: LookUpAction\n      MOVE_FORWARD:\n        TYPE: MoveForwardAction\n      STOP:\n        TYPE: StopAction\n      TELEPORT:\n        TYPE: TeleportAction\n      TURN_LEFT:\n        TYPE: TurnLeftAction\n      TURN_RIGHT:\n        TYPE: TurnRightAction\n    ANSWER_ACCURACY:\n      TYPE: AnswerAccuracy\n    AUDIOGOAL_SENSOR:\n      TYPE: AudioGoalSensor\n    COLLISIONS:\n      TYPE: Collisions\n    COMPASS_SENSOR:\n      TYPE: CompassSensor\n    CORRECT_ANSWER:\n      TYPE: CorrectAnswer\n    DISTANCE_TO_GOAL:\n      DISTANCE_TO: POINT\n      TYPE: DistanceToGoal\n    EPISODE_INFO:\n      TYPE: EpisodeInfo\n    GOAL_SENSOR_UUID: audiogoal\n    GPS_SENSOR:\n      DIMENSIONALITY: 2\n      TYPE: GPSSensor\n    HEADING_SENSOR:\n      TYPE: HeadingSensor\n    IMAGEGOAL_SENSOR:\n      TYPE: ImageGoalSensor\n    INSTRUCTION_SENSOR:\n      TYPE: InstructionSensor\n    INSTRUCTION_SENSOR_UUID: instruction\n    MEASUREMENTS:\n    - DISTANCE_TO_GOAL\n    - NORMALIZED_DISTANCE_TO_GOAL\n    - SUCCESS\n    - SPL\n    - SOFT_SPL\n    - NUM_ACTION\n    - SUCCESS_WEIGHTED_BY_NUM_ACTION\n    NORMALIZED_DISTANCE_TO_GOAL:\n      TYPE: NormalizedDistanceToGoal\n    NUM_ACTION:\n      TYPE: NA\n    OBJECTGOAL_SENSOR:\n      GOAL_SPEC: TASK_CATEGORY_ID\n      GOAL_SPEC_MAX_VAL: 50\n      TYPE: ObjectGoalSensor\n    POINTGOAL_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalSensor\n    POINTGOAL_WITH_GPS_COMPASS_SENSOR:\n      DIMENSIONALITY: 2\n      GOAL_FORMAT: POLAR\n      TYPE: PointGoalWithGPSCompassSensor\n    POSSIBLE_ACTIONS:\n    - STOP\n    - MOVE_FORWARD\n    - TURN_LEFT\n    - TURN_RIGHT\n    PROXIMITY_SENSOR:\n      MAX_DETECTION_RADIUS: 2.0\n      TYPE: ProximitySensor\n    QUESTION_SENSOR:\n      TYPE: QuestionSensor\n    SENSORS:\n    - SPECTROGRAM_SENSOR\n    - AUDIOGOAL_SENSOR\n    - POINTGOAL_WITH_GPS_COMPASS_SENSOR\n    SOFT_SPL:\n      TYPE: SoftSPL\n    SPECTROGRAM_SENSOR:\n      TYPE: SpectrogramSensor\n    SPL:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: SPL\n    SUCCESS:\n      SUCCESS_DISTANCE: 0.2\n      TYPE: Success\n    SUCCESS_DISTANCE: 0.2\n    SUCCESS_WEIGHTED_BY_NUM_ACTION:\n      TYPE: SNA\n    TOP_DOWN_MAP:\n      DRAW_BORDER: true\n      DRAW_GOAL_AABBS: true\n      DRAW_GOAL_POSITIONS: true\n      DRAW_SHORTEST_PATH: true\n      DRAW_SOURCE: true\n      DRAW_SOURCE_AND_TARGET: true\n      DRAW_VIEW_POINTS: true\n      FOG_OF_WAR:\n        DRAW: true\n        FOV: 90\n        VISIBILITY_DIST: 5.0\n      MAP_PADDING: 3\n      MAP_RESOLUTION: 10000\n      MAX_EPISODE_STEPS: 1000\n      TYPE: TopDownMap\n    TYPE: AudioNav\nTENSORBOARD_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/tb\nTEST_EPISODE_COUNT: 2\nTORCH_GPU_ID: 0\nTRAINER_NAME: AVNavTrainer\nUSE_LAST_CKPT: false\nUSE_SYNC_VECENV: false\nUSE_VECENV: true\nVIDEO_DIR: /gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/video_dir\nVIDEO_OPTION: []\nVISUALIZATION_OPTION: []\n",
+    "val_updates": [
+     1334,
+     2667,
+     4000,
+     5333,
+     6666
+    ],
+    "precision": "float32",
+    "tf32": false,
+    "attention": "math_sdpa",
+    "mha_fastpath": false,
+    "smoke": false,
+    "val_action_selection": "sampled",
+    "keep_val_weights": true,
+    "extras": {
+     "audio_binaural": true,
+     "binaural_with_cnn": true,
+     "gru_layers": 2,
+     "spatial_map": true,
+     "dataset": "replica",
+     "train_split": "train_telephone",
+     "val_split": "val_telephone",
+     "aux_goal": 1.0
+    },
+    "eval_sharding": "episode"
+   },
+   "segments": [
+    [
+     "30756024",
+     "gpu-0006",
+     "gpu8_long"
+    ]
+   ],
+   "device": "Tesla V100-SXM2-16GB, 580.126.20, 16384 MiB",
+   "git_revision": [
+    "b58b7ce7fce2fea84749baffd690daa0c38a3c0c",
+    "b6f4ade07df820d4f0d989bf3604fb12768558e4"
+   ],
+   "per_million_steps_mean_train_metrics": {
+    "1M": {
+     "policy_loss": -0.0018,
+     "value_loss": 0.9157,
+     "entropy": 0.9045,
+     "aux_goal_loss": 0.1315,
+     "mean_recent_success": 0.852
+    },
+    "2M": {
+     "policy_loss": -0.0053,
+     "value_loss": 0.2375,
+     "entropy": 0.6043,
+     "aux_goal_loss": 0.0266,
+     "mean_recent_success": 0.9947
+    },
+    "3M": {
+     "policy_loss": -0.0043,
+     "value_loss": 0.1429,
+     "entropy": 0.5239,
+     "aux_goal_loss": 0.0177,
+     "mean_recent_success": 0.9981
+    },
+    "4M": {
+     "policy_loss": -0.0026,
+     "value_loss": 0.1007,
+     "entropy": 0.4793,
+     "aux_goal_loss": 0.0119,
+     "mean_recent_success": 0.999
+    },
+    "5M": {
+     "policy_loss": -0.0009,
+     "value_loss": 0.0917,
+     "entropy": 0.4702,
+     "aux_goal_loss": 0.0082,
+     "mean_recent_success": 0.9988
+    }
+   },
+   "in_run_validation_val_telephone": {
+    "001000500": {
+     "spl": 72.44,
+     "success": 89.6
+    },
+    "002000250": {
+     "spl": 73.7,
+     "success": 91.0
+    },
+    "003000000": {
+     "spl": 73.58,
+     "success": 89.6
+    },
+    "003999750": {
+     "spl": 74.81,
+     "success": 92.0
+    },
+    "004999500": {
+     "spl": 73.02,
+     "success": 88.6
+    }
+   },
+   "best_pth_sha256": "904e79895433dfa97eb1f4e43339543feb6930d39657f220ccd9fed3b97deb6d",
+   "best_pth_equals_val": "003999750 (tensor-equal state_dict; = argmax in-run val SPL)",
+   "last_pth_sha256": "bd204c7fbe02d47527b6ac7807e1be3eb2348ba024dcbef515396572d4be839f"
+  }
+ },
+ "evaluation": {
+  "valtel-b58b7ce/aux1-101-final/valT": {
+   "spl": 75.98,
+   "success": 96.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-101/best.pth",
+   "checkpoint_sha256": "12556fd69869d28c39e1ff7ed3851f1ffef0c314d36e955f33f0560eed10395f",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/aux1-101-none/valT": {
+   "spl": 69.43,
+   "success": 87.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-101/best.pth",
+   "checkpoint_sha256": "12556fd69869d28c39e1ff7ed3851f1ffef0c314d36e955f33f0560eed10395f",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/aux1-202-final/valT": {
+   "spl": 76.22,
+   "success": 99.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-202/best.pth",
+   "checkpoint_sha256": "bb4dd9fa6f43e98abffac8c9e97d175dbaba21d930e1a9c412c9c4e7039580df",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/aux1-202-none/valT": {
+   "spl": 67.95,
+   "success": 88.4,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-202/best.pth",
+   "checkpoint_sha256": "bb4dd9fa6f43e98abffac8c9e97d175dbaba21d930e1a9c412c9c4e7039580df",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/aux1-303-final/valT": {
+   "spl": 77.29,
+   "success": 99.2,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-303/best.pth",
+   "checkpoint_sha256": "c5b5c422986ac10d775323fc4a5f027e00d2dfeb9fdf3143e7024a3bf254c5e3",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/aux1-303-none/valT": {
+   "spl": 68.03,
+   "success": 86.2,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/mp3d-5m-v1/mp3d_bin_gru2_map_ent02_aux1-303/best.pth",
+   "checkpoint_sha256": "c5b5c422986ac10d775323fc4a5f027e00d2dfeb9fdf3143e7024a3bf254c5e3",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-101-final/valT": {
+   "spl": 72.04,
+   "success": 83.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-101-k1.65/valT": {
+   "spl": 69.22,
+   "success": 85.2,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.65
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-101-none/valT": {
+   "spl": 63.98,
+   "success": 78.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "eae2fd9d4cecd36677a0acb53cb580e82391fab4873190bcb9904d2327711748",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-202-final/valT": {
+   "spl": 72.67,
+   "success": 85.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-202-k1.65/valT": {
+   "spl": 68.88,
+   "success": 84.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.65
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-202-none/valT": {
+   "spl": 62.92,
+   "success": 77.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "167e3a9b397a2d1b5c1e528a63e8d2a6cee7ebc5f408440a29987e7d0f800884",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-303-final/valT": {
+   "spl": 71.13,
+   "success": 83.4,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-303-k1.65/valT": {
+   "spl": 70.21,
+   "success": 86.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-202/best.pth"
+    ],
+    "aux_distance_scale": 1.65
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtel-b58b7ce/raux1-303-none/valT": {
+   "spl": 65.46,
+   "success": 80.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/v100-5m-v1/bin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "35f64c9254095a5dfade361f094f396c517f402483de3f5909ffc64019d9cce0",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/taux1-101-final/valT": {
+   "spl": 78.11,
+   "success": 99.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/best.pth",
+   "checkpoint_sha256": "b2b08e705652f4c3eeeff25841ea5f0cb1b5bb41d63c57778e71f3ee0a9fe157",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/taux1-101-none/valT": {
+   "spl": 70.05,
+   "success": 88.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/best.pth",
+   "checkpoint_sha256": "b2b08e705652f4c3eeeff25841ea5f0cb1b5bb41d63c57778e71f3ee0a9fe157",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/taux1-202-final/valT": {
+   "spl": 78.45,
+   "success": 99.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/best.pth",
+   "checkpoint_sha256": "825e5c4621a07524463c41a8d7a175a01f175c90f83b31ad6ccfef5f3e5b2445",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/taux1-202-none/valT": {
+   "spl": 68.9,
+   "success": 87.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/best.pth",
+   "checkpoint_sha256": "825e5c4621a07524463c41a8d7a175a01f175c90f83b31ad6ccfef5f3e5b2445",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/taux1-303-final/valT": {
+   "spl": 78.12,
+   "success": 99.4,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/best.pth",
+   "checkpoint_sha256": "06be4a7677a53d30d946249bc1707217ac48d891b5e52f3e730ff8b210025643",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/taux1-303-none/valT": {
+   "spl": 70.83,
+   "success": 88.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/best.pth",
+   "checkpoint_sha256": "06be4a7677a53d30d946249bc1707217ac48d891b5e52f3e730ff8b210025643",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-101-b1/valT": {
+   "spl": 82.94,
+   "success": 94.4,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "217a0cd733ae4a1b7b4cb446b2fb609d0965a0109324fab23a7279f02800347d",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-101-comb/valT": {
+   "spl": 83.0,
+   "success": 96.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "217a0cd733ae4a1b7b4cb446b2fb609d0965a0109324fab23a7279f02800347d",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-101-none/valT": {
+   "spl": 75.12,
+   "success": 91.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "217a0cd733ae4a1b7b4cb446b2fb609d0965a0109324fab23a7279f02800347d",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-202-b1/valT": {
+   "spl": 81.79,
+   "success": 93.8,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "2b54c7955d443e277c80001d2e70531c02771abb2929306635c9fcc09c7517c7",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-202-comb/valT": {
+   "spl": 82.54,
+   "success": 96.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "2b54c7955d443e277c80001d2e70531c02771abb2929306635c9fcc09c7517c7",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-202-none/valT": {
+   "spl": 76.44,
+   "success": 90.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "2b54c7955d443e277c80001d2e70531c02771abb2929306635c9fcc09c7517c7",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-303-b1/valT": {
+   "spl": 83.43,
+   "success": 95.6,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "904e79895433dfa97eb1f4e43339543feb6930d39657f220ccd9fed3b97deb6d",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 1.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-303-comb/valT": {
+   "spl": 83.17,
+   "success": 97.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "904e79895433dfa97eb1f4e43339543feb6930d39657f220ccd9fed3b97deb6d",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "valtelaux-b58b7ce/traux1-303-none/valT": {
+   "spl": 74.81,
+   "success": 92.0,
+   "episodes": 500,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "904e79895433dfa97eb1f4e43339543feb6930d39657f220ccd9fed3b97deb6d",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/taux1-101-final/testT": {
+   "spl": 76.74,
+   "success": 99.4,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/best.pth",
+   "checkpoint_sha256": "b2b08e705652f4c3eeeff25841ea5f0cb1b5bb41d63c57778e71f3ee0a9fe157",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/taux1-101-none/testT": {
+   "spl": 64.7,
+   "success": 82.6,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-101/best.pth",
+   "checkpoint_sha256": "b2b08e705652f4c3eeeff25841ea5f0cb1b5bb41d63c57778e71f3ee0a9fe157",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/taux1-202-final/testT": {
+   "spl": 77.29,
+   "success": 98.8,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/best.pth",
+   "checkpoint_sha256": "825e5c4621a07524463c41a8d7a175a01f175c90f83b31ad6ccfef5f3e5b2445",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/taux1-202-none/testT": {
+   "spl": 63.7,
+   "success": 77.6,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-202/best.pth",
+   "checkpoint_sha256": "825e5c4621a07524463c41a8d7a175a01f175c90f83b31ad6ccfef5f3e5b2445",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/taux1-303-final/testT": {
+   "spl": 77.6,
+   "success": 99.5,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/best.pth",
+   "checkpoint_sha256": "06be4a7677a53d30d946249bc1707217ac48d891b5e52f3e730ff8b210025643",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 3.0,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 20,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": false,
+    "aux_members": [],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/taux1-303-none/testT": {
+   "spl": 64.94,
+   "success": 79.8,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/mp3d_tel_cnnbin_gru2_map_ent02_aux1-303/best.pth",
+   "checkpoint_sha256": "06be4a7677a53d30d946249bc1707217ac48d891b5e52f3e730ff8b210025643",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/traux1-101-comb/testT": {
+   "spl": 87.24,
+   "success": 100.0,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "217a0cd733ae4a1b7b4cb446b2fb609d0965a0109324fab23a7279f02800347d",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/traux1-101-none/testT": {
+   "spl": 73.13,
+   "success": 95.6,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+   "checkpoint_sha256": "217a0cd733ae4a1b7b4cb446b2fb609d0965a0109324fab23a7279f02800347d",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/traux1-202-comb/testT": {
+   "spl": 87.21,
+   "success": 99.8,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "2b54c7955d443e277c80001d2e70531c02771abb2929306635c9fcc09c7517c7",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/traux1-202-none/testT": {
+   "spl": 76.23,
+   "success": 95.0,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth",
+   "checkpoint_sha256": "2b54c7955d443e277c80001d2e70531c02771abb2929306635c9fcc09c7517c7",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/traux1-303-comb/testT": {
+   "spl": 87.38,
+   "success": 100.0,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "904e79895433dfa97eb1f4e43339543feb6930d39657f220ccd9fed3b97deb6d",
+   "planner": {
+    "mode": "belief",
+    "handover_m": 0.5,
+    "kappa": 3.0,
+    "sigma": 0.5,
+    "planner_depth": true,
+    "planner_graph": false,
+    "obstacle_radius": 0.3,
+    "obstacle_cost": 8.0,
+    "engage_after": 0,
+    "decay": 0.85,
+    "belief_confidence": 0.0,
+    "belief_calibrated": false,
+    "belief_robust": true,
+    "aux_members": [
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-101/best.pth",
+     "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-202/best.pth"
+    ],
+    "aux_distance_scale": 1.0
+   },
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  },
+  "testtelaux-b58b7ce/traux1-303-none/testT": {
+   "spl": 76.99,
+   "success": 99.0,
+   "episodes": 1000,
+   "checkpoint": "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/tel-5m-v2/tel_cnnbin_gru2_map_aux1-303/best.pth",
+   "checkpoint_sha256": "904e79895433dfa97eb1f4e43339543feb6930d39657f220ccd9fed3b97deb6d",
+   "planner": null,
+   "decoding": {
+    "sample": true,
+    "temperature": 1.0
+   }
+  }
+ }
+}

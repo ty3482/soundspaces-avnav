@@ -1,0 +1,60 @@
+# Telephone-trained goal-head policies for the heard (telephone) column (2026-12-09/10)
+
+Formal training runs (6) and evaluation-only runs whose numbers replace the heard column of README
+Section 1 and the Dec 10 talk. All per-seed numbers, checkpoint SHA-256s, training curves and the
+planner record of each evaluation are in `results.json`.
+
+## Why
+The multi-sound localise-then-plan models (record `2026-12-09-localise-then-plan`) never heard the telephone;
+on `test_telephone` Replica reached 79.7 (success 89.2%), failures = early STOPs, goal-head distance
+for the telephone ~0.5 x true. Two pre-registered lines (TASK_STATE 2026-12-09 15:24):
+(A) eval-only distance rescaling k (fitted k = 1.65 on Replica val_telephone): val -2.51 [-3.92, -1.09] -> rejected, no test.
+(B) train telephone policies with the goal head, select the controller arm on `val_telephone`, test once.
+
+## Training (line B)
+| Run (scratch `runs/tel-5m-v2/`) | Variant | Job (node, partition) | best.pth = in-run val |
+| --- | --- | --- | --- |
+| `tel_cnnbin_gru2_map_aux1-{101,202,303}` | Replica telephone, binaural + spectrogram CNN + map + 2-layer GRU, goal head (aux 1.0), entropy 0.20 | 30756022 (gpu-0001, gpu8_medium), 30756023 (gpu-0005, gpu8_medium), 30756024 (gpu-0006, gpu8_long) | 3.0M / 3.0M / 4.0M |
+| `mp3d_tel_cnnbin_gru2_map_ent02_aux1-{101,202,303}` | MP3D telephone, same + entropy 0.02 | 30756025 (gpu-0003, gpu8_medium), 30756026 (gn-0018, gpu4_medium), 30756027 (gn-0023, gpu4_long) | 5.0M / 3.0M / 5.0M |
+
+- 5M steps, 5 environments, V100-SXM2-16GB, one Slurm segment each (no resume). Commit `b58b7ce`
+  (tree in `commits.txt`), trained from read-only snapshots `<run>/source` (`source.sha256`) made from
+  detached worktrees `worktrees/aux-b58b7ce` / `auxm-b58b7ce`; submit script `scripts/submit-telaux-b58b7ce.sh`
+  (study/lanes.sh, `--val-sample --keep-val-weights --eval-sharding episode`). Each run dir keeps recipe.json,
+  command, device, assets.sha256, segments, train.jsonl and val-*.json/.pth.
+- In-run validation = `val_telephone` (500 episodes, sampled T=1); best.pth = highest in-run val SPL
+  (verified tensor-equal to the named val checkpoint). Per-1M-step mean train metrics (policy/value/aux
+  loss, entropy, success) and the val curve are in `results.json`.
+- Environment: `study/runtime.sh` -> `envs/habitat017-pytorch241-v1` (versions in
+  `reports/v1.0.0/reproduction/shared-environment/`).
+
+## Evaluation (sampled T=1, eval seed 2027, 4 workers, all episodes)
+Code snapshots `runs/diag-decoding-v1/source-{replica,mp3d}-b58b7ce` (manifest sha256 `20a20c5a…f23085`, checked by each script).
+
+| Group (`runs/diag-loc-v1/`) | What | Jobs (node) |
+| --- | --- | --- |
+| `valtel-b58b7ce` | incumbent multi-sound configs on `val_telephone` (+ none; Replica k=1.65 arm) | Replica 30755980-82 (gpu-0003, gpu-0002, gn-0018), k 30756219-21 (gn-0005, gpu-0003, gpu-0002); MP3D 30757777/79/81 (gn-0005, gn-0014, gpu-0002); 30755983-85 failed at start (wrong snapshot, no results) |
+| `valtelaux-b58b7ce` | telephone models, arms Replica none / b1 / comb, MP3D none / final | MP3D 30766938-40 (gpu-0003, gn-0015, gpu-0004); Replica 30766941-43 (gn-0005) |
+| `testtelaux-b58b7ce` | `test_telephone`, none + selected arm, once | MP3D 30770890-92 (gpu-0004, gn-0005, gn-0008); Replica 30776577-79 (gn-0005) |
+
+Arms: b1 = belief d0.85 r0.3 handover 1 m, STOP gate 0.5; comb = belief d0.85 r0.3 handover 0.5 m, STOP gate 0.5,
+robust likelihood, goal heads of the other two telephone seeds; MP3D final = belief d0.85 r0.3 handover 3 m, engage after 20.
+Paired comparisons: `scripts/compare-telaux.py` (episode-paired bootstrap, 2000 resamples, rng 0).
+
+## Results (SPL; SR in brackets; 3 seeds)
+| | Replica val | Replica test | MP3D val | MP3D test |
+| --- | ---: | ---: | ---: | ---: |
+| incumbent (multi-sound model, localise-then-plan) | 71.9 | 79.7 (89.2) | 76.5 | 77.4 (97.8) |
+| telephone model, policy alone | 75.5 | 75.4 (96.5) | 69.9 | 64.4 (80.0) |
+| telephone model + b1 | 82.7 | — | — | — |
+| **telephone model + selected arm** (Replica comb, MP3D final) | **82.9** | **87.3 (99.9)** | **78.2** | **77.2 (99.2)** |
+| selected vs incumbent, paired [95% CI] | +11.0 [+9.5, +12.4] | +7.6 [+6.4, +8.8] | +1.7 [+0.6, +2.9] | −0.2 [−0.9, +0.5] |
+
+Selection rule (pre-registered): highest mean `val_telephone` SPL among {incumbent, rescaled incumbent, telephone
+arms}; test once. Selected: Replica comb (b1 82.7 within 0.2), MP3D final. Heard-column candidates compared on
+`val_telephone`: Replica 4 (incumbent, k=1.65, tel b1, tel comb; tel none is the control), MP3D 2.
+The training pipeline also wrote a policy-only `test-sampled-telephone` inside each run dir; it was not read before selection.
+
+## Retention
+Training runs are formal: after 2026-12-13 keep best.pth (and last.pth if different) weights only + logs/records;
+drop resume-*.pth and non-best val-*.pth.
