@@ -82,6 +82,7 @@ class SpatialMapMixin:
         # lies within this fraction of a cell from the cell centre (navigation nodes sit at centres),
         # so walls beside a traversable node do not mark the node; 0 = any point in the cell
         self._obstacle_radius = float(config.get("STUDY_PLANNER_OBSTACLE_RADIUS", 0.0))
+        self._stride = int(config.get("STUDY_PLANNER_DEPTH_STRIDE", STRIDE))  # 2026-12-10: depth pixel subsampling
         # STUDY_PLANNER_EDGE_COST (2026-12-10): walls usually stand between two navigation nodes, i.e. on
         # the edge, so with an obstacle radius they mark no cell and the planner learns of them only by
         # bumping into every edge in turn (val trace: out-and-back detours). A depth obstacle point near the
@@ -147,10 +148,11 @@ class SpatialMapMixin:
         return (int(np.rint((x - self._origin[0]) / self._cell)), int(np.rint((z - self._origin[1]) / self._cell)))
 
     def _project_depth(self, depth, here, heading):
-        d = np.asarray(depth, dtype=np.float64)[::STRIDE, ::STRIDE, 0] * MAX_DEPTH
+        stride = getattr(self, "_stride", STRIDE)
+        d = np.asarray(depth, dtype=np.float64)[::stride, ::stride, 0] * MAX_DEPTH
         h, w = np.asarray(depth).shape[:2]
         focal = (w / 2) / np.tan(np.deg2rad(HFOV / 2))
-        v, u = np.mgrid[0:h:STRIDE, 0:w:STRIDE]
+        v, u = np.mgrid[0:h:stride, 0:w:stride]
         valid = (d > 0.05) & (d < MAX_DEPTH * 0.99)
         ahead = d[valid]
         right = (u[valid] + 0.5 - w / 2) / focal * ahead

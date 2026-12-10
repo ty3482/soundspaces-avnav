@@ -535,6 +535,8 @@ def main():
                         help="remove STOP while the source distance estimate exceeds this many metres")
     parser.add_argument("--stop-gate-source", choices=("aux", "true"), default="aux",
                         help="aux: the aux head's distance; true: privileged distance (ceiling only)")
+    parser.add_argument("--depth-stride", type=int, default=4,
+                        help="map planner: use every k-th depth pixel in each direction (default 4)")
     parser.add_argument("--unknown-cost", type=float, default=1.5,
                         help="map planner: cost of entering a cell depth never saw (free/visited 1, obstacle --obstacle-cost)")
     parser.add_argument("--scan-radius", type=int, default=0,
@@ -604,6 +606,7 @@ def main():
         config.STUDY_PLANNER_EDGE_COST = args.edge_cost
         config.STUDY_PLANNER_SCAN_RADIUS = args.scan_radius
         config.STUDY_PLANNER_UNKNOWN_COST = args.unknown_cost
+        config.STUDY_PLANNER_DEPTH_STRIDE = args.depth_stride
         if args.edge_strong:
             if not args.edge_cost > 0:
                 parser.error("--edge-strong needs --edge-cost")
@@ -725,7 +728,7 @@ def main():
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
                                "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
                                "edge_cost": args.edge_cost, "edge_strong": args.edge_strong,
-                               "scan_radius": args.scan_radius, "unknown_cost": args.unknown_cost,
+                               "scan_radius": args.scan_radius, "unknown_cost": args.unknown_cost, "depth_stride": args.depth_stride,
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
                                "belief_target": args.belief_target, "belief_temper": args.belief_temper,
