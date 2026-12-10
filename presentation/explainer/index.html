@@ -143,7 +143,7 @@ a.figlink{display:block}
 <video controls preload="metadata" poster="demo-poster.png" src="demo.mp4"></video>
 <p class="cap">Demo（21.8 秒，无声）：同一个测试 episode、同一个从未听过的声音。左边是我们重新训练的 AV-Nav，右边是我们的 agent。橙色是声源，蓝色是我们的轨迹，灰色是 AV-Nav 的轨迹。片尾卡片：同样的 1,000 个测试 episode 上，我们到达而 AV-Nav 没到的有 321 个，反过来只有 19 个（各取 seed 101）。这段视频是“我们成功、AV-Nav 失败”那 321 个里的随机抽样，不代表全部 episode。</p>
 <a class="figlink" href="figs/fig_contrast.png" target="_blank" rel="noopener"><img class="fig" src="figs/fig_contrast.png" alt="16 个 episode 上 AV-Nav 与我们的轨迹对比" loading="lazy"></a>
-<p class="cap">报告附录 Figure 5（点击可放大）：视频所用的那 16 个随机抽样 episode 的俯视轨迹，灰色是 AV-Nav，蓝色是我们的 agent。这 16 个来自“正式测试里我们到达而 AV-Nav 没到”的 321 个，所以展示的是典型的差距长什么样，不代表发生的频率。因为动作按概率抽样，这次录制与正式测试不完全相同：录制里我们到达 15 个，AV-Nav 到达 6 个。</p>
+<p class="cap">报告附录 Figure 5（点击可放大）：视频所用的那 16 个随机抽样 episode 的俯视轨迹，灰色是 AV-Nav（同一段路走的次数越多线越粗），蓝色是我们的 agent，圆点是各自结束的位置。这 16 个来自“正式测试里我们到达而 AV-Nav 没到”的 321 个，所以展示的是典型的差距长什么样，不代表发生的频率。因为动作按概率抽样，这次录制与正式测试不完全相同：录制里我们到达 15 个，AV-Nav 到达 6 个。</p>
 </section>
 
 <section id="task">
@@ -183,7 +183,7 @@ a.figlink{display:block}
 <section id="pipeline">
 <h2>2 一步之内发生什么</h2>
 <a class="figlink" href="figs/fig_method.png" target="_blank" rel="noopener"><img class="fig" src="figs/fig_method.png" alt="方法总览图：观测、学习到的 policy、测试时的 localise-then-plan 控制器" loading="lazy"></a>
-<p class="cap">报告 Figure 2（点击可放大）：一步之内的完整数据流，缩略图是真实 episode（frl_apartment_4-15754 第 14 步）的数据。蓝色模块是端到端学出来的，绿色是手工计算或经典算法，虚线只在训练时存在（critic 和 goal head 的标签）。</p>
+<p class="cap">报告 Figure 2（点击可放大）：一步之内的完整数据流，缩略图是真实 episode（apartment_1-6808 第 16 步）的数据。蓝色模块是端到端学出来的，绿色是手工计算或经典算法，橙色是输入和输出，虚线只在训练时存在（critic 和 goal head 的标签）。actor 里的四根柱子是 STOP、前进、左转、右转的概率。</p>
 <p>下图是提交的 agent 在<b>测试时一步</b>的完整数据流。橙色是输入，蓝色是训练出来的神经网络，绿色是不需要训练的经典算法，黑框是最终动作。括号里是张量形状。</p>
 <div class="pipe wide">
   <div class="col"><span>① 输入</span>
@@ -381,15 +381,15 @@ L_goal  = mean[ (ŷ₁ − log(1+d))² + (ŷ₂ − cos b)² + (ŷ₃ − sin b)
 <h2>8 真实 episode 逐步回放</h2>
 <p>下面是最终 Replica unheard 配置在真实测试 episode 上重新运行时录下的全部中间量。拖动滑块逐步看：相机和声音输入、120 个 cues、三个 goal head 的预测和真值的对比、agent 自己画的地图、belief 热图、规划出的路径、policy 的动作概率，以及这一步由谁控制。</p>
 <a class="figlink" href="figs/fig_qual.png" target="_blank" rel="noopener"><img class="fig" src="figs/fig_qual.png" alt="三个真实 episode 随时间变化的 belief、障碍、规划路径和已走路径" loading="lazy"></a>
-<p class="cap">报告 Figure 4（点击可放大）：三个 episode 各取四个时刻。蓝色热区是 belief，× 是它的估计，橙色是真实声源，红点是从 depth 看到的障碍，虚线是当前规划的路径。第 2 行在 t=10 出现过一次错误的 belief 峰（误差 13.9 m），随后几步被纠正。第 3 行是低 SPL 的例子：agent 在 t=17 已经站在声源上，但直到 t=95 才 STOP（SPL 0.29）。</p>
+<p class="cap">报告 Figure 4（点击可放大）：三个 episode 各取四个时刻。每个 panel 左边是俯视地图，右边是 agent 当时看到的 RGB 和 depth 画面；标题行依次是步数、这一步由 planner 还是 policy 决定动作、估计位置的误差。蓝色热区是 belief，× 是它的估计，橙色是真实声源，红点是从 depth 看到的障碍，虚线是当前规划的路径。第 2 行在 t=10 出现过一次错误的 belief 峰（误差 13.9 m，在房子外面，图上用箭头标出方向），下一步就消失了。第 3 行是低 SPL 的例子：agent 在 t=17 已经站在声源上，但直到 t=95 才 STOP（SPL 0.29）。</p>
 <div class="widget wide" id="w-trace"><p class="fallback">回放数据加载中。如果一直没有出现，说明该组件未随本版本发布。</p></div>
 <p class="cap">episode 的挑选：从正式测试结果（seed 101）里按规则抽取 10 个：6 个典型的绕墙成功案例（30 到 60 步，开始时定位误差超过 5 m），2 个在正式测试里失败的，2 个成功但绕远的。回放是用同一配置重新运行的，动作按概率抽样，所以结局可能和正式测试那一次不同：这次重跑 10 个全部成功，其中 2 个 SPL 较低：0.29 那个（apartment_1-22097）在第 17 步就站到了声源上，但直到第 95 步才 STOP；0.67 那个（apartment_1-26637）一开始定位偏了 10.1 m，前十几步走了弯路。图中的“真值”和“真实可走区域”只给读者对照，agent 看不到。</p>
 </section>
 
 <section id="results">
 <h2>9 结果</h2>
-<a class="figlink" href="figs/fig_analysis.png" target="_blank" rel="noopener"><img class="fig" src="figs/fig_analysis.png" alt="分析图：消融阶梯、按路线长度的成功率、定位误差随步数变化" loading="lazy"></a>
-<p class="cap">报告 Figure 3（点击可放大）。(a) 没听过的声音上的消融阶梯，小点是每个 seed，大点是 seed 平均，虚线是此前最好的已发表结果。(b) MP3D 上按最短路线长度分组的成功率：同一批 checkpoint、同一批 episode，只用 policy 时超过 30 m 的路线成功率是 51.2%，加上 localise-then-plan 后是 96.6%（3 个 seed 合并，误差线是 Wilson 95% 区间）。(c) belief 的估计位置离真实声源多远（中位数和四分位带，3 × 1,000 个 episode）；曲线只画到还有至少 10% 的 episode 没结束的步数，所以靠后的步数只代表较长的 episode。</p>
+<a class="figlink" href="figs/fig_analysis.png" target="_blank" rel="noopener"><img class="fig" src="figs/fig_analysis.png" alt="分析图：消融阶梯、按路线长度的成功率、定位误差随 episode 进度变化" loading="lazy"></a>
+<p class="cap">报告 Figure 3（点击可放大）。(a) 没听过的声音上的消融阶梯，小点是每个 seed，大点是 seed 平均，虚线是此前最好的已发表结果。(b) MP3D 上按最短路线长度分组的成功率：同一批 checkpoint、同一批 episode，只用 policy 时超过 30 m 的路线成功率是 51.2%，加上 localise-then-plan 后是 96.6%（3 个 seed 合并，误差线是 Wilson 95% 区间）。(c) belief 的估计位置离真实声源多远，横轴是 episode 的进度（每个 episode 的步数都归一化到 0 到 100%），线是平均值，色带是四分位范围（3 个 seed，每个数据集约 3,000 个 episode）：MP3D 上平均误差从开始时的 10.2 m 降到结束时的 0.6 m，Replica 从 3.2 m 降到不足 0.1 m。</p>
 <h3>9.1 每一步改动贡献多少（没听过的声音，test SPL）</h3>
 <div class="ladder wide" id="ladder"></div>
 <p class="cap">每一行在上一行基础上只加一处改动。Replica 前四行 5 个 seed，之后 3 个 seed；MP3D 3 个 seed。最后一步在 Replica 上包含墙边代价（89.9 → 90.2）。</p>

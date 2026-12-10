@@ -1,124 +1,129 @@
-"""Page-1 teaser: (a) same episode, AV-Nav vs ours, top-down; (b) SPL dumbbell vs best published."""
-import pickle, numpy as np, matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib import font_manager as fm
-from matplotlib.patches import FancyBboxPatch, Arc, Rectangle
-from matplotlib.offsetbox import OffsetImage, AnnotationBbox
+"""Page-1 teaser (fig_teaser.pdf).
+(a) One Replica never-heard test episode seen from above: retrained AV-Nav baseline vs. our agent.
+(b) Test SPL of the best published method vs. ours on the four benchmark columns.
+Numbers in (a) are read from the recorded rollouts; numbers in (b) are those of Table 2 of the report."""
+import pickle
+from pathlib import Path
+import numpy as np
+import style as S
+from style import plt
 
-FD = "/gpfs/share/apps/latex/2019/texmf-dist/fonts/opentype/public/tex-gyre/"
-for s in ["regular", "bold", "italic", "bolditalic"]:
-    fm.fontManager.addfont(FD + f"texgyreheros-{s}.otf")
-plt.rcParams.update({"font.family": "TeX Gyre Heros", "font.size": 7, "pdf.fonttype": 42,
-                     "axes.linewidth": 0.5, "xtick.major.width": 0.5, "xtick.major.size": 2})
-BLUE, ORANGE, GREY, RED, GREEN, INK, FLOOR, HAIR = ("#2f6fb5", "#d9822b", "#8d867a", "#c0392b",
-                                                    "#3d8b5f", "#1f1d1a", "#ece8df", "#cfc8bb")
-R = "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/demo-cases-v3/rollouts/"
+ROLL = Path("/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/demo-cases-v3/rollouts")
 EP = "apartment_1-4903.pkl"
-OUT = "/gpfs/home/th3482/projects/soundspaces_avnav/final_report/figures/fig_teaser.pdf"
-ours = pickle.load(open(R + "ours/" + EP, "rb"))
-avn = pickle.load(open(R + "avnav/" + EP, "rb"))
+OUT = Path(__file__).resolve().parents[1] / "figures" / "fig_teaser.pdf"
+W, H = 3.25, 3.16
 
-def path(ep):
-    p = np.array([s["position"] for s in ep["steps"]])
-    return p[:, 0], p[:, 2]
+ours = pickle.load(open(ROLL / "ours" / EP, "rb"))
+base = pickle.load(open(ROLL / "avnav" / EP, "rb"))
+fig = plt.figure(figsize=(W, H))
 
-fig = plt.figure(figsize=(3.25, 3.0))
-# ---------------- (a) top-down map ----------------
-axA = fig.add_axes([0.0, 0.40, 1.0, 0.60])
-axA.set_aspect("equal"); axA.axis("off")
-g = ours["graph"]; gx, gz = g[:, 0], g[:, 2]
-h = 0.5
-for x, z in zip(gx, gz):  # outline layer then floor layer -> merged soft shape with a hairline rim
-    axA.add_patch(FancyBboxPatch((x - h / 2 - 0.06, z - h / 2 - 0.06), h + 0.12, h + 0.12,
-                                 boxstyle="round,pad=0,rounding_size=0.18", fc=HAIR, ec="none", zorder=1))
-for x, z in zip(gx, gz):
-    axA.add_patch(Rectangle((x - h / 2 - 0.01, z - h / 2 - 0.01), h + 0.02, h + 0.02, fc=FLOOR, ec="none", zorder=2))
-ax_, az_ = path(avn)
-jit = np.random.default_rng(0).normal(0, 0.05, (len(ax_), 2))  # tiny jitter so overlapping revisits read as density
-axA.plot(ax_ + jit[:, 0], az_ + jit[:, 1], color="#6b665e", lw=1.1, alpha=0.55, solid_capstyle="round",
-         solid_joinstyle="round", zorder=3)
-ox, oz = path(ours)
-axA.plot(ox, oz, color="white", lw=3.0, solid_capstyle="round", solid_joinstyle="round", zorder=4)
-axA.plot(ox, oz, color=BLUE, lw=1.8, solid_capstyle="round", solid_joinstyle="round", zorder=5)
-sx, sz = ours["start"][0], ours["start"][2]
-axA.scatter([sx], [sz], s=22, marker="o", fc="white", ec=INK, lw=0.9, zorder=7)
-gxo, gzo = ours["goal"][0], ours["goal"][2]
-for r in (0.38, 0.62, 0.86):
-    for th in (0, 180):
-        axA.add_patch(Arc((gxo, gzo), 2 * r, 2 * r, theta1=th - 40, theta2=th + 40, color=ORANGE,
-                          lw=0.8, alpha=1.15 - r, zorder=6))
-axA.scatter([gxo], [gzo], s=55, marker="*", fc=ORANGE, ec="white", lw=0.5, zorder=8)
 
-xmin, xmax = gx.min() - 0.5, gx.max() + 0.5
-zmin, zmax = gz.min() - 0.5, gz.max() + 0.5
-pad_r = 3.4  # room on the right for labels + inset
-axA.set_xlim(xmin, xmax + pad_r); axA.set_ylim(zmax + 0.2, zmin - 0.75)  # z down = image convention
-# scale bar
-bx, bz = xmin + 0.15, zmax - 0.05
-axA.plot([bx, bx + 2], [bz, bz], color=INK, lw=1.0, solid_capstyle="butt", zorder=9)
-axA.text(bx + 1, bz - 0.12, "2 m", ha="center", va="bottom", fontsize=6, color=INK, zorder=9)
+def axes_in(x, y, w, h):
+    return fig.add_axes([x / W, y / H, w / W, h / H])
 
-# direct labels in the right margin
-n_o = len(ours["steps"]) - 1; n_a = len(avn["steps"]) - 1
-lx = xmax + 0.25
-axA.text(lx, zmin - 0.6, "Same unheard sound,\nsame start", fontsize=6, color=GREY, va="top", style="italic")
-axA.plot([lx, lx + 0.5], [zmin + 0.85] * 2, color=BLUE, lw=1.8, solid_capstyle="round")
-axA.text(lx + 0.65, zmin + 0.85, "Ours", fontsize=7, fontweight="bold", color=BLUE, va="center")
-axA.text(lx, zmin + 1.2, f"{n_o} steps, SPL {ours['spl']:.2f}", fontsize=6, color=INK, va="top")
-axA.plot([lx, lx + 0.5], [zmin + 1.85] * 2, color=GREY, lw=1.2, solid_capstyle="round")
-axA.text(lx + 0.65, zmin + 1.85, "AV-Nav", fontsize=7, fontweight="bold", color=GREY, va="center")
-axA.text(lx, zmin + 2.2, f"{n_a} steps, fails", fontsize=6, color=RED, va="top")
-# legend glyphs
-axA.scatter([lx + 0.12], [zmin + 3.2], s=14, fc="white", ec=INK, lw=0.8)
-axA.text(lx + 0.4, zmin + 3.2, "start", fontsize=6, va="center", color=INK)
-axA.scatter([lx + 1.6], [zmin + 3.2], s=30, marker="*", fc=ORANGE, ec="none")
-axA.text(lx + 1.88, zmin + 3.2, "sound", fontsize=6, va="center", color=INK)
-# first-person RGB inset at the start
+
+# overlay in inches for text and glyphs
+ov = axes_in(0, 0, W, H)
+ov.set_xlim(0, W); ov.set_ylim(0, H); ov.axis("off"); ov.set_zorder(5); ov.patch.set_alpha(0)
+
+# ---------------------------------------------------------------- (a) top-down map
+graph = np.asarray(ours["graph"])[:, [0, 2]]
+x0, x1 = graph[:, 0].min() - 0.45, graph[:, 0].max() + 0.45
+z0, z1 = graph[:, 1].min() - 0.45, graph[:, 1].max() + 0.45
+MW = 2.12
+MH = MW * (z1 - z0) / (x1 - x0)
+MY = H - 0.10 - MH
+axm = axes_in(0.03, MY, MW, MH)
+axm.set_xlim(x0, x1); axm.set_ylim(z1, z0); axm.set_aspect("equal"); axm.axis("off")
+S.floor(axm, graph, res=0.05)
+
+pb = np.array([s["position"] for s in base["steps"]])[:, [0, 2]]
+po = np.array([s["position"] for s in ours["steps"]])[:, [0, 2]]
+# the baseline revisits the same cells many times: draw each traversed edge with a width that grows with its visit count
+edges = {}
+for a, b in zip(pb[:-1], pb[1:]):
+    if np.allclose(a, b):
+        continue
+    key = tuple(sorted((tuple(np.round(a, 2)), tuple(np.round(b, 2)))))
+    edges[key] = edges.get(key, 0) + 1
+for (a, b), n in edges.items():
+    axm.plot([a[0], b[0]], [a[1], b[1]], color=S.DGREY, lw=0.7 + 0.5 * np.log2(n), alpha=0.8,
+             solid_capstyle="round", zorder=3)
+axm.plot(po[:, 0], po[:, 1], color="white", lw=3.4, solid_capstyle="round", solid_joinstyle="round", zorder=4)
+axm.plot(po[:, 0], po[:, 1], color=S.BLUE, lw=2.0, solid_capstyle="round", solid_joinstyle="round", zorder=5)
+gx, gz = float(ours["goal"][0]), float(ours["goal"][2])
+S.source(axm, gx, gz, r=0.42, size=30, arcs=3, both=True, zorder=6)
+axm.scatter([po[0, 0]], [po[0, 1]], marker="o", s=26, facecolors="white", edgecolors=S.INK, linewidths=1.0, zorder=8)
+S.scale_bar(axm, x1 - 2.6, z1 - 0.55, size=6)
+axm.annotate("start", (po[0, 0], po[0, 1]), xytext=(-2, 9), textcoords="offset points", fontsize=6, color=S.INK,
+             ha="center", va="bottom")
+axm.annotate("sound\nsource", (gx, gz), xytext=(17, -13), textcoords="offset points", fontsize=6, color=S.ORANGE,
+             ha="left", va="center", linespacing=0.95, fontweight="bold")
+
+# legend column on the right
+n_o, n_b = len(ours["steps"]) - 1, len(base["steps"]) - 1
+LX = 0.03 + MW + 0.07
+y = H - 0.20
+ov.plot([LX, LX + 0.17], [y, y], color=S.BLUE, lw=2.0, solid_capstyle="round")
+ov.text(LX + 0.23, y, "Ours", fontsize=7.5, fontweight="bold", color=S.BLUE, va="center")
+ov.text(LX, y - 0.125, f"{n_o} steps · SPL {ours['spl']:.2f}", fontsize=6.3, color=S.INK, va="center")
+y -= 0.33
+ov.plot([LX, LX + 0.17], [y, y], color=S.DGREY, lw=1.6, solid_capstyle="round", alpha=0.8)
+ov.text(LX + 0.23, y, "AV-Nav", fontsize=7.5, fontweight="bold", color=S.DGREY, va="center")
+ov.text(LX, y - 0.125, f"{n_b} steps · " + ("reaches it" if base["success"] else "never stops"), fontsize=6.3, color=S.RED,
+        va="center")
+
+# first-person view of our agent
+IW = 0.90
 k = int(np.argmax([s["rgb"].astype(float).std() for s in ours["steps"]]))
-rgb = ours["steps"][k]["rgb"]
-iax = fig.add_axes([0.705, 0.43, 0.27, 0.27 * 3.25 / 3.0])
-iax.imshow(rgb); iax.set_xticks([]); iax.set_yticks([])
-for s in iax.spines.values():
-    s.set_linewidth(0.6); s.set_color(INK)
-iax.text(0.04, 0.96, f"agent view, step {k}", transform=iax.transAxes, fontsize=5.5, color="white", va="top")
-fig.text(0.012, 0.99, "(a)", fontsize=8, fontweight="bold", va="top")
+axi = axes_in(LX, MY + 0.02, IW, IW)
+S.rounded_image(axi, ours["steps"][k]["rgb"], radius=0.06)
+ov.text(LX, MY + 0.02 + IW + 0.035, f"our agent's view, step {k}", fontsize=5.8, color=S.GREY, va="bottom")
+ov.text(0.02, H - 0.03, "(a)", fontsize=8, fontweight="bold", va="top", color=S.INK)
 
-# ---------------- (b) dumbbell ----------------
-axB = fig.add_axes([0.235, 0.09, 0.71, 0.28])
-rows = [("Replica unheard", 63.3, "ASGF-Nav", 90.2, 34.7), ("MP3D unheard", 52.2, "ASGF-Nav", 78.1, 21.9),
-        ("MP3D heard", 73.7, "ORAN", 77.2, 54.3), ("Replica heard", 89.2, "TDGP", 88.6, 74.4)]
-for i, (name, pub, meth, us, avs) in enumerate(rows):
-    y = i
-    axB.axhline(y, color=HAIR, lw=0.4, zorder=0, ls=(0, (1, 2)))
-    axB.plot([avs, avs], [y - 0.17, y + 0.17], color=GREY, lw=0.8, alpha=0.6, zorder=1)
-    axB.plot([pub, us], [y, y], color=BLUE if us > pub else GREY, lw=1.6, alpha=0.35, solid_capstyle="butt", zorder=2)
-    axB.scatter([pub], [y], s=26, fc="none", ec=GREY, lw=1.0, zorder=5 if us <= pub else 3)
-    axB.scatter([us], [y], s=16 if us <= pub else 22, fc=BLUE, ec="white", lw=0.4, zorder=4)
-    lo, hi = min(pub, us), max(pub, us)
-    if us > pub:
-        axB.text(pub - 2.2, y, meth, ha="right", va="center", fontsize=6, color=GREY)
-        axB.text(us + 1.2, y, f"{us:.1f}", ha="left", va="center", fontsize=7, fontweight="bold", color=BLUE)
-        axB.text((pub + us) / 2, y - 0.2, f"+{us - pub:.1f}", ha="center", va="bottom", fontsize=6, color=BLUE)
+# ---------------------------------------------------------------- (b) dumbbell chart
+BY, BH = 0.30, MY - 0.30 - 0.33
+ov.plot([0.03, W - 0.03], [MY - 0.085, MY - 0.085], color=S.HAIR, lw=0.5)
+ov.text(0.02, MY - 0.13, "(b)", fontsize=8, fontweight="bold", va="top", color=S.INK)
+axb = axes_in(0.92, BY, W - 0.92 - 0.10, BH)
+rows = [("Replica", "unheard", 63.3, "ASGF-Nav", 90.2, 34.7),
+        ("MP3D", "unheard", 52.2, "ASGF-Nav", 78.1, 21.9),
+        ("MP3D", "heard", 73.7, "ORAN", 77.2, 54.3),
+        ("Replica", "heard", 89.2, "TDGP", 88.6, 74.4)]
+for i, (ds, task, pub, meth, us, avn) in enumerate(rows):
+    axb.axhline(i, color=S.HAIR, lw=0.45, zorder=0)
+    axb.plot([avn, avn], [i - 0.13, i + 0.13], color=S.GREY, lw=0.9, zorder=1)
+    win = us > pub
+    axb.plot([pub, us], [i, i], color=S.BLUE if win else S.GREY, lw=2.2, alpha=0.3, solid_capstyle="butt", zorder=2)
+    axb.scatter([pub], [i], s=20, facecolors="white", edgecolors=S.DGREY, linewidths=1.0, zorder=3 if win else 5)
+    axb.scatter([us], [i], s=24, facecolors=S.BLUE, edgecolors="white", linewidths=0.5, zorder=4)
+    if win:
+        axb.text(us + 1.6, i, f"{us:.1f}", ha="left", va="center", fontsize=7, fontweight="bold", color=S.BLUE)
+        axb.text(pub - 1.8, i, f"{meth} {pub:.1f}", ha="right", va="center", fontsize=5.8, color=S.DGREY)
+        if us - pub > 10:
+            axb.text((pub + us) / 2, i - 0.17, f"+{us - pub:.1f}", ha="center", va="bottom", fontsize=6.2, color=S.BLUE,
+                     fontweight="bold")
     else:
-        axB.text(us - 2.0, y, f"{us:.1f}", ha="right", va="center", fontsize=7, fontweight="bold", color=BLUE)
-        axB.text(pub + 2.0, y, f"{meth} {pub:.1f}", ha="left", va="center", fontsize=6, color=GREY)
-        axB.text((pub + us) / 2, y - 0.24, "tie", ha="center", va="bottom", fontsize=6, color=GREY, style="italic")
-axB.set_yticks(range(4)); axB.set_yticklabels([r[0] for r in rows], fontsize=7)
-axB.tick_params(axis="y", length=0, pad=3)
-axB.set_ylim(3.55, -0.6); axB.set_xlim(18, 101)
-axB.set_xticks([20, 40, 60, 80, 100]); axB.tick_params(axis="x", labelsize=6, pad=1.5, colors=INK)
-for k in ("top", "right", "left"):
-    axB.spines[k].set_visible(False)
-axB.spines["bottom"].set_color(INK)
-axB.set_xlabel("Test SPL (%)", fontsize=7, labelpad=1)
-# legend row
-axB.text(18, -0.55, "|", color=GREY, fontsize=7, va="center", alpha=0.7)
-axB.text(19.5, -0.55, "AV-Nav", color=GREY, fontsize=6, va="center")
-axB.scatter([33], [-0.55], s=16, fc="white", ec=GREY, lw=1.0, clip_on=False); axB.text(34.5, -0.55, "best published", color=GREY, fontsize=6, va="center")
-axB.scatter([57], [-0.55], s=16, fc=BLUE, ec="none", clip_on=False); axB.text(58.5, -0.55, "Ours", color=BLUE, fontsize=6, va="center", fontweight="bold")
-axB.yaxis.label.set_visible(False)
-fig.add_artist(plt.Line2D([0.02, 0.98], [0.405, 0.405], lw=0.5, color=HAIR))
-fig.text(0.012, 0.385, "(b)", fontsize=8, fontweight="bold", va="top")
+        axb.text(us - 1.8, i, f"{us:.1f}", ha="right", va="center", fontsize=7, fontweight="bold", color=S.BLUE)
+        axb.text(pub + 1.3, i - 0.3, f"{meth} {pub:.1f}  (tie)", ha="right", va="bottom", fontsize=5.8, color=S.DGREY)
+    axb.text(-0.035, i, r"$\bf{%s}$ %s" % (ds, task), transform=axb.get_yaxis_transform(), ha="right", va="center",
+             fontsize=6.6, color=S.INK)
+axb.set_ylim(3.45, -0.55); axb.set_xlim(18, 100)
+axb.set_yticks([])
+axb.set_xticks([20, 40, 60, 80])
+for sp in ("top", "right", "left"):
+    axb.spines[sp].set_visible(False)
+axb.set_xlabel("Test SPL (%)", fontsize=6.8, labelpad=1.5)
+axb.tick_params(axis="x", labelsize=6.2)
+# legend above the chart, in inches
+ly = BY + BH + 0.09
+lx = 0.92
+ov.plot([lx, lx], [ly - 0.04, ly + 0.04], color=S.GREY, lw=0.9)
+ov.text(lx + 0.05, ly, "AV-Nav paper", fontsize=5.8, color=S.DGREY, va="center")
+ov.scatter([lx + 0.74], [ly], s=18, facecolors="white", edgecolors=S.DGREY, linewidths=1.0)
+ov.text(lx + 0.81, ly, "best published", fontsize=5.8, color=S.DGREY, va="center")
+ov.scatter([lx + 1.56], [ly], s=22, facecolors=S.BLUE, edgecolors="white", linewidths=0.5)
+ov.text(lx + 1.63, ly, "Ours", fontsize=6.2, color=S.BLUE, va="center", fontweight="bold")
+
 fig.savefig(OUT, facecolor="white")
-print("wrote", OUT, "ours", n_o, ours["spl"], "avnav", n_a, avn["success"])
+print("wrote", OUT, "| ours", n_o, round(ours["spl"], 2), "| baseline", n_b, base["success"], "| view step", k)

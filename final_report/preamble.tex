@@ -112,3 +112,8 @@
 \newcommand{\grp}[1]{\textit{\textcolor{mutegrey}{#1}}}
 \newcommand{\best}[1]{\textbf{#1}}
 \newcommand{\secbest}[1]{\underline{#1}}
+% first / last cell of a shaded row: keep the shading flush with the rules of a table that uses @{} at both ends
+\newcommand{\hlfirst}[1]{\multicolumn{1}{@{}>{\columncolor{rowshade}[0pt][\tabcolsep]}l}{#1}}
+\newcommand{\hllast}[2]{\multicolumn{1}{>{\columncolor{rowshade}[\tabcolsep][0pt]}#1@{}}{#2}}
+% file paths (\path) may break at / . - but are never letter-spaced
+\AtBeginDocument{\Urlmuskip=0mu\relax}

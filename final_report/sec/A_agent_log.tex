@@ -4,7 +4,7 @@
 This project follows the Agent Track. The log is reconstructed from the
 agents' session transcripts, the running task record (\texttt{TASK\_STATE.md},
 cited as TS with its date), the evaluation records
-(\texttt{study/records/*/README.md}) and the Git history (262 commits; hashes
+(\path{study/records/*/README.md}) and the Git history (262 commits; hashes
 in \texttt{typewriter}). Times are US Eastern. We list an incident only when
 one of these sources records it.
 
@@ -21,12 +21,12 @@ one of these sources records it.
   storage-retention policy. A Codex ``guardian'' sub-agent approved escalated
   shell commands.
 \item \textbf{Anthropic Claude Code} (from Nov 29) first reviewed Codex's work
-  (\texttt{reports/progress/codex-review.md}) and found the evaluation-protocol
+  (\path{reports/progress/codex-review.md}) and found the evaluation-protocol
   error below, then ran the rest of the project as the main agent: fair
   sampled evaluation, the probes that led to binaural cues, the spatial map,
   entropy selection, the Matterport3D replication, the waypoint attempts, the
   goal head, the localise-then-plan agent, 19 validation rounds on Replica
-  heard, the talk, and the result tables (\texttt{study/final\_table.py}).
+  heard, the talk, and the result tables (\path{study/final_table.py}).
   A few sub-agents were used only for the slides and the final write-up.
 \item \textbf{Infrastructure.} NYU HPC (Slurm; V100 and A100 nodes), 2{,}166.7
   GPU-hours in total (V100 1{,}444.1, A100 720.9, L40S 1.7; about 1{,}730
@@ -93,7 +93,7 @@ rule adopted afterwards.
 \item \textbf{Hand-copied numbers.} The README's Matterport3D unheard ladder
   had hand-copied means (23.5/36.7/49.6) that differed from the result files
   (23.2/36.6/50.0), and a Replica baseline used 3 of 5 seeds. Found when the
-  agent wrote \texttt{study/final\_table.py}; corrected in \texttt{02cf17c}
+  agent wrote \path{study/final_table.py}; corrected in \texttt{02cf17c}
   (Dec 7). \emph{Rule:} every table number is regenerated from per-episode
   files by that script.
 \end{alist}
@@ -203,11 +203,11 @@ recorded decisions above.}
 \item \textbf{Provenance.} Every run executes from a read-only code snapshot
   with commit, tree SHA and per-file SHA-256 manifest, records its recipe,
   environment and asset hashes, and loads checkpoints strictly; every reported
-  number is regenerated from per-episode files by \texttt{study/final\_table.py}.
+  number is regenerated from per-episode files by \path{study/final_table.py}.
 \item \textbf{Honest claim.} Replica heard reaches 88.56 SPL (CI
   [87.33, 89.77]), a statistical tie with the best published 89.2, not an
   improvement, after 19 validation candidates and 4 tests.
 \end{alist}
 \TODO{Team: list the checks you performed yourselves before submission (e.g.\
-re-running \texttt{study/final\_table.py}, comparing a table row with a raw
+re-running \path{study/final_table.py}, comparing a table row with a raw
 \texttt{metrics.json}, watching the demo). Only list checks you actually did.}

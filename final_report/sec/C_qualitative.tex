@@ -7,13 +7,13 @@ Both sets come from rollouts recorded for inspection, not from the formal test r
 \begin{figure*}[t]
 \centering
 \figorpending{fig_contrast.pdf}{\linewidth}
-\caption{\textbf{AV-Nav baseline vs.\ ours on the same episodes.} The 16 episodes are a uniform random sample (fixed seed) of the 321 of 1,000 Replica never-heard test episodes that the formal tests scored as reached by our agent and not by the baseline (policy seed 101 for both; the reverse case has 19 episodes). They illustrate what the typical gain looks like, not how often it occurs. Because actions are sampled, these re-recorded rollouts differ from the formal runs: here our agent reaches 15 of the 16 sources and the baseline 6 (mean SPL 0.84 vs.\ 0.19).}
+\caption{\textbf{AV-Nav baseline vs.\ ours on the same episodes.} Grey: the baseline's path, thicker where it walked the same stretch more often; blue: ours; dots mark where each episode ends. The 16 episodes are a uniform random sample (fixed seed) of the 321 of 1,000 Replica never-heard test episodes that the formal tests scored as reached by our agent and not by the baseline (policy seed 101 for both; the reverse case has 19 episodes). They illustrate what the typical gain looks like, not how often it occurs. Because actions are sampled, these re-recorded rollouts differ from the formal runs: here our agent reaches 15 of the 16 sources and the baseline 6 (mean SPL 0.84 vs.\ 0.19).}
 \label{fig:contrast}
 \end{figure*}
 
 \begin{figure*}[p]
 \centering
 \figorpending{fig_qual_more.pdf}{\linewidth}
-\caption{\textbf{Further traced episodes} (same legend as \cref{fig:qual}). These are the remaining seven of the ten episodes that we chose by hand and re-ran with the controller's internals recorded.}
+\caption{\textbf{Further traced episodes} (layout and legend as in \cref{fig:qual}; steps shown: the second, a quarter and 60\% of the way, and the last). These are the remaining seven of the ten episodes that we chose by hand and re-ran with the controller's internals recorded.}
 \label{fig:qualmore}
 \end{figure*}

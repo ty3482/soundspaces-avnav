@@ -18,23 +18,26 @@ Published numbers come from other code and training budgets, so these comparison
 \begin{figure*}[t]
 \centering
 \figorpending{fig_analysis.pdf}{\linewidth}
-\caption{\textbf{Analysis on never-heard sounds (test).} (a)~Ablation ladder: test SPL of each seed (small dots) and the seed mean (large markers; numbers of \cref{tab:ladder}); dashed lines mark the best published result. The last step is the final controller, which on Replica includes the wall-edge cost. (b)~MP3D success by geodesic route length for the policy alone and for localise-then-plan on the same checkpoints and episodes (3 seeds pooled, Wilson 95\% intervals, $n$ per bin in grey): beyond 30\,m, 51.2\% vs.\ 96.6\%. (c)~Distance between the belief's estimate and the true source against the step (median and inter-quartile band over $3\times1{,}000$ episodes). Each curve stops when fewer than 10\% of the episodes are still running, so later steps describe only the longer episodes.}
+\caption{\textbf{Analysis on never-heard sounds (test).} (a)~Ablation ladder: test SPL of each seed (small dots) and the seed mean (large markers; numbers of \cref{tab:ladder}); dashed lines mark the best published result. The last step is the final controller, which on Replica includes the wall-edge cost. (b)~MP3D success by geodesic route length for the policy alone and for localise-then-plan on the same checkpoints and episodes (3 seeds pooled, Wilson 95\% intervals, $n$ per bin in grey): beyond 30\,m, 51.2\% vs.\ 96.6\%. (c)~Error of the belief's source estimate over the course of an episode (each episode's steps rescaled to 0--100\%; three seeds, about 3{,}000 episodes per dataset): the mean falls from 10.2\,m to 0.6\,m on MP3D and from 3.2\,m to below 0.1\,m on Replica.}
 \label{fig:analysis}
 \end{figure*}
 \begin{figure*}[t]
 \centering
 \figorpending{fig_qual.pdf}{\linewidth}
-\caption{\textbf{Localise-then-plan on three Replica test episodes with never-heard sounds.} Each panel shows one step: the belief over source positions (blue), its estimate ($\times$), obstacles seen in depth, the current plan and the walked path, with the camera view inset. Rows~1--2: the estimate starts 5.8\,m and 1.1\,m off, a wrong belief peak appears once in row~2 ($t{=}10$, 13.9\,m) and is corrected by the following steps, and both episodes end on the source with SPL 1.00. Row~3 is one of our low-SPL cases: the agent stands on the source at $t{=}17$ while the estimate is still one cell (0.5\,m) away, and issues STOP only at $t{=}95$ (SPL 0.29). The episodes were chosen by hand and re-run to record these internals; more in \cref{fig:qualmore}.}
+\caption{\textbf{Localise-then-plan on three Replica test episodes with never-heard sounds} (one row each, four steps). Each panel shows the agent's state on the floor plan and, beside it, its RGB and depth view. The header gives the step, who chose the action (planner or policy), and the error of the estimate. Rows~1--2: the estimate starts 5.8\,m and 1.1\,m off; in row~2 a wrong belief peak appears for one step ($t{=}10$, 13.9\,m away) and is gone at the next; both episodes end on the source with SPL 1.00. Row~3 is one of our low-SPL cases: the agent stands on the source at $t{=}17$ while the estimate is still one cell (0.5\,m) away, and issues STOP only at $t{=}95$ (SPL 0.29). The floor plan is drawn for the reader; the agent only knows the obstacles it has seen. The episodes were chosen by hand and re-run to record these internals; more in \cref{fig:qualmore}.}
 \label{fig:qual}
 \end{figure*}
 \subsection{Ablation ladders: every component contributes}
 Adding one change at a time (\cref{tab:ladder}, \cref{fig:analysis}a) shows that binaural cues, the map and the localiser each give a large gain.
-On never-heard sounds, binaural cues and the map with a two-layer GRU give the first two large steps.
+\paragraph{Never-heard sounds.}
+Binaural cues and the map with a two-layer GRU give the first two large steps.
 A smaller entropy bonus adds +15.3 on MP3D; on Replica validation did not prefer it.
 The goal head alone is within seed noise; its value is that its predictions feed the localiser, which adds +11.9 / +12.9 on the same checkpoints.
-On the heard task, cues alone do not help on Replica: with one known sound, loudness and spectrum are informative, and keeping the spectrogram CNN alongside the cues adds +10.9.
-On Replica heard the goal head hurts the policy acting alone ($-$6.6 SPL), but the localise-then-plan agent built on it gains 11.8 on top.
+\paragraph{Heard sound.}
+Cues alone do not help on Replica: with one known sound, loudness and spectrum are informative, and keeping the spectrogram CNN alongside the cues adds +10.9.
+On Replica the goal head hurts the policy acting alone ($-$6.6 SPL), but the localise-then-plan agent built on it gains 11.8 on top.
 It fails on only 2 of 3,000 episodes, against 324 for the multi-sound model.
+\paragraph{Heard models need heads trained on the telephone.}
 Multi-sound models estimate the unfamiliar telephone at about half its true distance and stop early; telephone-trained heads fix this.
 Under a paired bootstrap (resampling the same episodes for both configurations), the telephone-trained configuration gains +7.6 [+6.4, +8.8] SPL on Replica test.
 On MP3D test the gain is $-$0.2 [$-$0.9, +0.5], an interval that includes 0.
@@ -59,6 +62,7 @@ In our version, privileged waypoints reach 80.9 SPL on validation, but learned o
 Choosing good waypoints, not walking to them, was the open problem.
 Localise-then-plan instead aims the planner at the agent's own estimate of the source.
 On the same MP3D checkpoints it adds +12.3 / +12.9 SPL (multi-sound heard / unheard), raising success from 82\% to 98\% (\cref{fig:analysis}b).
+The estimate tightens as the agent moves: on MP3D its mean error falls from 10.2\,m at the start of an episode to 0.6\,m at the end (\cref{fig:analysis}c).
 
 \paragraph{Localisation now limits the agent.}
 In a true-source ceiling test, we give the planner the true source position instead of the belief's estimate.

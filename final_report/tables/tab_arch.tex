@@ -2,7 +2,7 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}l l l@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l l l@{}}
 \toprule
 Module & Input & Output \\
 \midrule
@@ -17,7 +17,7 @@ Actor                 & 512 & 4 action logits \\
 Critic (training)     & 512 & 1 value \\
 Goal head             & 512 & $\log(1{+}d),\,\cos b,\,\sin b$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{\textbf{Network at a glance} (unheard model). ``Fixed'' modules are computed, not learned. The heard model also keeps the baseline's spectrogram CNN (512 more features into the GRU). $d$, $b$: distance and bearing of the source.}
 \label{tab:arch}
 \end{table}
