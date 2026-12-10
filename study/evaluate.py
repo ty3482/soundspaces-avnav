@@ -386,6 +386,8 @@ def _plan_summary(rec):
         out["est_err_m"] = rec["est_err"]  # belief: |estimate - source| at every step
     if rec.get("lev"):
         out["level_trace"] = rec["lev"]  # per step [x, z, level dB, true Euclidean distance]
+    if rec.get("lscore"):
+        out["level_scores"] = rec["lscore"]  # per step, log p(true cell) at each --level-score sigma
     if rec.get("target_err"):
         out["target_err_m"] = rec["target_err"]  # --belief-target median: |target - source| per step
     if rec["belief"] is not None:
@@ -424,6 +426,8 @@ def _planner_override(envs, planner, plans, observations, picks):
             preds = [AUX_PRED[0][i].tolist()] + [m[i].tolist() for m in (AUX_PRED[1] or [])]
             rec["belief"].update(x, z, h, preds if len(preds) > 1 else preds[0])
             rec["belief"].add_level(x, z, pose["level"])
+            if planner.get("level_score"):  # diagnostic: log score of the true cell per sigma
+                rec.setdefault("lscore", []).append(rec["belief"].log_scores(gx, gz, planner["level_score"]))
             if planner.get("target", "map") == "median":
                 target = rec["belief"].estimate_median(temper=planner.get("temper", 1.0))
             else:
@@ -523,6 +527,8 @@ def main():
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
     parser.add_argument("--level-model", nargs=2, type=float, metavar=("ALPHA", "SIGMA_DB"),
                         help="belief planner: add level evidence (study.localise.BeliefGrid.set_level_model)")
+    parser.add_argument("--level-score", nargs="+", type=float,
+                        help="diagnostic: record log p(true source cell) per step for these level sigmas (0 = none)")
     parser.add_argument("--level-alphas", nargs="+", type=float,
                         help="with --level-model: profile the attenuation slope over these values (ALPHA then unused)")
     parser.add_argument("--planner-max-dist", type=float, default=0.0,
@@ -688,7 +694,7 @@ def main():
                 "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated,
                 "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
                 "max_dist": args.planner_max_dist, "level_model": args.level_model,
-                "level_alphas": args.level_alphas},
+                "level_alphas": args.level_alphas, "level_score": args.level_score},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)

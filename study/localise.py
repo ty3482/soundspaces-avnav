@@ -168,6 +168,20 @@ class BeliefGrid:
         ssr = (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n).min(axis=0)
         return self.logp - ssr / (2.0 * sigma ** 2)
 
+    def log_scores(self, gx, gz, sigmas):
+        """Diagnostic (evaluate --level-score): log posterior probability of the cell nearest the TRUE source
+        (gx, gz) with the level term at each sigma in sigmas (0 = no level term); never used for acting."""
+        k = np.unravel_index(int(np.argmin(np.hypot(self.gx - gx, self.gz - gz))), self.gx.shape)
+        ssr = None
+        if self.level_model is not None and self.lev_n > 1.0:
+            ssr = (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n).min(axis=0)
+        out = []
+        for sigma in sigmas:
+            lp = self.logp if (ssr is None or sigma <= 0) else self.logp - ssr / (2.0 * sigma ** 2)
+            m = lp.max()
+            out.append(round(float(lp[k] - m - np.log(np.exp(lp - m).sum())), 3))
+        return out
+
     def confidence(self, radius_m=3.0):
         """Posterior mass (softmax of logp over the grid) within radius_m of the maximum."""
         lp = self.posterior_log()
