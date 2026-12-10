@@ -69,6 +69,40 @@ def loudness(observations):
     return [float(np.sqrt(np.mean(wave[c] ** 2))) for c in range(min(2, wave.shape[0]))]
 
 
+def _internals(env, observations, batch, rec, policy_pick, planned):
+    """--internals (2026-12-10, explainer page): per-step inputs and intermediate quantities of the
+    localise-then-plan agent. Read-only: nothing here feeds back into the agent."""
+    out = {"policy_pick": int(policy_pick), "by_planner": bool(planned),
+           "depth": np.round(np.asarray(observations["depth"], dtype=np.float32)[..., 0] * 255).astype(np.uint8),
+           "map": np.asarray(observations["spatial_map"], dtype=np.float16),
+           "pointgoal_true": [float(v) for v in observations["pointgoal_with_gps_compass"]],
+           "pose": env.planner_pose(),
+           "aux": [E.AUX_PRED[0][0].tolist()] + [m[0].tolist() for m in (E.AUX_PRED[1] or [])],
+           "logits": E.LOGITS[-1][0].tolist() if E.LOGITS else None}
+    try:
+        out["cues"] = batch["binaural_features"][0].float().cpu().numpy().astype(np.float32)
+    except (KeyError, TypeError, IndexError):
+        out["cues"] = None
+    wave = observations.get("audiogoal")
+    if wave is not None:  # 2 x 512 peak envelope of the 1 s two-ear waveform, for display
+        w = np.asarray(wave, dtype=np.float32)
+        n = w.shape[1] // 512 * 512
+        out["wave"] = np.abs(w[:, :n]).reshape(2, 512, -1).max(-1).astype(np.float16)
+        out["wave_rms"] = [float(np.sqrt(np.mean(w[c] ** 2))) for c in range(2)]
+    belief = rec["belief"]
+    lp = belief.posterior_log()
+    out["belief"] = np.clip(lp - lp.max(), -80.0, 0.0).astype(np.float16)
+    out["estimate"] = list(belief.estimate())
+    out["belief_updates"] = int(belief.updates)
+    out["obstacle"] = sorted(env._obstacle)
+    out["free"] = sorted(env._free)
+    out["visited"] = sorted({env._cell_of(p) for p in env._points.values()})
+    out["bumps"] = sorted(env._blocked_edges())
+    out["edges_seen"] = sorted(e for e in env._edges_seen if e not in env._traversed)
+    out["path"] = list(getattr(env, "_plan_path", [])) if planned else None
+    return out
+
+
 class _One:
     """VectorEnv.call stand-in for one environment (study.evaluate._planner_override)."""
 
@@ -96,6 +130,7 @@ def rollout(run_dir, keys, args, out_dir, plan=None):
         config.STUDY_PLANNER_GRAPH = False
         config.STUDY_PLANNER_OBSTACLE_RADIUS = float(plan.get("obstacle_radius", 0.0))
         config.STUDY_PLANNER_OBSTACLE_COST = float(plan.get("obstacle_cost", 8.0))
+        config.STUDY_PLANNER_EDGE_COST = float(plan.get("edge_cost", 0.0))
         config.TASK_CONFIG.TASK.SENSORS = [*config.TASK_CONFIG.TASK.SENSORS, "POINTGOAL_WITH_GPS_COMPASS_SENSOR"]
         config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.GOAL_FORMAT = "POLAR"
         config.TASK_CONFIG.TASK.POINTGOAL_WITH_GPS_COMPASS_SENSOR.DIMENSIONALITY = 2
@@ -147,14 +182,21 @@ def rollout(run_dir, keys, args, out_dir, plan=None):
                               "rotation": [float(q.w), float(q.x), float(q.y), float(q.z)],
                               "loudness": loudness(obs)})
 
+            internals = bool(getattr(args, "internals", False)) and planner is not None
             while True:
                 record(observations)
-                _, action, state = choose_actions(policy, features([observations]), state, previous,
-                                                  masks, True, 1.0)
+                batch = features([observations])
+                if internals:
+                    E.LOGITS = []
+                _, action, state = choose_actions(policy, batch, state, previous, masks, True, 1.0)
                 pick = int(action.item())
                 if planner is not None:
+                    policy_pick, before = pick, plans[0]["planner_steps"]
                     pick = E._planner_override(_One(env), planner, plans, [observations], [pick])[0]
                     action = torch.tensor([[pick]], dtype=torch.long, device=device)
+                    if internals:  # explainer page: everything the agent computed at this step
+                        steps[-1]["internals"] = _internals(env, observations, batch, plans[0], policy_pick,
+                                                            plans[0]["planner_steps"] > before)
                 steps[-1]["action"] = pick
                 observations, _, done, info = env.step(action=pick)
                 previous = action
@@ -192,8 +234,14 @@ def main():
     ap.add_argument("--contrast", nargs=2, type=Path, metavar=("FIRST_METRICS", "SECOND_METRICS"))
     ap.add_argument("--planner", nargs=2, metavar=("NAME", "OPTIONS_JSON"),
                     help="run policy NAME as the localise-then-plan agent with these evaluate options")
+    ap.add_argument("--keys", nargs="+", metavar="SCENE:EPISODE", help="these episodes instead of a random pick")
+    ap.add_argument("--internals", action="store_true",
+                    help="with --planner: also store per-step inputs, goal-head outputs, belief grid, map and plan")
     args = ap.parse_args()
-    keys = pick_episodes(args.split_path, args.count, args.pick_seed, args.contrast)
+    if args.keys:
+        keys = [tuple(k.split(":", 1)) for k in args.keys]
+    else:
+        keys = pick_episodes(args.split_path, args.count, args.pick_seed, args.contrast)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "episodes.json").write_text(json.dumps(keys, indent=1) + "\n")
     for spec in args.policy:
