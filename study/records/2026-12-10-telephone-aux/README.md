@@ -218,3 +218,11 @@ The heard ladder shows the goal-head policy alone below the policy without the h
 latter while taking goal heads from the former looked attractive. Not run: the motivation comes from test numbers (selection
 leakage), the two policies are equal on validation (best val SPL 0.744/0.773/0.765 vs 0.751/0.764/0.748), and the policy acts on
 only 8-10% of steps in the adopted config (planner the rest; 7-10 policy steps per episode in apartment_2, ~1.5 elsewhere).
+
+## Diagnostic (2026-12-10): does the goal head point along the walkable path at far range? (commit cb758ad, privileged) — no
+
+Round-11 config, val seed 101, --aux-diag --log-path: median error of the acting goal head's bearing against the straight-line
+source direction / the true path point 2 m ahead / 4 m ahead. apartment_2 >= 6 m: 101.6 / 72.2 / 81.9 deg (chance = 90);
+3-6 m: 66.5 / 77.4 / 69.8. frl_apartment_5 >= 6 m: 3.3 / 21.4 / 12.1 (straight line wins clearly). Gate for a geodesic-aware
+belief likelihood (path4m <= 0.6 x straight in apartment_2 >= 6 m) not met: where the head fails it carries no usable
+direction at all, neither to the source nor along the path, so no reinterpretation of its output can recover it.

@@ -2027,5 +2027,23 @@
    "K1": "-0.32 [-1.14,+0.47]"
   },
   "stepB": "not run"
+ },
+ "path_align_diag": {
+  "commit": "cb758ad",
+  "jobs": [
+   30780928,
+   30780929
+  ],
+  "apartment_2_ge6m_median_deg": {
+   "straight": 101.6,
+   "path2m": 72.2,
+   "path4m": 81.9
+  },
+  "frl_apartment_5_ge6m": {
+   "straight": 3.3,
+   "path2m": 21.4,
+   "path4m": 12.1
+  },
+  "gate": "not met"
  }
 }
