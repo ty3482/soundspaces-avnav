@@ -137,6 +137,27 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
             return 2
         return 3 if (heading + 90) % 360 in unseen else 2
 
+    def path_waypoint(self, ahead_m=4.0):
+        """Privileged diagnostic (evaluate --far-path-sim): world (x, z) of the node about ahead_m metres
+        along the simulator's shortest path from the agent to the source (the source if closer)."""
+        import networkx as nx
+
+        sim = self.habitat_env.sim
+        node, src = sim._receiver_position_index, sim._source_position_index
+        try:
+            path = nx.shortest_path(sim.graph, node, src)
+        except nx.NetworkXNoPath:
+            p = sim.graph.nodes[src]["point"]
+            return [float(p[0]), float(p[2])]
+        walked, prev = 0.0, sim.graph.nodes[node]["point"]
+        for n in path[1:]:
+            p = sim.graph.nodes[n]["point"]
+            walked += float(np.hypot(p[0] - prev[0], p[2] - prev[2]))
+            prev = p
+            if walked >= ahead_m:
+                break
+        return [float(prev[0]), float(prev[2])]
+
     def _graph_next(self, node, target):
         """Next cell on a shortest path over the simulator's navigation graph from node to the
         same-floor node nearest target (privileged; STUDY_PLANNER_GRAPH ceiling only)."""

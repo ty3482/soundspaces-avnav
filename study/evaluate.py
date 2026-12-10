@@ -6,6 +6,7 @@ import math
 import os
 import random
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -380,6 +381,8 @@ def _plan_record():
 
 def _plan_summary(rec):
     out = {"planner_steps": rec["planner_steps"], "steps": rec["steps"]}
+    if rec.get("sim_steps"):
+        out["far_path_sim_steps"] = rec["sim_steps"]
     if rec["recon"]:
         out["recon_err_max_m"] = max(rec["recon"])
     if rec["est_err"]:
@@ -402,6 +405,7 @@ def _planner_override(envs, planner, plans, observations, picks):
     from study.localise import BeliefGrid, goal_world
 
     poses = envs.call(["planner_pose"] * len(picks))
+    paths = envs.call(["path_waypoint"] * len(picks)) if planner.get("far_path_sim") is not None else None
     targets = []
     for i, pose in enumerate(poses):
         rec = plans[i]
@@ -440,6 +444,17 @@ def _planner_override(envs, planner, plans, observations, picks):
             rec["est_err"].append(round(math.hypot(est[0] - gx, est[1] - gz), 2))
             if planner.get("target", "map") == "median":
                 rec.setdefault("target_err", []).append(round(math.hypot(target[0] - gx, target[1] - gz), 2))
+        sim_far = planner.get("far_path_sim")
+        if sim_far is not None and target is not None and math.hypot(target[0] - x, target[1] - z) > 6.0:
+            # PRIVILEGED diagnostic (--far-path-sim NOISE_DEG): while the belief target is > 6 m away, steer to the
+            # point 4 m along the true shortest path, its bearing perturbed by N(0, NOISE_DEG) (seeded per episode/step)
+            wx, wz = paths[i]
+            ang = math.atan2(wz - z, wx - x)
+            key = zlib.crc32(f"{rec.get('key', i)}|{rec['steps']}".encode())
+            ang += math.radians(sim_far) * float(np.random.default_rng(key).standard_normal())
+            r = math.hypot(wx - x, wz - z)
+            target = (x + r * math.cos(ang), z + r * math.sin(ang))
+            rec["sim_steps"] = rec.get("sim_steps", 0) + 1
         far = (target is not None and math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
                and rec["steps"] > planner["engage_after"])
         if far and planner.get("max_dist", 0) > 0 and math.hypot(target[0] - x, target[1] - z) > planner["max_dist"]:
@@ -527,6 +542,8 @@ def main():
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
     parser.add_argument("--level-model", nargs=2, type=float, metavar=("ALPHA", "SIGMA_DB"),
                         help="belief planner: add level evidence (study.localise.BeliefGrid.set_level_model)")
+    parser.add_argument("--far-path-sim", type=float,
+                        help="PRIVILEGED diagnostic: beyond 6 m steer to the true path point 4 m ahead with N(0, deg) bearing noise")
     parser.add_argument("--level-score", nargs="+", type=float,
                         help="diagnostic: record log p(true source cell) per step for these level sigmas (0 = none)")
     parser.add_argument("--level-alphas", nargs="+", type=float,
@@ -694,7 +711,8 @@ def main():
                 "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated,
                 "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
                 "max_dist": args.planner_max_dist, "level_model": args.level_model,
-                "level_alphas": args.level_alphas, "level_score": args.level_score},
+                "level_alphas": args.level_alphas, "level_score": args.level_score,
+                "far_path_sim": args.far_path_sim},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
