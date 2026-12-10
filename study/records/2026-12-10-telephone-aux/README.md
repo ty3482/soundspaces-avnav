@@ -175,3 +175,8 @@ SNA 72.5 -> 73.1 -> rule met. Test once (test_telephone 3 x 1000): 88.57/88.44/8
 +0.15 [-0.04,+0.35] (not separable from noise); apartment_1 82.9 -> 83.1. Descriptive val check (scripts/val_level_fit.py):
 the level law fails in apartment_2 (R2 0.01-0.04) and holds in frl_apartment_5 0.70, office_3 0.46, room_2 0.44.
 Replica heard final: 88.56 (14 candidates compared on validation, 4 configurations tested), TDGP 89.2.
+
+## Round 12 (2026-12-10): attenuation slope profiled per cell (commit 6fa59c3) — rejected on validation
+
+`--level-alphas 0.4 0.55 0.7 0.85 1.0` (range of per-scene alphas on the 9 training scenes; sigma 9.71 unchanged; candidate #15)
+vs the round-11 config: val_telephone 84.4/84.2/84.5 vs 84.7/84.1/84.6, pooled -0.08 [-0.34,+0.18] -> not met, not tested.
