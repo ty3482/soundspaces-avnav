@@ -117,5 +117,9 @@ true source + simulator graph 99.3. Every lever below was pre-registered on vali
 - Planning (the ~4.4 SPL own-map vs graph gap): obstacle cost, wall edges (adopted, +1.14 test), wall-strength edges (-1.57),
   in-place scan (-0.20). Twice a true-source gain failed to transfer: with a wrong belief target, a planner that commits harder
   or spends steps looking around loses more than it gains.
-Not explored (cost > remaining deadline benefit or protocol risk): retraining the policy with the planner in the loop; acoustic
-augmentation of the training scenes' RIRs; changing the camera (wider HFOV breaks the benchmark's sensor definition).
+Acoustic (EQ-type) augmentation was considered and dropped: the localiser's inputs are interaural ratios (per-band ILD,
+coherence, cross-spectrum phase; study.features.BinauralCues), which cancel any colouration common to both ears; and the
+cue-only offline localiser is also off by ~65 deg beyond 6 m in apartment_2, consistent with sound reaching the agent through
+doorways (cues point at the opening, not the source) rather than with overfitting.
+Not explored (cost > expected benefit before Dec 22, or protocol risk): retraining the policy with the planner in the loop;
+changing the camera (a wider HFOV breaks the benchmark's sensor definition).
