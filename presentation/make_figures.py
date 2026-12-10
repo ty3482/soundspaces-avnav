@@ -18,7 +18,7 @@ from matplotlib import font_manager  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from study.final_table import LADDERS, RUNS, interval, per_seed  # noqa: E402
+from study.final_table import LADDERS, OURS_LOC, RUNS, interval, per_seed  # noqa: E402
 
 INK, SOFT, LINE, PAGE = "#1B1B17", "#55524A", "#E2DED5", "#FCFBF9"
 STEPS = ["#B2B1AB", "#8DC1EC", "#3D97DF", "#0077D0"]
@@ -34,7 +34,11 @@ def ladder(column):
     (Replica: 5 seeds up to the map row, 3 for the goal-head rows), so the label shows the
     difference of the shown means and the colour shows whether the paired CI excludes 0."""
     values, deltas, prev = [], [], None
-    for _, cols in LADDERS["unheard"]:
+    # The slide keeps six steps: rows defined for both datasets, the last ("+ localise & plan") at the final
+    # configuration, whose planner map includes the wall edges added on 2026-12-10 (Replica only; README finding 10).
+    rows = [cols for _, cols in LADDERS["unheard"] if "MP3D" in cols]
+    rows[-1] = {**rows[-1], "Replica": OURS_LOC["Replica unheard"]}
+    for cols in rows:
         results, split, config, seeds = cols[column]
         got, missing = per_seed(RUNS, results, config, seeds.split(), split)
         if missing:

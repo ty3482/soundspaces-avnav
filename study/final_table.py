@@ -36,9 +36,13 @@ OURS = {
 # navigation nodes in the planner's map; C chosen on the true-goal val diagnostic, adopted on val_telephone
 # +1.24 [+0.67,+1.82] vs comb, tested once). Its comb predecessor stays in the heard ladder.
 OURS_LOC_COMB_HEARD = ("loc:", "T", "testtelaux-b58b7ce/traux1-{seed}-comb", "101 202 303")
+# Round 6 (2026-12-10): the same --edge-cost 4 added to the other columns, adopted per column iff val paired CI > 0:
+# Replica unheard adopted (val +1.06 [+0.11,+1.98]; test once +0.30 [-0.29,+0.93]); MP3D heard (+0.62 [-0.20,+1.45]) and
+# MP3D unheard (+0.59 [-0.50,+1.67]) not adopted.
+OURS_LOC_COMB_UNHEARD = ("loc:", "U", "final-replica2-522cb28/raux1-{seed}-comb", "101 202 303")
 OURS_LOC = {
     "Replica heard": ("loc:", "T", "testtelr4-011745f/traux1-{seed}-edge4", "101 202 303"),
-    "Replica unheard": ("loc:", "U", "final-replica2-522cb28/raux1-{seed}-comb", "101 202 303"),
+    "Replica unheard": ("loc:", "U", "testedge-011745f/raux1-{seed}-edge4", "101 202 303"),
     "MP3D heard": ("loc:", "T", "testtelaux-b58b7ce/taux1-{seed}-final", "101 202 303"),
     "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-belief", "101 202 303"),
 }
@@ -108,7 +112,8 @@ LADDERS = {
                                             "MP3D": ("results-mp3d-T1", "U", "mp3d_bin_gru2_map_ent02", "101 202 303")}),
         ("+ goal head (policy alone)", {"Replica": OURS_LOC_POLICY["Replica unheard"][:3] + ("101 202 303",),
                                         "MP3D": OURS_LOC_POLICY["MP3D unheard"][:3] + ("101 202 303",)}),
-        ("+ localise & plan", {"Replica": OURS_LOC["Replica unheard"], "MP3D": OURS_LOC["MP3D unheard"]}),
+        ("+ localise & plan", {"Replica": OURS_LOC_COMB_UNHEARD, "MP3D": OURS_LOC["MP3D unheard"]}),
+        ("+ wall edges in the planner's map", {"Replica": OURS_LOC["Replica unheard"]}),
     ],
     "heard": [
         ("AV-Nav baseline (trained by us)", {"Replica": ("results-tel2-T1", "T", "tel_baseline", "101 202 303"),

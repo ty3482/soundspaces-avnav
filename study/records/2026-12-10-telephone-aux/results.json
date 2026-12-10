@@ -1763,5 +1763,32 @@
   ],
   "file": "rir-qc-train-val.json",
   "summary": "open-path direct-sound ILD side agreement 0.98-1.00 in 9 train + 3 val scenes; apartment_2 0.95, bad sources in the south (3.1,-7.9) 0.50"
+ },
+ "round6_edge_other_columns": {
+  "commit": "011745f",
+  "val_jobs": "30778703-30778711",
+  "test_jobs_replica_unheard": [
+   30778750,
+   30778751,
+   30778752
+  ],
+  "replica_unheard": {
+   "val": "+1.06 [+0.11,+1.98] adopted",
+   "test_spl": [
+    89.77,
+    90.67,
+    90.26
+   ],
+   "test_mean": 90.23,
+   "test_sr": 97.37,
+   "control_mean": 89.93,
+   "test_diff": "+0.30 [-0.29,+0.93]"
+  },
+  "mp3d_heard": {
+   "val": "+0.62 [-0.20,+1.45] not adopted"
+  },
+  "mp3d_unheard": {
+   "val": "+0.59 [-0.50,+1.67] not adopted"
+  }
  }
 }

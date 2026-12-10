@@ -86,3 +86,10 @@ RIR QC: only val apartment_2 (south) has direct-sound left/right inconsistent wi
 (seed 101): N=6 95.27 vs edge4 94.56, +0.71 [+0.06,+1.33] (N=20 +0.67). In the full heard agent on val_telephone (candidate #10):
 82.6/82.6/82.5 vs edge4 83.9/84.2/84.3, pooled -1.57 [-2.25,-0.86] -> not tested. Reading: with a noisy belief target, higher
 wall costs commit the planner to long detours towards wrong targets; true-goal gains do not transfer to changes that raise commitment.
+
+## Round 6 (2026-12-10): wall edges (--edge-cost 4, not re-tuned) on the other columns (commit 011745f)
+
+Per column vs its current config on validation (3 seeds, pooled episode-paired bootstrap): Replica unheard (val_multiple_unheard)
++1.06 [+0.11,+1.98] -> adopted, test once (test_paired_unheard): 89.77/90.67/90.26 = 90.23 (SR 97.4) vs 89.93, +0.30 [-0.29,+0.93]
+(not separable from noise); MP3D heard +0.62 [-0.20,+1.45] and MP3D unheard +0.59 [-0.50,+1.67] -> not adopted, not tested.
+Talk: ablation figure's last Replica step uses the final config (90.2, +12.2); results slide 90.2, KPI +160% vs AV-Nav.
