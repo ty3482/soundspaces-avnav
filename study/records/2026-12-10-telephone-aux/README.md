@@ -105,3 +105,17 @@ comb + edge4 + scan3 on val_telephone 84.2/83.6/84.0 vs edge4 83.9/84.2/84.3, po
 SNA 72.5 -> 55.6, mean steps 51 -> 62. Per scene: frl_apartment_5 +0.8, room_2 +1.5, apartment_2 -1.1, office_3 -3.1.
 Second time (after round 5) a true-goal planning gain did not transfer: with a wrong belief target the scan spends steps
 around the wrong place, and SR drops slightly (seeds 202/303: 7 new failures vs 4/3 fixed).
+
+## Status after round 7: explored dimensions for Replica heard (test 88.42 vs TDGP 89.2)
+
+Clean val (south apartment_2 excluded, seed 101): policy alone 81.4, localise-then-plan 90.4, same with the true source 94.8,
+true source + simulator graph 99.3. Every lever below was pre-registered on validation; none of rounds 2/3/5/7 passed.
+- Training budget: val SPL flat from 3M to 5M steps on all three seeds (0.73-0.76) -> longer training not indicated.
+- Localisation (the ~4.4 SPL gap, mostly unseen-scene acoustics in apartment_2 north): stand-alone localiser incl. MP3D
+  training scenes (gate not met, -3%/-8% far-band error), path-bearing targets, robust/calibrated likelihood, likelihood
+  refit, 3-model goal-head ensemble (single 82.9 vs comb 83.0), heterogeneous multi-sound heads (-1.38) -> closed.
+- Planning (the ~4.4 SPL own-map vs graph gap): obstacle cost, wall edges (adopted, +1.14 test), wall-strength edges (-1.57),
+  in-place scan (-0.20). Twice a true-source gain failed to transfer: with a wrong belief target, a planner that commits harder
+  or spends steps looking around loses more than it gains.
+Not explored (cost > remaining deadline benefit or protocol risk): retraining the policy with the planner in the loop; acoustic
+augmentation of the training scenes' RIRs; changing the camera (wider HFOV breaks the benchmark's sensor definition).
