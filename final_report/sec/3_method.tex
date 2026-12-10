@@ -1,5 +1,11 @@
 \section{Method}
 \label{sec:method}
+\begin{figure*}[t]
+\centering
+\figorpending{fig_method.pdf}{\linewidth}
+\caption{\textbf{Overview of one step.} Observations feed the learned policy with its goal head; at test time the localise-then-plan controller turns the goal-head predictions into a belief over source positions, plans on the agent's own map, and hands the final approach and STOP back to the policy.}
+\label{fig:method}
+\end{figure*}
 
 \subsection{Task and baseline}
 At each step the agent receives RGB and depth images (128$\times$128) and two-ear audio, and chooses one of four actions: forward, turn left, turn right, STOP.
@@ -42,18 +48,11 @@ back-propagated together through the shared network.
 The policy never receives $y_t$ as input, and at test time there is no goal sensor; a leak check confirmed that actions are identical whether or not the point-goal sensor is present in the observation.
 
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/fig_trace.pdf}
-\caption{\textbf{Localise-then-plan on one real test episode} (Replica, never-heard sound, final configuration; an illustrative re-run with per-step logging). Blue shading: the belief over source positions; $\times$: its maximum, the planner's target; star: the true source (never given to the agent); red squares: obstacles the agent has seen in depth; dots: navigable grid nodes (for the reader only); dashed: the path currently planned on the agent's own map; solid blue: the path walked from the start (square). Early bearings give a broad belief 5.8\,m off; evidence from new places sharpens and moves it, the plan is recomputed at every step, and the policy takes over for the last cell and STOP.}
-\label{fig:trace}
-\end{figure*}
-
 \subsection{Localise-then-plan}
 \label{sec:ltp}
 The end-to-end policy hears the direction well but wanders on long routes that bend around walls (\cref{sec:drivers}).
 The localise-then-plan controller keeps the learned policy for hearing, the final approach and STOP, and hands long-range walking to a planner.
-It runs only at test time on the trained checkpoints; nothing is retrained. \Cref{fig:trace} shows it on one episode.
+It runs only at test time on the trained checkpoints; nothing is retrained. \Cref{fig:method} gives an overview; \cref{fig:qual} shows it on test episodes.
 
 \paragraph{Belief over source positions.}
 A grid of world cells (the navigation grid) within 60\,m of the start holds a log-posterior $B_t(c)$ that cell $c$ contains the source.

@@ -3,6 +3,12 @@
 
 \noindent\textbf{Track.} This report belongs to the \textbf{Agent Track} of the course: the project was carried out by coding agents (Codex, then Claude Code) directed and reviewed by the two team members. The agent log is in \cref{app:agentlog} and the reproduction notes in \cref{app:repro}.
 
+\begin{figure}[t]
+\centering
+\figorpending{fig_teaser.pdf}{\linewidth}
+\caption{\textbf{Localise, then plan.} (a)~One Replica test episode with a never-heard sound, same start for both agents: our retrained AV-Nav baseline wanders for all 500 steps and fails; our agent reaches the source in 11 steps (SPL 1.00). (b)~Test SPL of the best published method and ours on the four benchmark columns (\cref{tab:main}); grey ticks are the AV-Nav paper's numbers.}
+\label{fig:teaser}
+\end{figure}
 \paragraph{Task.}
 In AudioGoal navigation~\cite{chen2020soundspaces}, an agent is placed in an unseen 3D house in which a sound source plays.
 It sees RGB-D images, hears the sound with two ears, and must walk to the source and issue STOP on it.

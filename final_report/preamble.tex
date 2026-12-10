@@ -85,3 +85,23 @@
         \unvbox\@outputbox}}%
   }{}}}{}\fi}{}
 \makeatother
+
+%% ---- report styling ----
+\usepackage{colortbl}
+\definecolor{oursblue}{HTML}{2f6fb5}
+\definecolor{gaingreen}{HTML}{3d8b5f}
+\definecolor{lossred}{HTML}{c0392b}
+\definecolor{mutegrey}{HTML}{8d867a}
+\definecolor{rowshade}{HTML}{eef3f9}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{2pt plus 1pt minus 1pt}{-0.5em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\newcommand{\sr}[1]{\,{\scriptsize\color{mutegrey}#1}}
+\newcommand{\gain}[1]{{\scriptsize\color{gaingreen}#1}}
+\newcommand{\nz}[1]{{\scriptsize\color{mutegrey}#1}}
+\newcommand{\loss}[1]{{\scriptsize\color{lossred}#1}}
+\newcommand{\figorpending}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}{\fbox{\parbox{0.9#2}{\centering\detokenize{#1} pending\vspace{2cm}}}}}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}

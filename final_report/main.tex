@@ -3,6 +3,7 @@
 % Numbers are copied from the project README (study/final_table.py output).
 \documentclass[10pt,twocolumn,letterpaper]{article}
 
+\PassOptionsToPackage{table}{xcolor}
 \usepackage[pagenumbers]{cvpr}
 \input{preamble}
 \usepackage{multirow}
@@ -18,13 +19,14 @@
 \title{Localise, Then Plan:\\What Limits Audio-Visual Navigation in SoundSpaces AudioGoal}
 
 \author{Tianyu He (th3482) \qquad Chuyang Chen (cc6946)\\
-Team 8: Yao's Apprentices \quad Track: \textbf{Agent Track}\\
-{\tt\small Code: https://github.com/ty3482/soundspaces-avnav}
+{\normalsize Team 8: Yao's Apprentices \quad$\cdot$\quad Track: Agent Track}\\
+{\small\texttt{https://github.com/ty3482/soundspaces-avnav}}
 }
 
 \begin{document}
 \maketitle
 \input{sec/0_abstract}
+
 \input{sec/1_intro}
 \input{sec/2_related}
 \input{sec/3_method}
