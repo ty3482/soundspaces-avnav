@@ -211,3 +211,10 @@ Even perfect far-range path knowledge is worth ~+2.7 on val; a learnable version
 
 `--depth-stride K` (default 4: every 4th depth pixel). True-goal val seed 101 with edge4 (94.45): K=2 -0.05 [-0.71,+0.58],
 K=1 -0.32 [-1.14,+0.47] -> no K passed; not a candidate. The planner's map resolution is not the bottleneck.
+
+## Considered and not run (2026-12-10): acting with the stronger no-goal-head policy
+
+The heard ladder shows the goal-head policy alone below the policy without the head on TEST (75.4 vs 82.1), so acting with the
+latter while taking goal heads from the former looked attractive. Not run: the motivation comes from test numbers (selection
+leakage), the two policies are equal on validation (best val SPL 0.744/0.773/0.765 vs 0.751/0.764/0.748), and the policy acts on
+only 8-10% of steps in the adopted config (planner the rest; 7-10 policy steps per episode in apartment_2, ~1.5 elsewhere).
