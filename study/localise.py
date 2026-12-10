@@ -140,13 +140,19 @@ class BeliefGrid:
         log-lik(c) = -(sum_i w_i r_i^2 - (sum_i w_i r_i)^2 / sum_i w_i) / (2 sigma^2), r_i = L_i +
         20 alpha log10(...), with the belief's decay on the weights w_i. alpha and sigma are fitted
         on training scenes only (study.records level fit)."""
-        self.level_model = (float(alpha), float(sigma_db), float(min_dist_m))
+        # alpha may be a sequence (2026-12-10, --level-alphas): per cell, the alpha with the smallest residual is used
+        # (profile likelihood over the episode's unknown attenuation slope as well as its source level)
+        alphas = tuple(float(a) for a in np.atleast_1d(alpha))
+        self.level_model = (alphas, float(sigma_db), float(min_dist_m))
+        self.lev_s1 = np.zeros((len(alphas),) + self.gx.shape)
+        self.lev_s2 = np.zeros((len(alphas),) + self.gx.shape)
 
     def add_level(self, x, z, level):
         if self.level_model is None:
             return
-        alpha, _, dmin = self.level_model
-        r = level + 20.0 * alpha * np.log10(np.maximum(np.hypot(self.gx - x, self.gz - z), dmin))
+        alphas, _, dmin = self.level_model
+        logd = np.log10(np.maximum(np.hypot(self.gx - x, self.gz - z), dmin))
+        r = level + 20.0 * np.asarray(alphas)[:, None, None] * logd[None]
         if self.decay < 1.0:
             self.lev_n *= self.decay
             self.lev_s1 *= self.decay
@@ -159,7 +165,8 @@ class BeliefGrid:
         if self.level_model is None or self.lev_n <= 1.0:
             return self.logp
         sigma = self.level_model[1]
-        return self.logp - (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n) / (2.0 * sigma ** 2)
+        ssr = (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n).min(axis=0)
+        return self.logp - ssr / (2.0 * sigma ** 2)
 
     def confidence(self, radius_m=3.0):
         """Posterior mass (softmax of logp over the grid) within radius_m of the maximum."""

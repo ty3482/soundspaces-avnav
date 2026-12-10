@@ -419,7 +419,8 @@ def _planner_override(envs, planner, plans, observations, picks):
                                            planner["decay"], planner["calibrated"],
                                            planner.get("robust", False))
                 if planner.get("level_model"):
-                    rec["belief"].set_level_model(*planner["level_model"])
+                    alpha, sigma = planner["level_model"]
+                    rec["belief"].set_level_model(planner.get("level_alphas") or alpha, sigma)
             preds = [AUX_PRED[0][i].tolist()] + [m[i].tolist() for m in (AUX_PRED[1] or [])]
             rec["belief"].update(x, z, h, preds if len(preds) > 1 else preds[0])
             rec["belief"].add_level(x, z, pose["level"])
@@ -522,6 +523,8 @@ def main():
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
     parser.add_argument("--level-model", nargs=2, type=float, metavar=("ALPHA", "SIGMA_DB"),
                         help="belief planner: add level evidence (study.localise.BeliefGrid.set_level_model)")
+    parser.add_argument("--level-alphas", nargs="+", type=float,
+                        help="with --level-model: profile the attenuation slope over these values (ALPHA then unused)")
     parser.add_argument("--planner-max-dist", type=float, default=0.0,
                         help="planner acts only while its target is within this many metres (0 = no limit)")
     parser.add_argument("--belief-target", choices=("map", "median"), default="map",
@@ -684,7 +687,8 @@ def main():
                 "engage_after": args.engage_after, "decay": args.belief_decay,
                 "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated,
                 "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
-                "max_dist": args.planner_max_dist, "level_model": args.level_model},
+                "max_dist": args.planner_max_dist, "level_model": args.level_model,
+                "level_alphas": args.level_alphas},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -702,7 +706,7 @@ def main():
                                "belief_confidence": args.belief_confidence,
                                "belief_target": args.belief_target, "belief_temper": args.belief_temper,
                                "planner_max_dist": args.planner_max_dist,
-                               "level_model": args.level_model,
+                               "level_model": args.level_model, "level_alphas": args.level_alphas,
                                "belief_calibrated": args.belief_calibrated,
                                "belief_robust": args.belief_robust,
                                "belief_robust_table": ROBUST_TABLE,
