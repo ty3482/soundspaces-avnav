@@ -130,3 +130,12 @@ Planner target = the cell minimising expected Euclidean distance to the source u
 undoing the independent-evidence sum of three correlated heads) instead of the posterior maximum; pre-registered, untuned
 (candidate #12). val_telephone 84.0/83.5/84.0 vs edge4 83.9/84.2/84.3, pooled -0.31 [-0.82,+0.19] -> not met, not tested.
 Mean per-step target error 1.44 m vs MAP 1.38 m: the posterior is not a hedgeable mixture of modes; its evidence is biased.
+
+## Diagnostic (2026-12-10): aux-head error on policy-driven vs planner-driven trajectories (val seed 101, not a candidate)
+
+`--aux-diag`, arm policy alone vs comb+edge4 (scripts/auxshift-56ded80.sh, cmp-auxshift.py). Median bearing error by true
+distance [0,1)/[1,3)/[3,6)/>=6 m: frl_apartment_5 0.6/1.6/2.7/3.4 deg (policy) vs 0.6/1.4/2.8/3.3 (planner); office_3 and room_2
+<= 7 deg in both -> no trajectory shift in acoustically consistent scenes. apartment_2: 3.4/20.8/36.8/99.3 vs 44.5/28.3/61.5/98.9
+(planner runs spend more steps lost near wrong targets, incl. the anomalous south part). Beyond 6 m the head is at chance in
+apartment_2 under both. Planner-in-the-loop fine-tuning is therefore not indicated. Test (descriptive only, final config):
+apartment_1 82.9 SPL carries 96% of the test SPL loss (332/347); frl_apartment_4 98.7, office_2 96.2, room_1 98.6, office_1 100.
