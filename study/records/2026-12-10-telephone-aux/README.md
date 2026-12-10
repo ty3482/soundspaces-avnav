@@ -206,3 +206,8 @@ N(0, N deg) bearing noise drawn independently per step. N=45 (the offline path h
 [+1.16,+4.30] (apartment_2 +6.8). Pre-registered rule (N=45 CI lower > 0) not met, and independent per-step noise is
 optimistic (the real heads' errors are systematic and correlated over steps), so a path-bearing head is not trained.
 Even perfect far-range path knowledge is worth ~+2.7 on val; a learnable version with realistic error is not separable from 0.
+
+## Round 14 (2026-12-10): denser depth projection for the planner (commit 45b961c) — stopped at step A
+
+`--depth-stride K` (default 4: every 4th depth pixel). True-goal val seed 101 with edge4 (94.45): K=2 -0.05 [-0.71,+0.58],
+K=1 -0.32 [-1.14,+0.47] -> no K passed; not a candidate. The planner's map resolution is not the bottleneck.
