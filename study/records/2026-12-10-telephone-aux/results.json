@@ -1982,5 +1982,26 @@
   "pooled_diff": "-0.08 [-0.34,+0.18]",
   "rule": "not met",
   "tested": false
+ },
+ "round13_level_sigma": {
+  "snapshot": "ea2b07b",
+  "candidates": [
+   16,
+   17
+  ],
+  "jobs": [
+   30780393,
+   30780394,
+   30780395,
+   30780396,
+   30780397,
+   30780398
+  ],
+  "halfA": {
+   "sigma4": "-0.84 [-1.67,-0.13]",
+   "sigma6": "-0.06 [-0.44,+0.36]"
+  },
+  "result": "stopped on half A",
+  "tested": false
  }
 }

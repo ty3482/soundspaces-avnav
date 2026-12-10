@@ -189,3 +189,10 @@ steps >= 6 m: -3.504 for every sigma (mostly the first steps of an episode, befo
 scenes the goal heads are in-distribution (3-9 deg bearing error), so the level cue has nothing to add there and the
 training scenes cannot calibrate its weight for unseen layouts. Pre-registered rule asked for sigma* outside [7,13];
 sigma* = 0 only reproduces the round-4 config, so no candidate. The weight would have to be tuned on validation; not done.
+
+## Round 13 (2026-12-10): heavier level evidence (snapshot ea2b07b) — stopped on validation half A
+
+Hypothesis: sigma 9.71 underweights the level cue where the goal heads fail. sigma 4 and 6 (candidates #16/#17) vs the round-11
+config, selection on the fixed half A of val_telephone (sha256(scene|episode) even, 750 episode-seeds): sigma 4 -0.84
+[-1.67,-0.13], sigma 6 -0.06 [-0.44,+0.36] -> neither better, stopped before half B; not tested. More level weight hurts:
+where the heads fail (apartment_2) the level law fails too (val R2 0.01-0.04), so the two cues do not rescue each other.
