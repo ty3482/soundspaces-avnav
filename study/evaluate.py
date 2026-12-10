@@ -72,9 +72,11 @@ class AuxBundle(torch.nn.Module):
     recurrent state (stacked along the layer axis, acting policy first) and sees the same observations,
     previous action and masks; actions, value and the stop gate come from the acting policy alone."""
 
-    def __init__(self, main, extra):
+    def __init__(self, main, extra, scales=None):
         super().__init__()
         self.main, self.extra = main, torch.nn.ModuleList(extra)
+        # per extra member distance scale (None = the global --aux-distance-scale); --aux-hetero sets it
+        self.scales = list(scales) if scales is not None else [None] * len(extra)
         shapes = {recurrent_shape(m) for m in [main, *extra]}
         if len(shapes) != 1:
             raise ValueError(f"aux members differ in recurrent shape: {shapes}")
@@ -179,12 +181,31 @@ AUX_DIST_SCALE = 1.0
 ROBUST_TABLE = None  # --belief-robust-table: {"path", "sha256"} of the study.robust_fit table in use
 
 
-def _scale_aux(aux):
-    if AUX_DIST_SCALE == 1.0:
+def _scale_aux(aux, k=None):
+    k = AUX_DIST_SCALE if k is None else k
+    if k == 1.0:
         return aux
     aux = aux.clone()
-    aux[:, 0] = torch.log1p(AUX_DIST_SCALE * torch.clamp(torch.expm1(aux[:, 0]), min=0.0))
+    aux[:, 0] = torch.log1p(k * torch.clamp(torch.expm1(aux[:, 0]), min=0.0))
     return aux
+
+
+def feature_key(variant):
+    """Everything features_for / the environment config read from a variant: two variants with equal keys
+    see identical frozen features and observations (used to admit --aux-hetero members)."""
+    ex = extras(variant)
+    vision, audio, _, _ = SCHEMES[variant]
+    keys = ("loudness", "vision_mode", "vision_res", "audio_mode", "audio_backbone", "vision_backbone",
+            "audio_binaural", "binaural_groups", "binaural_level", "audio_learned", "spatial_map", "waypoints")
+    return (vision, audio, ex.get("dataset", "replica"),
+            tuple((k, json.dumps(ex.get(k), sort_keys=True)) for k in keys))
+
+
+def audio_inputs_cover(main, member):
+    """The environment built for variant main also provides every audio input variant member reads
+    ('both' = spectrogram and waveform)."""
+    have, need = waveform_mode(main), waveform_mode(member)
+    return need == have or (have == "both" and need in (True, False))
 # --stop-gate (2026-12-09): STOP (action 0) is removed from the sampling distribution while the source
 # distance estimate exceeds tau; source "aux" = expm1 of the aux head's log1p-distance output, "true" =
 # the privileged pointgoal distance (ceiling only). STOP_GATE["true_distance"] is set per decision.
@@ -213,7 +234,7 @@ def choose_actions(policy, observations, state, previous, masks, sample, tempera
         member_aux, parts = [], [None]
         for k, extra in enumerate(bundle.extra, start=1):
             h_k, part = extra.net(observations, state[k * n:(k + 1) * n], previous, masks)
-            member_aux.append(_scale_aux(extra.aux_goal_head(h_k).detach().float().cpu()))
+            member_aux.append(_scale_aux(extra.aux_goal_head(h_k).detach().float().cpu(), bundle.scales[k - 1]))
             parts.append(part)
         policy = bundle.main
         hidden, parts[0] = policy.net(observations, state[:n], previous, masks)
@@ -479,6 +500,10 @@ def main():
     parser.add_argument("--belief-decay", type=float, default=1.0)
     parser.add_argument("--aux-members", nargs="+", type=Path,
                         help="extra checkpoints of the same variant whose aux heads are added to the belief")
+    parser.add_argument("--aux-hetero", nargs="+", action="append", metavar="ARG",
+                        help="VARIANT K CHECKPOINT...: extra aux-head members of another variant with identical "
+                             "frozen features (e.g. multi-sound models in the heard task), their distances scaled "
+                             "by K instead of --aux-distance-scale; repeatable, appended after --aux-members")
     parser.add_argument("--aux-distance-scale", type=float, default=1.0,
                         help="multiply every aux distance prediction by k (heard sound: k fitted on its validation split)")
     parser.add_argument("--belief-robust", action="store_true",
@@ -577,17 +602,29 @@ def main():
                 load_policy(member, checkpoint, official)
                 members.append(member)
             policy = members[0] if len(members) == 1 else Ensemble(members).eval()
-            if args.aux_members:
+            if args.aux_members or args.aux_hetero:
                 if len(members) != 1 or args.planner != "belief":
-                    parser.error("--aux-members needs one --checkpoint and --planner belief")
-                extra = []
-                for checkpoint in args.aux_members:
-                    if run_options(checkpoint) != run_options(args.checkpoint[0]):
-                        parser.error("--aux-members differ in evaluation options")
-                    member = build_policy(envs, config, features, variant, device).eval()
-                    load_policy(member, checkpoint, official)
-                    extra.append(member)
-                policy = AuxBundle(policy, extra).eval()
+                    parser.error("--aux-members/--aux-hetero need one --checkpoint and --planner belief")
+                groups = [(variant, None, args.aux_members or [])]
+                for group in args.aux_hetero or []:
+                    if len(group) < 3 or group[0] not in SCHEMES or not extras(group[0]).get("aux_goal"):
+                        parser.error("--aux-hetero needs VARIANT K CHECKPOINT... with an aux_goal variant")
+                    if feature_key(group[0]) != feature_key(variant) or not audio_inputs_cover(variant, group[0]):
+                        parser.error(f"--aux-hetero variant {group[0]} sees different features than {variant}")
+                    groups.append((group[0], float(group[1]), [Path(c) for c in group[2:]]))
+                extra, scales, hetero = [], [], []
+                for member_variant, scale, checkpoints in groups:
+                    for checkpoint in checkpoints:
+                        if run_options(checkpoint) != run_options(args.checkpoint[0]):
+                            parser.error("--aux-members/--aux-hetero differ in evaluation options")
+                        member = build_policy(envs, config, features, member_variant, device).eval()
+                        load_policy(member, checkpoint, official)
+                        extra.append(member)
+                        scales.append(scale)
+                        if scale is not None:
+                            hetero.append({"variant": member_variant, "distance_scale": scale,
+                                           "checkpoint": str(checkpoint)})
+                policy = AuxBundle(policy, extra, scales).eval()
             if len(members) > 1 and (args.save_logits or args.oracle_waypoints):
                 parser.error("--save-logits/--oracle-waypoints are single-policy diagnostics")
         if args.temperature is not None and not args.temperature > 0:
@@ -623,6 +660,7 @@ def main():
                                "belief_robust": args.belief_robust,
                                "belief_robust_table": ROBUST_TABLE,
                                "aux_members": [str(c) for c in (args.aux_members or [])],
+                               "aux_hetero": hetero if args.aux_hetero else [],
                                "aux_distance_scale": args.aux_distance_scale}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
                             "temperature": args.temperature}
