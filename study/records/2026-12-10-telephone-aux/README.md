@@ -123,3 +123,10 @@ cue-only offline localiser is also off by ~65 deg beyond 6 m in apartment_2, con
 doorways (cues point at the opening, not the source) rather than with overfitting.
 Not explored (cost > expected benefit before Dec 22, or protocol risk): retraining the policy with the planner in the loop;
 changing the camera (a wider HFOV breaks the benchmark's sensor definition).
+
+## Round 8 (2026-12-10): posterior expected-distance target (commit 56ded80) — rejected on validation
+
+Planner target = the cell minimising expected Euclidean distance to the source under softmax(logp / 3) (3 = member count,
+undoing the independent-evidence sum of three correlated heads) instead of the posterior maximum; pre-registered, untuned
+(candidate #12). val_telephone 84.0/83.5/84.0 vs edge4 83.9/84.2/84.3, pooled -0.31 [-0.82,+0.19] -> not met, not tested.
+Mean per-step target error 1.44 m vs MAP 1.38 m: the posterior is not a hedgeable mixture of modes; its evidence is biased.

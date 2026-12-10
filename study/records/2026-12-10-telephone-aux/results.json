@@ -1832,5 +1832,30 @@
    "candidate_index": 11
   },
   "tested": false
+ },
+ "round8_median_target": {
+  "commit": "56ded80",
+  "candidate_index": 12,
+  "jobs": [
+   30779053,
+   30779054,
+   30779055,
+   30779056
+  ],
+  "val_spl": {
+   "101": 84.0,
+   "202": 83.5,
+   "303": 84.0
+  },
+  "edge4": {
+   "101": 83.9,
+   "202": 84.2,
+   "303": 84.3
+  },
+  "pooled_diff": "-0.31 [-0.82,+0.19]",
+  "rule": "not met",
+  "tested": false,
+  "target_err_m": 1.44,
+  "map_err_m": 1.38
  }
 }
