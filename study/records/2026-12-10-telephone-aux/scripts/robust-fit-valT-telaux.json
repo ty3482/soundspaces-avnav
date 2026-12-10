@@ -1,0 +1,65 @@
+{
+ "sources": [
+  "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/diag-loc-v1/valtelaux-b58b7ce/traux1-101-comb/valT/metrics.json",
+  "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/diag-loc-v1/valtelaux-b58b7ce/traux1-202-comb/valT/metrics.json",
+  "/gpfs/scratch/th3482/projects/soundspaces_avnav/runs/diag-loc-v1/valtelaux-b58b7ce/traux1-303-comb/valT/metrics.json"
+ ],
+ "steps": 78169,
+ "bins": [
+  {
+   "lo": -1.0,
+   "hi": 0.7,
+   "kappa": 1614.8358913907084,
+   "w": 0.43936877401627356,
+   "sigma": 0.06545463785149107,
+   "wd": 0.36589365464522267,
+   "n": 6968,
+   "mean_loglik": -0.35369697111092147,
+   "median_abs_err_deg": 2.1930749397556277
+  },
+  {
+   "lo": 0.7,
+   "hi": 1.2,
+   "kappa": 329.8680917565473,
+   "w": 0.604114262095531,
+   "sigma": 0.0884099517273601,
+   "wd": 0.5526245492536025,
+   "n": 14982,
+   "mean_loglik": -1.9033843647852131,
+   "median_abs_err_deg": 20.03308030531772
+  },
+  {
+   "lo": 1.2,
+   "hi": 1.7,
+   "kappa": 91.84117935840223,
+   "w": 0.5989200861235593,
+   "sigma": 0.4267920633441485,
+   "wd": 2.8909060359740316e-15,
+   "n": 23674,
+   "mean_loglik": -1.8452514622337701,
+   "median_abs_err_deg": 23.378322548883112
+  },
+  {
+   "lo": 1.7,
+   "hi": 2.2,
+   "kappa": 112.11009178807144,
+   "w": 0.8653896999055839,
+   "sigma": 0.29328994656866036,
+   "wd": 0.27558426106439543,
+   "n": 27860,
+   "mean_loglik": -2.543245163076859,
+   "median_abs_err_deg": 78.5919628006486
+  },
+  {
+   "lo": 2.2,
+   "hi": 9.0,
+   "kappa": 135.6943220324311,
+   "w": 0.9321377431645357,
+   "sigma": 0.1617432608602037,
+   "wd": 0.5570965588790031,
+   "n": 4685,
+   "mean_loglik": -2.8148103386233685,
+   "median_abs_err_deg": 78.9920594166528
+  }
+ ]
+}

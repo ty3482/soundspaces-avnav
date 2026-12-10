@@ -58,3 +58,13 @@ The training pipeline also wrote a policy-only `test-sampled-telephone` inside e
 ## Retention
 Training runs are formal: after 2026-12-13 keep best.pth (and last.pth if different) weights only + logs/records;
 drop resume-*.pth and non-best val-*.pth.
+
+## After the test (2026-12-10 02:50-03:20, validation only, not tested)
+- Exploratory ceilings on Replica `val_telephone` (`scripts/diagtel-b58b7ce.sh`, jobs 30776993-95): comb 82.9 (SR 96.5);
+  planner to the TRUE source on the agent's own map 92.7; true source + simulator navigation graph 98.6.
+  Localisation costs ~10 SPL, own-map paths ~6.
+- Round 2 (pre-registered, `scripts/valtelr2-7d3f03d.sh`, commit 7d3f03d, snapshot source-replica-7d3f03d, jobs 30777190-98):
+  fit = robust likelihood refitted on the telephone comb val aux rows (`study/robust_fit.py`,
+  `scripts/robust-fit-valT-telaux.json`, sha256 4302fa74…; far bins: median bearing error ~79 deg, outlier weight 0.87-0.93)
+  -0.26 [-0.78, +0.24]; obstacle cost 4: +0.50 [-0.04, +1.07]; obstacle cost 16: -0.21 [-0.68, +0.23].
+  Rule (CI lower bound > 0) not met -> nothing tested; heard column unchanged.
