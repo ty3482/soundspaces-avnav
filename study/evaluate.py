@@ -388,7 +388,9 @@ def _plan_summary(rec):
     if rec["est_err"]:
         out["est_err_m"] = rec["est_err"]  # belief: |estimate - source| at every step
     if rec.get("lev"):
-        out["level_trace"] = rec["lev"]  # per step [x, z, level dB, true Euclidean distance]
+        out["level_trace"] = rec["lev"]  # per step [x, z, level dB, true Euclidean distance, heading deg]
+    if rec.get("pathwp"):
+        out["path_waypoints"] = rec["pathwp"]  # per step [x2, z2, x4, z4] (privileged diagnostic)
     if rec.get("lscore"):
         out["level_scores"] = rec["lscore"]  # per step, log p(true cell) at each --level-score sigma
     if rec.get("target_err"):
@@ -406,6 +408,11 @@ def _planner_override(envs, planner, plans, observations, picks):
 
     poses = envs.call(["planner_pose"] * len(picks))
     paths = envs.call(["path_waypoint"] * len(picks)) if planner.get("far_path_sim") is not None else None
+    if planner.get("log_path"):  # PRIVILEGED diagnostic: true shortest-path points 2 m and 4 m ahead, per step
+        p2 = envs.call(["path_waypoint"] * len(picks), [{"ahead_m": 2.0}] * len(picks))
+        p4 = envs.call(["path_waypoint"] * len(picks), [{"ahead_m": 4.0}] * len(picks))
+        for i in range(len(picks)):
+            plans[i].setdefault("pathwp", []).append([round(v, 3) for v in (*p2[i], *p4[i])])
     targets = []
     for i, pose in enumerate(poses):
         rec = plans[i]
@@ -416,7 +423,7 @@ def _planner_override(envs, planner, plans, observations, picks):
         rx, rz = goal_world(x, z, h, rho, phi)  # convention check against the privileged source
         rec["recon"].append(math.hypot(rx - gx, rz - gz))
         rec.setdefault("lev", []).append([round(x, 3), round(z, 3), round(pose["level"], 2),
-                                          round(math.hypot(x - gx, z - gz), 3)])  # diagnostics only
+                                          round(math.hypot(x - gx, z - gz), 3), int(h)])  # diagnostics only
         if planner["mode"] == "true":
             target = (gx, gz)
         else:
@@ -544,6 +551,8 @@ def main():
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
     parser.add_argument("--level-model", nargs=2, type=float, metavar=("ALPHA", "SIGMA_DB"),
                         help="belief planner: add level evidence (study.localise.BeliefGrid.set_level_model)")
+    parser.add_argument("--log-path", action="store_true",
+                        help="PRIVILEGED diagnostic: record the true shortest-path points 2 m and 4 m ahead per step")
     parser.add_argument("--far-path-sim", type=float,
                         help="PRIVILEGED diagnostic: beyond 6 m steer to the true path point 4 m ahead with N(0, deg) bearing noise")
     parser.add_argument("--level-score", nargs="+", type=float,
@@ -715,7 +724,7 @@ def main():
                 "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
                 "max_dist": args.planner_max_dist, "level_model": args.level_model,
                 "level_alphas": args.level_alphas, "level_score": args.level_score,
-                "far_path_sim": args.far_path_sim},
+                "far_path_sim": args.far_path_sim, "log_path": args.log_path},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
