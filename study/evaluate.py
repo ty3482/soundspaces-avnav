@@ -384,6 +384,8 @@ def _plan_summary(rec):
         out["recon_err_max_m"] = max(rec["recon"])
     if rec["est_err"]:
         out["est_err_m"] = rec["est_err"]  # belief: |estimate - source| at every step
+    if rec.get("target_err"):
+        out["target_err_m"] = rec["target_err"]  # --belief-target median: |target - source| per step
     if rec["belief"] is not None:
         out["belief_updates"] = rec["belief"].updates
         out["confidence"] = rec.get("conf", [])
@@ -414,13 +416,18 @@ def _planner_override(envs, planner, plans, observations, picks):
                                            planner.get("robust", False))
             preds = [AUX_PRED[0][i].tolist()] + [m[i].tolist() for m in (AUX_PRED[1] or [])]
             rec["belief"].update(x, z, h, preds if len(preds) > 1 else preds[0])
-            target = rec["belief"].estimate()
+            if planner.get("target", "map") == "median":
+                target = rec["belief"].estimate_median(temper=planner.get("temper", 1.0))
+            else:
+                target = rec["belief"].estimate()
             conf = rec["belief"].confidence()
             rec.setdefault("conf", []).append(round(conf, 3))
             if planner["min_conf"] > 0 and conf < planner["min_conf"]:
                 target = None  # not localised yet: the policy acts
             est = rec["belief"].estimate()
             rec["est_err"].append(round(math.hypot(est[0] - gx, est[1] - gz), 2))
+            if planner.get("target", "map") == "median":
+                rec.setdefault("target_err", []).append(round(math.hypot(target[0] - gx, target[1] - gz), 2))
         far = (target is not None and math.hypot(target[0] - x, target[1] - z) >= planner["handover"]
                and rec["steps"] > planner["engage_after"])
         targets.append({"target": list(target)} if far else None)
@@ -502,6 +509,10 @@ def main():
     parser.add_argument("--scan-radius", type=int, default=0,
                         help="map planner: turn in place to see all four headings before a path through unseen "
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
+    parser.add_argument("--belief-target", choices=("map", "median"), default="map",
+                        help="planner target: belief maximum (map) or the cell minimising expected distance (median)")
+    parser.add_argument("--belief-temper", type=float, default=1.0,
+                        help="with --belief-target median: posterior softmax(logp / temper)")
     parser.add_argument("--engage-after", type=int, default=0,
                         help="planner may act only after this many steps of the episode (study.localise)")
     parser.add_argument("--belief-decay", type=float, default=1.0)
@@ -656,7 +667,7 @@ def main():
                 "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                 "engage_after": args.engage_after, "decay": args.belief_decay,
                 "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated,
-                "robust": args.belief_robust},
+                "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -672,6 +683,7 @@ def main():
                                "scan_radius": args.scan_radius,
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
+                               "belief_target": args.belief_target, "belief_temper": args.belief_temper,
                                "belief_calibrated": args.belief_calibrated,
                                "belief_robust": args.belief_robust,
                                "belief_robust_table": ROBUST_TABLE,

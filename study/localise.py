@@ -139,3 +139,20 @@ class BeliefGrid:
     def estimate(self):
         k = np.unravel_index(int(np.argmax(self.logp)), self.logp.shape)
         return float(self.gx[k]), float(self.gz[k])
+
+    def estimate_median(self, temper=1.0, mass=0.99, max_cells=400):
+        """Bayes point estimate under absolute-distance loss (2026-12-10, --belief-target median):
+        the cell minimising the expected Euclidean distance to the source under the posterior
+        softmax(logp / temper), both restricted to the highest-probability cells holding `mass`
+        (at most max_cells). temper > 1 flattens a posterior that sums correlated members' evidence."""
+        lp = self.logp.ravel() / temper
+        p = np.exp(lp - lp.max())
+        p /= p.sum()
+        order = np.argsort(-p)
+        n = int(min(np.searchsorted(np.cumsum(p[order]), mass) + 1, max_cells, len(order)))
+        top = order[:n]
+        w = p[top] / p[top].sum()
+        cx, cz = self.gx.ravel()[top], self.gz.ravel()[top]
+        expected = np.hypot(cx[:, None] - cx[None, :], cz[:, None] - cz[None, :]) @ w
+        j = int(np.argmin(expected))
+        return float(cx[j]), float(cz[j])
