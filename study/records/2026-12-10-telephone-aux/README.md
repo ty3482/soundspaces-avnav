@@ -79,3 +79,10 @@ column): comb + edge cost 4 on val_telephone 83.9/84.2/84.3 vs comb 83.0/82.5/83
 Test once (test_telephone, 3 x 1000): 88.64/88.11/88.50, mean 88.42 (SR 99.9) vs comb 87.28; +1.14 [+0.77,+1.56].
 Round 3 (heterogeneous aux heads, commit 48f4740) failed on val (-1.38 [-2.11,-0.63]), not tested.
 RIR QC: only val apartment_2 (south) has direct-sound left/right inconsistent with geometry (rir-qc-train-val.json).
+
+## Round 5 (2026-12-10): wall-strength edge costs (commit e884753) — rejected on validation
+
+`--edge-strong N 16` with `--edge-cost 4`: edges with >= N obstacle points in one frame cost 16, others 4. True-goal val
+(seed 101): N=6 95.27 vs edge4 94.56, +0.71 [+0.06,+1.33] (N=20 +0.67). In the full heard agent on val_telephone (candidate #10):
+82.6/82.6/82.5 vs edge4 83.9/84.2/84.3, pooled -1.57 [-2.25,-0.86] -> not tested. Reading: with a noisy belief target, higher
+wall costs commit the planner to long detours towards wrong targets; true-goal gains do not transfer to changes that raise commitment.
