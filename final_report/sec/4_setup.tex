@@ -1,54 +1,34 @@
 \section{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Data and splits.}
-We use the official SoundSpaces Replica release. Training uses the
-\texttt{train\_multiple} episodes in 9 scenes with 73 sounds; checkpoint
-selection uses the official \texttt{val\_multiple\_unheard} split (500 episodes,
-4 other scenes, 11 other sounds). For testing we keep the 1{,}000 start/goal
-geometries of the official \texttt{test\_telephone} split (5 further scenes)
-and build two \emph{paired} tests that differ only in the sound: \emph{heard}
-draws from the 73 training sounds and \emph{unheard} from 18 sounds never
-used in navigation training (fixed assignment seeds, hashes in the repository).
-``Unheard'' refers to navigation training only; pretrained encoders may have
-heard similar sounds. The test geometries are very unbalanced:
-\SceneShareTop\% of episodes come from two scenes (\texttt{apartment\_1}: \SceneA,
-\texttt{frl\_apartment\_4}: \SceneB).
+\paragraph{Datasets and splits.}
+MP3D uses the official splits, with one training scene excluded because its official impulse-response archive is corrupt.
+Replica uses the official test geometry and the official unheard sounds; the release lacks the Replica \texttt{test\_multiple\_unheard} split, so the assignment of sounds to test episodes is our own seeded one.
+\emph{Unheard} models are trained on the 73 multi-sound training sounds and tested on sounds never heard in training.
+\emph{Heard} follows the published protocol: the single-sound telephone task on the official telephone test split (1,000 episodes per dataset), with models trained on the telephone.
+Multi-sound models evaluated on sounds that also occur in training solve a different task; we never compare such numbers with the published heard column.
 
-\paragraph{Training budget and protocol.}
-Every configuration is trained for 4{,}999{,}500 environment steps
-(6{,}666 rollouts of $5$ environments $\times$ 150 steps; 4 PPO epochs of one
-full-batch minibatch; Adam, lr $2.5{\times}10^{-4}$ and clip $0.1$ both
-linearly decayed; entropy 0.2; $\gamma{=}0.99$, GAE $\lambda{=}0.95$), with
-seeds 101, 202 and 303 shared across configurations. These settings are the
-upstream Replica defaults; only the total length differs (upstream: 40{,}000
-rollouts, $\approx$30M steps), so every agent here is trained with one sixth of
-the reference budget. All runs use one A100, FP32 with TF32 disabled, and ran
-uninterrupted in a single Slurm job each.
+\paragraph{Training budget and seeds.}
+Every model is trained for 5M environment steps with 5 parallel environments, fewer than upstream (30M on Replica, 60M on MP3D). This is why our retrained AV-Nav is below its published number on MP3D heard (44.7 vs.\ 54.3).
+We use 3 seeds (101/202/303) per configuration, and 5 for the first four Replica unheard rows. The final models are 12 training runs of 5M steps (one V100 each, about 94 V100-hours in total).
 
-\paragraph{Checkpoint selection and evaluation.}
-We validate every $\approx$1M steps (5 points) and keep the checkpoint with the
-highest validation SPL; test sets are touched only once, with that checkpoint.
-At test time an agent can either take the most likely action
-(\emph{greedy}) or sample from its policy (\emph{sampled}). The original
-campaign used greedy actions for validation and testing; the upstream trainer
-and our sanity check of the released checkpoint sample. We report both and
-treat sampled evaluation as primary (Sec.~\ref{sec:greedy}); validation-based
-checkpoint selection remained greedy.
+\paragraph{Evaluation rule.}
+We follow the upstream protocol: actions are \emph{sampled} from the policy at temperature 1.
+Our first study evaluated with \emph{greedy} (arg-max) actions. Greedy agents loop until the 500-step limit, while sampled agents add random detours, and the two rules ranked the same models differently (\cref{sec:nohelp}). We therefore switched to the upstream rule for every reported number.
+As a sanity check of our evaluation pipeline, the released AV-Nav checkpoints score 77.9 / 35.4 (Replica heard / unheard) and 54.6 (MP3D heard), close to the published 74.4 / 34.7 / 54.3, and the released AV-WaN heard model scores 72.6 SPL / 92.4\% SR on MP3D heard (published 72.3 / 93.6).
 
-\paragraph{Metrics and statistics.}
-We report Success, SPL~\cite{anderson2018evaluation} (success weighted by
-shortest-path length over the larger of taken and shortest path), SNA
-(the same with action counts) and final geodesic distance to the goal.
-Each configuration is compared with the baseline of the \emph{same seed};
-we report the mean and sample standard deviation of the three paired
-differences and call a difference \emph{clear} when the two-sided 95\%
-paired-$t$ interval (df$=$2, i.e.\ $|\bar\Delta|>2.48\,s_\Delta$) excludes
-zero. With three seeds this captures training randomness only and is
-conservative; it does not account for the finite test set.
+\paragraph{Selection protocol.}
+\label{sec:protocol}
+Configuration, entropy coefficient, temperature and checkpoint (\texttt{best.pth}) are chosen on validation only; each test configuration is run once per seed.
+Changes to the localise-then-plan controller followed a rule fixed before each comparison: adopt a candidate only if the episode-paired bootstrap 95\% confidence interval (CI) of its validation SPL gain excludes 0.
+The episode-paired bootstrap resamples validation episodes with replacement and recomputes the mean SPL difference between two controllers run on the same episodes and checkpoints.
+For ablation steps that change training we report paired $t$-intervals over seeds and mark with $^\ast$ those whose 95\% interval excludes 0.
 
-\paragraph{Sanity check.}
-The released AV-Nav depth checkpoint, evaluated with our simulator, cache and
-evaluator on the original 1{,}000 telephone test episodes with sampled
-actions, reaches \OfficialSuccess\% success and \OfficialSPL{} SPL, which
-validates the environment pipeline.
+\paragraph{Selection counts.}
+Because repeated validation choices can overfit, we report how many settings we compared.
+The Replica unheard controller was the 10th setting compared on validation and the first to pass its rule (+1.4 [+0.7, +2.3] SPL over the first Replica configuration, pooled heard and unheard validation).
+The MP3D settings (handover, decay, obstacle radius, engage-after) were chosen among about 20 settings on validation.
+For the Replica heard column 19 candidate settings were compared on validation and 4 were tested.
+
+\paragraph{Compute.}
+The project used 2,166.7 GPU-hours (V100 1,444.1, A100 720.9, L40S 1.7), about 1,730 A100-equivalent hours at a measured 1 V100 hour $\approx$ 0.70 A100 hours. The workload is bound by the simulator, so GPU utilisation was 4--19\%.

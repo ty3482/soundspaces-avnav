@@ -19,6 +19,9 @@ line 106); the slide figure is drawn from the same function by [`presentation/ma
 | 4 + goal head | `bin_gru2_map_aux1` / `mp3d_bin_gru2_map_ent02_aux1` | 78.1 | 65.2 |
 | 5 + localise & plan | same checkpoints, `study.evaluate --planner belief ...` | 90.2 | 78.1 |
 
+The headings below give differences of the shown means (e.g. goal head +5.7, localise & plan +12.2 on Replica); README Section 2
+gives seed-paired differences over the common seeds (+6.4, then +11.9 and +0.3 for the wall edges), which is why the two differ slightly.
+
 Steps 0–4 change the **trained policy** (a variant name in [`study/configuration.py`](configuration.py));
 step 5 changes only **how the trained policy is used at test time** (flags of [`study/evaluate.py`](evaluate.py)),
 so steps 4 and 5 use the same checkpoints. On Replica, step 5 on the slide already includes the wall-edge

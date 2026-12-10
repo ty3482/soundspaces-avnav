@@ -1,38 +1,30 @@
 \section{Introduction}
 \label{sec:intro}
 
-An audio-visual navigation agent must turn what it sees and hears into a
-sequence of moves that ends next to a sound source. The standard SoundSpaces
-AV-Nav agent~\cite{chen2020soundspaces} has three replaceable parts: small
-CNN encoders trained from scratch for vision and binaural audio, a GRU
-memory, and an on-policy PPO training recipe. Later agents improved on it by
-changing several of these parts at once~\cite{chen2021waypoints,chen2021savi},
-so it is unclear which part actually limits performance. Meanwhile, strong
-pretrained image encoders and spatial audio encoders have become available,
-but spatial audio encoders are almost always evaluated on static
-classification or localisation, not on whether they help an agent \emph{act}.
+\noindent\textbf{Track.} This report belongs to the \textbf{Agent Track} of the course: the project was carried out by coding agents (Codex, then Claude Code) directed and reviewed by the two team members. The agent log is in \cref{app:agentlog} and the reproduction notes in \cref{app:repro}.
 
-We ask two questions on the SoundSpaces AudioGoal task in Replica:
-\emph{which single component swap helps most}, and \emph{do the gains add up
-when swaps are combined}? We swap one block at a time under an identical
-interaction budget and identical seeds: a frozen DINOv2 image encoder, a
-frozen WavJEPA-Nat waveform encoder, a causal transformer memory, and a
-behaviour-cloning warm start; and we also train all four together.
-Eighteen runs (6 configurations $\times$ 3 seeds, 5M steps each) are
-evaluated on paired heard- and unheard-sound test sets.
+\paragraph{Task.}
+In AudioGoal navigation~\cite{chen2020soundspaces}, an agent is placed in an unseen 3D house in which a sound source plays.
+It sees RGB-D images, hears the sound with two ears, and must walk to the source and issue STOP on it.
+The source is invisible, so the agent has to localise it by ear.
+SoundSpaces provides this task on Replica~\cite{straub2019replica} and Matterport3D (MP3D)~\cite{chang2017matterport} in the Habitat simulator~\cite{savva2019habitat}.
+Two settings are standard: \emph{heard}, where the source always plays a telephone ring used in training, and \emph{unheard}, where test sounds were never heard in training.
 
-Our contributions are:
-\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
-\item A controlled, fully reproducible swap study (pinned code, environment,
-  weights, splits and checkpoints) of AV-Nav on Replica.
-\item The finding that, at this budget, none of the swaps improves the
-  baseline: the vision, memory, BC and combined agents are worse under both
-  evaluation protocols, and frozen WavJEPA-Nat is indistinguishable from the
-  baseline on unheard sounds (\SUDsplAudio{} SPL points, seeds disagree).
-\item A methodological lesson with a mechanism: evaluating the same
-  checkpoints with greedy instead of sampled actions cuts baseline unheard
-  success from \SUSuccBaseline\% to \GUSuccBaseline\%, because greedy agents
-  get stuck in deterministic loops (walking into walls, flipping left and
-  right). This rule alone made pretrained audio look like the only helpful
-  swap and the combination look sub-additive.
-\end{itemize}
+\paragraph{Question.}
+The reference agent, AV-Nav~\cite{chen2020soundspaces}, encodes images and a binaural spectrogram with small CNNs, aggregates them with a GRU and is trained with PPO~\cite{schulman2017ppo}.
+We set out to find which part of this agent limits it, and whether modern components (frozen DINOv2~\cite{oquab2024dinov2} or CLIP features, the WavJEPA~\cite{yuksel2025wavjepa} or GRAM-T audio encoders, Transformer memory~\cite{parisotto2020gtrxl}, imitation pretraining~\cite{ross2011dagger}) help.
+
+\paragraph{Findings.}
+None of the modern swaps beat the plain baseline once evaluation was fair; an early ranking was decided by the test-time action rule rather than by the architecture (\cref{sec:nohelp}).
+The real limits appeared one after another:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Hearing that generalises.} The learned audio CNN encodes direction and distance for training sounds only. Hand-computed binaural cues, which do not depend on what the sound is, fix this.
+\item \textbf{Spatial memory.} An egocentric map of where the agent has been, read by a small CNN, plus a second GRU layer.
+\item \textbf{Long routes that bend around walls.} The policy hears the direction but wanders when the shortest route bends. We hand long-range walking to a classical planner aimed at the agent's own estimate of the source.
+\end{enumerate}
+
+\paragraph{Contributions.}
+(i) A step-by-step ablation ladder on both datasets, each step measured with paired seeds (\cref{tab:ladder}).
+(ii) A localise-then-plan agent that sets a new best on the unheard task on both datasets and on MP3D heard (\cref{tab:main}).
+(iii) Diagnostics that explain each gain (linear probes, failure breakdown by route shape, a true-source ceiling) and the remaining errors, including a region of one Replica scene whose simulated audio is inconsistent.
+(iv) A documented protocol: validation-only selection, single test runs, pre-registered paired-bootstrap rules and full selection counts, including the negative results.

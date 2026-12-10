@@ -4,6 +4,8 @@ An agent must walk to an invisible sound source in a 3D house and stop on it (So
 
 **Summary.** None of the proposed modern swaps beats the plain baseline once evaluation is fair. The real bottlenecks were **hearing that generalises to new sounds**, **spatial memory**, and finally **long routes that bend around walls**. Binaural cues and a map fix the first two (never-heard sounds: Replica 72.4, Matterport3D 65.3 SPL). For the third we turned the agent into a **localise-then-plan** agent: the policy also predicts where the sound is, these guesses are accumulated into a map of likely source positions, and a shortest-path planner on the agent's own depth map walks there; the learned policy keeps control near the source and decides when to stop. This gives Replica 90.2 and Matterport3D 78.1 SPL on never-heard sounds (best published 63.3 and 52.2). On the standard heard task (the telephone), the same agent built on a telephone-trained policy reaches 77.2 on Matterport3D, above the best published 73.7, and 88.6 on Replica (success 99.9%), second to the best published 89.2: the remaining gap is path length, not success.
 
+Final report (CVPR format, with the Agent Log): [final_report/](final_report/main.tex). Step-by-step method explainer with real episode traces: [presentation/explainer/](presentation/explainer/README.md).
+
 ## 1. Comparison with published methods
 
 Test SPL (0–100), success rate (SR, %) in brackets. "Heard" is the standard single-sound telephone task; "unheard" uses sounds never heard in training. Published numbers are copied from each paper's main table (depth setting), not re-run. Ours: upstream evaluation protocol (sampled actions, temperature 1), mean of 3 seeds (Replica unheard: 5), one model per column as in the papers.

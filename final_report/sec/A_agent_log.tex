@@ -1,104 +1,213 @@
 \section{Agent Log}
 \label{app:agentlog}
 
-This project follows the Agent Track. The log below is reconstructed from the
-coding agents' session transcripts, the running task record
-(\texttt{TASK\_STATE.md}) and the Git history; every item can be traced to a
-timestamped entry in those sources. Times are US Eastern.
+This project follows the Agent Track. The log is reconstructed from the
+agents' session transcripts, the running task record (\texttt{TASK\_STATE.md},
+cited as TS with its date), the evaluation records
+(\texttt{study/records/*/README.md}) and the Git history (262 commits; hashes
+in \texttt{typewriter}). Times are US Eastern. We list an incident only when
+one of these sources records it.
 
-\subsection{Tools and division of labour}
+% compact lists without enumitem
+\newenvironment{alist}{\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{itemize}}
 
-\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
-\item \textbf{Codex} (VS Code extension, Nov 21--29) did the planning,
-  environment and data setup, all code in \texttt{study/} (first formal commit
-  \texttt{ff29314}, 35 files), the 18 Slurm training runs, monitoring,
-  greedy evaluation, a first English report and demo, storage retention and
-  the first private GitHub push. A Codex ``guardian'' sub-agent approved each
-  escalated shell command.
-\item \textbf{Claude Code} (from Nov 29) reviewed Codex's work, found the
-  evaluation-protocol problem (\cref{sec:greedy}), re-evaluated all checkpoints
-  with sampled actions, recomputed every number from raw outputs, wrote this
-  report, the slides and a progress page, and migrated the repository.
-\item \textbf{Team members} set the scope and deadline (finish by Dec~8 for the
-  Dec~10 talk; 3 modules; local logging only; no hard GPU cap but a 5-day
-  wall-clock target), approved the plan, decided to re-test every checkpoint
-  with sampling and chose the report format. \TODO{Add who on the team did
-  what, and any analysis, reading or writing you did yourselves.}
-\end{itemize}
+\subsection{Tooling and division of labour}
 
-\subsection{Where the tools failed}
+\begin{alist}
+\item \textbf{OpenAI Codex} (VS Code extension, Nov 21--29) planned the first
+  study, set up the environment and data, wrote all code of the first phase
+  (\texttt{ff29314}), ran the 18-run ``swap study'' (6 variants $\times$ 3
+  seeds) on Slurm, monitored it, wrote a first report and demo, and applied the
+  storage-retention policy. A Codex ``guardian'' sub-agent approved escalated
+  shell commands.
+\item \textbf{Anthropic Claude Code} (from Nov 29) first reviewed Codex's work
+  (\texttt{reports/progress/codex-review.md}) and found the evaluation-protocol
+  error below, then ran the rest of the project as the main agent: fair
+  sampled evaluation, the probes that led to binaural cues, the spatial map,
+  entropy selection, the Matterport3D replication, the waypoint attempts, the
+  goal head, the localise-then-plan agent, 19 validation rounds on Replica
+  heard, the talk, and the result tables (\texttt{study/final\_table.py}).
+  A few sub-agents were used only for the slides and the final write-up.
+\item \textbf{Infrastructure.} NYU HPC (Slurm; V100 and A100 nodes), 2{,}166.7
+  GPU-hours in total (V100 1{,}444.1, A100 720.9, L40S 1.7; about 1{,}730
+  A100-equivalent hours); a private GitHub repository with incremental history.
+\item \textbf{Decisions recorded as made by the team.} Scope and deadline of
+  the first phase; re-testing every checkpoint with sampled actions (Nov 29);
+  the leakage policy ``checkpoint, temperature and configuration are chosen on
+  validation only; the test set is run once per configuration'' (TS Dec 4);
+  official data only, no unofficial mirrors; closing the Replica heard column
+  at 88.6, keeping the Matterport3D KPI wording and not running a depth-only
+  ablation (TS Dec 10, 11:27).
+\item \textbf{Team members' own work.} \TODO{Tianyu He and Chuyang Chen: state
+  what each of you did yourselves (reading, design choices, code review,
+  writing, talk). Only list what you actually did.}
+\end{alist}
 
-\paragraph{A wrong evaluation protocol shipped with confident numbers.}
-Codex evaluated all 18 runs with greedy actions (\texttt{evaluate(sample=False)}),
-while its own sanity check of the released checkpoint used sampling, as the
-upstream trainer does. The delivered report and README stated greedy numbers
-(baseline unheard success 26.8\%) without mentioning the protocol, and the
-agent noted that 71.7\% of baseline test episodes hit the 500-action limit
-without investigating why. This was the most consequential failure: it
-roughly halved the absolute numbers (\cref{tab:greedy} vs.\ \cref{tab:main}).
+\subsection{Where the agents failed}
 
-\paragraph{Design and reporting choices that were disclosed but under-explained.}
-The proposal combined the \emph{best} variant per component; the agent's plan
-fixed ``all four swaps'' in advance to fit the schedule. This was written in the
-plan the team approved, but its consequence (three of the four swaps were
-individually harmful) was not discussed. The agent also did not report that
-WavJEPA-Nat is pretrained on simulated Matterport3D acoustics, that 97\% of
-test episodes come from two scenes, or that all agents receive one sixth of
-the reference training budget.
+For each item: what happened, how it was caught, its cost, and the fix or the
+rule adopted afterwards.
 
-\paragraph{Engineering failures (all caught by the agent itself).}
-\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
-\item Habitat's EGL context creation failed because Conda and system GL
-  libraries were mixed; fixed with process-level GLVND preloads and one
-  renderer process per scene.
-\item A new entry point forgot to import SoundSpaces, so the \texttt{AudioNav}
-  task was unregistered; Transformers' remote-code loader copied WavJEPA's
-  nested modules incompletely; the official evaluation split made four workers
-  evaluate the same 500 episodes (``Only evaluated 500 of 2000'').
-\item Monitoring processes were killed twice by the tool sandbox (SIGTERM) and
-  once by a Slurm query timeout; training was unaffected after the monitor was
-  moved into its own Slurm job with retries.
-\item Resuming the combined agent was not step-exact; a control showed that
-  two uninterrupted runs also diverge (GPU non-determinism), so all formal runs
-  were kept as single uninterrupted jobs.
-\item A depth-1 clone (used to work around a broken Git HTTPS helper and a
-  home-directory file quota) later made the first GitHub push fail.
-\end{itemize}
+\paragraph{Wrong conclusions stated with confident numbers.}
+\begin{alist}
+\item \textbf{Greedy evaluation (Codex, Nov 21--29).} All 18 runs were tested
+  with greedy actions (\texttt{evaluate(sample=False)}), although Codex's own
+  sanity check of the released checkpoint and the upstream trainer sample
+  actions. The report gave greedy numbers without naming the protocol and
+  noted, without investigating, that 71.7\% of baseline test episodes hit the
+  500-step limit. \emph{Caught} by Claude Code's review (Nov 29).
+  \emph{Cost:} greedy agents loop until the step limit, roughly halving every
+  score, and the audio conclusion reversed: seed-101 unheard SPL was WavJEPA
+  29.8 $>$ baseline 24.4 greedy, but baseline 46.4 $>$ WavJEPA 34.7 sampled
+  (TS Nov 29). \emph{Fix:} all checkpoints re-evaluated with sampling;
+  temperature became a validation-selected setting.
+\item \textbf{Decoding effects taken for model gains (Nov 29--Dec 4).}
+  Early ``gains'' of frozen WavJEPA audio and of a higher PPO entropy were
+  effects of action decoding and vanished once temperature was chosen fairly
+  on validation (README, finding 1). \emph{Rule:} every comparison uses the
+  same protocol and a validation-chosen temperature.
+\item \textbf{Wrong task behind the ``heard'' column (Dec 5--9).} The agent
+  compared its multi-sound heard results (test sounds also used in training)
+  with the published ``heard'' columns and claimed ``MP3D heard SOTA'' and
+  ``Replica heard 87.2 vs 89.2''. A calibration on Dec 5 had already shown
+  that the released heard model is a single-sound telephone model (77.9 SPL on
+  \texttt{test\_telephone}, published 74.4), but the consequence for the
+  comparison was drawn only on Dec 9, 14:47 (TS ``PROTOCOL CORRECTION'').
+  \emph{Cost:} both claims withdrawn; telephone tests and six new
+  telephone-trained runs were needed. \emph{Fix:} the README states the heard
+  protocol; multi-sound heard numbers are never compared with published heard.
+\item \textbf{Multi-sound goal heads on the telephone.} Localise-then-plan
+  models trained on 73 sounds predicted about half the true distance for the
+  unfamiliar telephone and stopped early (Replica 79.7, success 89.2\%). An
+  eval-only rescaling of distances ($k=1.65$) lost $-2.51$ [$-3.92,-1.09$] on
+  validation and was rejected; telephone-trained goal heads fixed it (record
+  \texttt{2026-12-10-telephone-aux}).
+\item \textbf{Learned waypoints (Dec 7--8).} Following AV-WaN, the agent spent
+  several training rounds on learned waypoints plus a planner. Version~1
+  collapsed into stopping at once (validation SPL $<1$); the best version
+  reached 36.6 SPL on the heard test against 64.4 for the plain policy
+  ($-27.7$; TS Dec 8), and a hybrid's small gain was matched by the same extra
+  training without waypoints. \emph{Lesson:} the privileged oracle-waypoint
+  ceiling (80.9) did not show that waypoints are learnable; the design that
+  worked localises the source instead.
+\item \textbf{Hand-copied numbers.} The README's Matterport3D unheard ladder
+  had hand-copied means (23.5/36.7/49.6) that differed from the result files
+  (23.2/36.6/50.0), and a Replica baseline used 3 of 5 seeds. Found when the
+  agent wrote \texttt{study/final\_table.py}; corrected in \texttt{02cf17c}
+  (Dec 7). \emph{Rule:} every table number is regenerated from per-episode
+  files by that script.
+\end{alist}
 
-\paragraph{Claude Code's own failures.}
-Its first re-evaluation jobs pointed at a source snapshot that had already been
-removed by the storage-retention policy and failed at start-up; they were
-resubmitted from a byte-identical archive of the formal commit. It initially
-treated the progress page and the submitted report as one deliverable until a
-team member corrected it.
+\paragraph{Bugs the agents introduced (all caught before results).}
+\begin{alist}
+\item A new entry point did not import SoundSpaces, so the \texttt{AudioNav}
+  task was unregistered; the official evaluation split made four workers
+  evaluate the same 500 episodes (TS Nov 21; both caught by smoke tests).
+\item The depth-projected map assumed a 1.25\,m camera height (Replica: 1.10\,m),
+  so 35\% of visited cells were marked as obstacles; caught by its smoke
+  (fixed in \texttt{ab18195}).
+\item Upstream \texttt{construct\_envs} ignored \texttt{CONTENT\_SCENES}, so
+  Matterport3D training would have used the excluded scene whose official
+  impulse-response archive is corrupt; caught by smoke, fixed in \texttt{34daa50}.
+\item Smaller crashes caught by smoke jobs: a class-name check in PPO rollout
+  storage (\texttt{e9a3d71}), a clobbered loop variable in an evaluation
+  script (TS Dec 9), and a function-local \texttt{import hashlib} that raised
+  \texttt{UnboundLocalError} in round 15 (\texttt{115a9dc}, fixed in
+  \texttt{c28b341}; the dependent validation jobs were auto-cancelled).
+\item \textbf{Sparse worktree snapshots.} The home repository uses
+  \texttt{core.sparseCheckout=true} (set up for a file quota). Snapshots made
+  from a fresh worktree silently lacked files: a smoke failed on missing MP3D
+  configs (TS Dec 7), the same happened again on Dec 9, and some evaluations
+  referenced an unverified sparse worktree. \emph{Fix:} snapshots are built
+  with \texttt{git archive} and checked against a per-file SHA-256 manifest.
+\item Infrastructure slips: re-evaluation jobs pointing at a snapshot already
+  deleted by retention (Nov 29), three evaluations started from the wrong
+  snapshot (Dec 9), a smoke writing into a formal result directory (Dec 10).
+  All failed at start-up or were cancelled; none produced reported numbers.
+\end{alist}
 
-\paragraph{Misstatements corrected by team members.}
-Codex estimated ``about 28 hours'' for the whole campaign without saying that
-this assumed 7 GPUs in parallel; a team member's follow-up question exposed it.
-Codex also misquoted the team's own storage rule as ``wait three days after the
-last write''; a team member challenged it and the agent corrected the quote.
+\paragraph{False or careless statements.}
+\begin{alist}
+\item Codex estimated ``about 28 hours'' for the campaign without saying that
+  this assumed 7 GPUs in parallel, and misquoted the team's storage rule;
+  team members' questions exposed both.
+\item Claude Code wrote guessed clock times into the task log: four entries
+  dated ``Dec 9 00:10--02:10'' happened on Dec 8, 21:30--23:07, and an entry
+  dated ``$\sim$09:30'' happened before 07:15 (TS Dec 8 and Dec 10).
+  \emph{Rule:} timestamps come from \texttt{date}, not from estimation.
+\end{alist}
 
-\subsection{What team members diagnosed or verified}
+\paragraph{Most confident hypotheses did not survive validation.}
+For the Replica heard column the agent proposed 19 candidates (likelihood
+refits, ensembles, wall-cost variants, in-place scanning, posterior targets,
+distance gates, level-evidence variants, priors). Under the pre-registered
+rule (episode-paired bootstrap on validation, 95\% CI lower bound $>0$) only 4
+passed and were tested; 15 were rejected on validation, and two planner
+changes were stopped before becoming candidates (records
+\texttt{2026-12-09-localise-then-plan}, \texttt{2026-12-10-telephone-aux}).
+Twice a planner change that helped with the \emph{true} source position lost
+in the full agent ($-1.57$ and $-0.20$ SPL): a planner that commits harder
+amplifies a wrong source estimate. One validation region (southern
+\texttt{apartment\_2}) turned out to have simulator audio whose left/right
+energy agrees with geometry in only 81\% of checked pairs (98--100\% in all
+other training and validation scenes); localisation had been tuned against
+this loss until the check (README, finding 11).
 
-The team's interventions were about scope and process rather than code. Team
-members asked which results were surprising, which led to the additivity
-analysis (\cref{sec:additivity}); asked whether every proposal item was done,
-which produced the list of omitted comparisons; caught that the first GitHub
-push exposed the wrong README; stopped an agent from contacting another agent
-directly; and requested the independent review of Codex's work that uncovered
-the greedy-evaluation problem. No team member found a code bug in the agents'
-transcripts.
+\paragraph{Patterns.}
+(i) \emph{Protocol errors outweigh code errors.} The costliest failures
+(greedy decoding, the heard task) produced plausible numbers and passed every
+smoke test; they were found by comparing with released checkpoints and
+published protocols. (ii) \emph{Evidence noticed but not followed up.} The
+71.7\% timeout rate and the Dec 5 calibration both held the answer days before
+it was drawn. (iii) \emph{Optimism about new ideas.} Most candidates were
+argued convincingly and failed; only pre-registered validation rules and one
+test per configuration kept the test set out of selection. (iv) \emph{Manual
+transcription is error-prone}: copied means, guessed times, sparse copies.
+Guardrails that worked: smoke jobs as hard dependencies of every formal job,
+read-only snapshots with hash manifests, one table-generating script, and the
+validation-only rule.
 
-\TODO{Team: list what you checked yourselves before submission, e.g.\ reading
-\texttt{study/evaluate.py} to confirm the action-selection flag, watching the
-demo video, re-running \texttt{final\_report/collect.py} and comparing a table
-row with a raw \texttt{metrics.json}. Only list checks you actually did.}
+\subsection{What was diagnosed or built by hand, and how we verified the system}
 
-\paragraph{How we know the final system works.}
-The released AV-Nav checkpoint reproduces its published behaviour in our
-pipeline (\OfficialSuccess\% success). Every test file contains exactly the
-expected 1{,}000 (scene, episode, sound) triples; metrics are recomputed from
-per-episode records; all checkpoints load strictly and match their training
-state tensor-for-tensor; and every number in this report is regenerated from
-raw run directories by one script whose greedy results match the agents'
-earlier summary exactly.
+\paragraph{Human direction.}
+The two protocol problems were found by review and calibration, not by the
+agent that produced the numbers: the greedy problem surfaced when the team
+requested an independent review of Codex's work, and the team decided to
+re-test everything with sampling. The validation-only rule, the closing of
+the Replica heard column and the scope decisions are the team's.
+\TODO{Team: list what you diagnosed, built or decided yourselves beyond the
+recorded decisions above.}
+
+\paragraph{Verification of the final system.}
+\begin{alist}
+\item \textbf{Pipeline against released checkpoints.} The released AV-Nav
+  checkpoints score 77.9 / 35.4 (Replica heard / unheard) and 54.6 (MP3D
+  heard) in our pipeline, against published 74.4 / 34.7 / 54.3; the released
+  AV-WaN heard model scores 72.6 SPL on MP3D (published 72.3).
+\item \textbf{No goal leakage.} The point-goal sensor supplies the goal-head
+  label during training only. With the sensor present vs.\ absent in the
+  observation, actions were identical on 60/60 validation episodes
+  (TS Dec 9, 08:43).
+\item \textbf{Geometry conventions.} Before any belief result, the smoke test
+  reconstructed source positions from the polar (distance, bearing) labels with
+  0.000\,m error (TS Dec 9); a traced evaluation reproduced the formal SPL
+  exactly, so the diagnostics do not change behaviour.
+\item \textbf{Selection hygiene.} Configuration, entropy, temperature and
+  checkpoint are chosen on validation only; each configuration is tested once;
+  a new candidate is adopted only if its episode-paired 95\% CI lower bound on
+  validation exceeds 0. Selection counts are reported (Replica heard: 19
+  validation candidates, 4 tests).
+\item \textbf{Diagnostics kept separate.} Privileged ``true source'' and
+  ``simulator navigation graph'' ceilings were used only to locate the loss
+  (localisation $\approx$10 SPL, own-map planning $\approx$6), never as results.
+\item \textbf{Provenance.} Every run executes from a read-only code snapshot
+  with commit, tree SHA and per-file SHA-256 manifest, records its recipe,
+  environment and asset hashes, and loads checkpoints strictly; every reported
+  number is regenerated from per-episode files by \texttt{study/final\_table.py}.
+\item \textbf{Honest claim.} Replica heard reaches 88.56 SPL (CI
+  [87.33, 89.77]), a statistical tie with the best published 89.2, not an
+  improvement, after 19 validation candidates and 4 tests.
+\end{alist}
+\TODO{Team: list the checks you performed yourselves before submission (e.g.\
+re-running \texttt{study/final\_table.py}, comparing a table row with a raw
+\texttt{metrics.json}, watching the demo). Only list checks you actually did.}

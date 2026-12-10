@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AudioGoal 方法详解</title>
+<meta name="claude:search" content="Team 8 的 SoundSpaces AudioGoal 课程项目方法讲解页。逐步解释 localise-then-plan agent：每一步的输入输出、网络结构、PPO 与 goal head 的 loss、belief 地图、Dijkstra planner，并配有交互模拟、真实 episode 逐步回放、demo 视频、结果表和答辩问答。浅色纸张风格的长文讲解页（explainer）。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout idea: sticky contents rail on the left, one reading column (about 38 CJK chars), widgets break out wider */
+:root{
+  color-scheme: light;
+  --paper:#f8f6f1; --card:#fffdf9; --ink:#1f1d1a; --muted:#6b665e; --line:#ddd7cc;
+  --blue:#2f6fb5; --orange:#d9822b; --green:#3d8b5f; --red:#c0392b; --grey:#8d867a;
+  --blue-soft:#e3edf7; --orange-soft:#fbeedd; --green-soft:#e2f0e8; --red-soft:#f8e4e0;
+  --body:"IBM Plex Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.75}
+a{color:var(--blue)}
+code{font-family:var(--mono);font-size:.88em;background:#efebe2;padding:.08em .35em;border-radius:4px}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:28px 20px 80px}
+nav.toc{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13.5px;line-height:1.5;padding-right:6px}
+nav.toc b{display:block;margin:14px 0 4px;color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.04em}
+nav.toc a{display:block;padding:3px 8px;border-left:2px solid var(--line);color:var(--ink);text-decoration:none}
+nav.toc a:hover{border-color:var(--blue);color:var(--blue)}
+nav.toc a.on{border-color:var(--blue);color:var(--blue);font-weight:600}
+main{min-width:0}
+main>section>*{max-width:760px}
+main>section>.wide{max-width:920px}
+header.top{max-width:760px;margin-bottom:8px}
+h1{font-size:30px;line-height:1.3;margin:0 0 8px;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:64px 0 12px;padding-top:14px;border-top:1px solid var(--line);text-wrap:balance}
+h3{font-size:18px;margin:34px 0 8px;text-wrap:balance}
+h4{font-size:15.5px;margin:22px 0 6px}
+p{margin:10px 0}
+.lede{font-size:17px;color:#3a3732}
+.meta{color:var(--muted);font-size:13.5px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0}
+.box.key{border-left:4px solid var(--blue)}
+.box.warn{border-left:4px solid var(--orange)}
+.box.neg{border-left:4px solid var(--red)}
+.box h4{margin-top:0}
+.io{display:grid;grid-template-columns:76px 1fr;gap:4px 12px;font-size:14.5px;margin:10px 0}
+.io dt{font-weight:600;color:var(--muted)}
+.io dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12.5px;background:#f3efe7}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr.ours td{background:var(--blue-soft);font-weight:600}
+tr.base td{color:var(--muted)}
+.cap{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+.formula{font-family:var(--mono);font-size:14px;background:#f3efe7;border-radius:8px;padding:12px 14px;overflow-x:auto;white-space:pre;line-height:1.6;margin:10px 0}
+.sym{font-size:14px;color:#3a3732}
+.sym li{margin:2px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:1px}
+.tag.in{background:var(--orange-soft);color:#8a4d0f}.tag.net{background:var(--blue-soft);color:#1d4f86}
+.tag.ctl{background:var(--green-soft);color:#22593b}.tag.no{background:var(--red-soft);color:#8b2a1f}
+/* pipeline diagram */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;align-items:stretch;overflow-x:auto;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.pipe .col{display:flex;flex-direction:column;gap:8px;min-width:150px}
+.pipe .col>span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.03em}
+.node{border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;border:1px solid var(--line);background:#fff}
+.node b{display:block;font-size:13.5px}
+.node small{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:block}
+.node.in{background:var(--orange-soft);border-color:#ecd2ae}
+.node.net{background:var(--blue-soft);border-color:#bcd3ea}
+.node.ctl{background:var(--green-soft);border-color:#b9d9c6}
+.node.out{background:#fff;border:2px solid var(--ink)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+.steps li{counter-increment:s;position:relative;padding:10px 14px 10px 50px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:11px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
+video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
+.widget{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0;min-height:120px}
+.widget .fallback{color:var(--muted);font-size:14px}
+.ladder svg{width:100%;height:auto;display:block}
+.qa details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.qa summary{font-weight:600;cursor:pointer}
+.qa .en{color:#3a3732;font-size:14.5px;border-left:3px solid var(--line);padding-left:10px;margin:8px 0 2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:26px;line-height:1.2;color:var(--blue);font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted);line-height:1.4;display:block}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;gap:10px}nav.toc{position:static;max-height:none;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}.grid2{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,1fr)}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="目录">
+  <b>总览</b>
+  <a href="#overview">一分钟总览</a>
+  <a href="#task">1 任务：输入、输出、指标</a>
+  <a href="#pipeline">2 一步之内发生什么</a>
+  <b>提交的方法</b>
+  <a href="#baseline">3 起点：AV-Nav baseline</a>
+  <a href="#binaural">4 改动一：binaural cues</a>
+  <a href="#map">5 改动二：spatial map 与 2 层 GRU</a>
+  <a href="#train">6 训练：PPO、entropy、goal head 的 loss</a>
+  <a href="#ltp">7 改动五：localise-then-plan</a>
+  <a href="#sandbox">7.5 交互模拟</a>
+  <a href="#trace">8 真实 episode 逐步回放</a>
+  <b>证据</b>
+  <a href="#results">9 结果</a>
+  <a href="#why">10 为什么 work、什么不 work</a>
+  <a href="#trust">11 结果为什么可信</a>
+  <a href="#qa">12 答辩问答（中英）</a>
+  <a href="#code">13 代码地图</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>AudioGoal 方法详解：让 agent 先定位声源，再规划路线</h1>
+  <p class="meta">Team 8: Yao's Apprentices（Chuyang Chen, Tianyu He）· NYU Computer Vision Fall 2026 · Agent Track · 更新于 2026-12-10</p>
+  <p class="lede">这一页从头讲清我们提交的 agent：它每一步看到什么、听到什么，网络每一层是什么，loss 怎么算，测试时地图和规划器怎么接管。读者只需要懂深度学习基础。所有数字来自仓库的 <code>README.md</code>，可由 <code>study/final_table.py</code> 从逐 episode 结果文件重新生成。</p>
+</header>
+
+<section id="overview">
+<h2>一分钟总览</h2>
+<p><b>任务。</b>一个 agent 被放进 3D 房子里，房子某处有一个看不见的声源在响。agent 只有第一视角相机和两只“耳朵”，要走到声源所在的位置并主动喊停。这是 SoundSpaces 的 AudioGoal 任务。</p>
+<p><b>我们的问题。</b>标准 agent（AV-Nav）到底卡在哪里？我们依次找到三个瓶颈并逐个解决：</p>
+<ol>
+  <li><b>听觉不能泛化到新声音。</b>换成与声音内容无关的双耳差异特征（binaural cues）。</li>
+  <li><b>不记得自己去过哪里。</b>加一张由自身运动画出的小地图（spatial map）。</li>
+  <li><b>绕墙的长路线走不好。</b>让网络额外预测声源在哪（goal head），把多步预测累积成一张“声源可能在哪”的概率地图（belief），再用最短路规划器走过去（planner）。靠近声源后交还给网络完成最后几步和 STOP。这就是 <b>localise-then-plan</b>。</li>
+</ol>
+<div class="kpi">
+  <div><b>90.2</b><span>Replica，没听过的声音，test SPL（此前最好的已发表结果 63.3）</span></div>
+  <div><b>78.1</b><span>Matterport3D，没听过的声音（此前最好 52.2）</span></div>
+  <div><b>77.2</b><span>Matterport3D，heard（telephone）（此前最好 73.7）</span></div>
+  <div><b>88.6</b><span>Replica，heard（此前最好 89.2；区间重叠，统计上打平）</span></div>
+</div>
+<p class="cap">SPL 是 0 到 100 的分数，越高越好，定义见第 1 节。四个数都是 3 个 seed 的平均（Replica unheard 的前几行消融是 5 个 seed）。</p>
+<video controls preload="metadata" poster="demo-poster.png" src="demo.mp4"></video>
+<p class="cap">Demo（21.8 秒，无声）：同一个测试 episode、同一个从未听过的声音。左边是我们重新训练的 AV-Nav，右边是我们的 agent。橙色是声源，蓝色是我们的轨迹，灰色是 AV-Nav 的轨迹。片尾卡片：同样的 1,000 个测试 episode 上，我们到达而 AV-Nav 没到的有 321 个，反过来只有 19 个（各取 seed 101）。这段视频是“我们成功、AV-Nav 失败”那 321 个里的随机抽样，不代表全部 episode。</p>
+</section>
+
+<section id="task">
+<h2>1 任务：输入、输出、指标</h2>
+<h3>1.1 环境</h3>
+<p>SoundSpaces 是一个声学模拟器。它在真实房屋的 3D 扫描里预先算好了“房间脉冲响应”（room impulse response, RIR）：声音从位置 A 传到位置 B 时，经过墙壁反射、遮挡之后，左耳和右耳各自听到什么。把任意一段声音和 RIR 做卷积，就得到 agent 在那个位置、那个朝向听到的双耳声音。</p>
+<ul>
+  <li><b>两个数据集。</b>Replica（18 个公寓、办公室、房间，比较小）和 Matterport3D（简称 MP3D，大型住宅，路线长得多）。</li>
+  <li><b>agent 站在网格点上。</b>房子的可走区域被离散成网格，Replica 间距 0.5 m，MP3D 间距 1 m。agent 只能站在网格点上，朝向只有 4 个（每次转 90°）。</li>
+  <li><b>训练、验证、测试用不同的房子。</b>Replica 是 9 / 4 / 5 个场景。测试房子在训练时从未见过。</li>
+</ul>
+<h3>1.2 每一步的输入和输出</h3>
+<dl class="io">
+  <dt>输入 1</dt><dd><span class="tag in">相机</span>RGB 图 128×128×3 和深度图 128×128×1（每个像素到物体的距离，0 到 10 m）。</dd>
+  <dt>输入 2</dt><dd><span class="tag in">双耳声音</span>这一步听到的 1 秒钟波形，左右耳各一条（Replica 44.1 kHz，即 2×44,100 个采样点；MP3D 16 kHz）。baseline 用的是它的频谱图（spectrogram）。</dd>
+  <dt>输入 3</dt><dd><span class="tag in">自身位姿</span>agent 当前所在的网格点和朝向。只用于画自己的地图（第 5、7 节），和 AV-WaN 等地图类方法的假设相同。</dd>
+  <dt>输出</dt><dd>4 个离散动作之一：<code>FORWARD</code>（前进一格，前面是墙就原地不动）、<code>TURN_LEFT</code>、<code>TURN_RIGHT</code>（各 90°）、<code>STOP</code>。</dd>
+  <dt>看不到</dt><dd><span class="tag no">不给</span>声源位置、房屋平面图、到声源的距离或方向。测试时这些都不提供。</dd>
+</dl>
+<h3>1.3 一个 episode 怎么算成功</h3>
+<p>episode 从随机起点开始，最多 500 步。agent 必须在声源所在的网格点上执行 <code>STOP</code> 才算成功。走到了但没停、或者停早了，都算失败。</p>
+<div class="formula">SPL = 100 × mean over episodes [ S × L_shortest / max(L_taken, L_shortest) ]</div>
+<ul class="sym">
+  <li><code>S</code>：这个 episode 成功记 1，失败记 0。</li>
+  <li><code>L_shortest</code>：起点到声源的最短可走路径长度（米）。</li>
+  <li><code>L_taken</code>：agent 实际走过的路径长度（米）。</li>
+  <li>含义：成功并且走的是最短路得 100 分；成功但绕了一倍的路得 50 分；失败得 0 分。SR（success rate）只看成功比例。</li>
+</ul>
+<h3>1.4 heard 和 unheard</h3>
+<ul>
+  <li><b>heard：</b>训练和测试都只有一种声音（电话铃 telephone）。这是论文里的标准“heard”列。</li>
+  <li><b>unheard：</b>训练用 73 种声音，测试用训练时<b>从未出现</b>的声音。这更难，也是我们提升最大的地方。</li>
+</ul>
+<p>每个数据集的每一列有 1,000 个测试 episode。</p>
+</section>
+
+<section id="pipeline">
+<h2>2 一步之内发生什么</h2>
+<p>下图是提交的 agent 在<b>测试时一步</b>的完整数据流。橙色是输入，蓝色是训练出来的神经网络，绿色是不需要训练的经典算法，黑框是最终动作。括号里是张量形状。</p>
+<div class="pipe wide">
+  <div class="col"><span>① 输入</span>
+    <div class="node in"><b>RGB + depth</b><small>4×128×128</small></div>
+    <div class="node in"><b>双耳波形</b><small>2×44100（1 秒）</small></div>
+    <div class="node in"><b>位姿 + 历史</b><small>网格点、朝向</small></div>
+  </div>
+  <div class="col"><span>② 编码</span>
+    <div class="node net"><b>VisualCNN</b>3 层卷积 + FC<small>→ 512</small></div>
+    <div class="node ctl"><b>BinauralCues</b>STFT，24 个频带的双耳差异<small>→ 120</small></div>
+    <div class="node net"><b>BinauralMLP</b><small>120→256→512</small></div>
+    <div class="node ctl"><b>Spatial map</b>以自己为中心的小地图<small>3×31×31</small></div>
+    <div class="node net"><b>MapCNN</b>3 层卷积 + FC<small>→ 512</small></div>
+  </div>
+  <div class="col"><span>③ 记忆</span>
+    <div class="node net"><b>拼接</b><small>512×3 = 1536</small></div>
+    <div class="node net"><b>2 层 GRU</b>把这一步和之前所有步融合<small>h_t：512</small></div>
+  </div>
+  <div class="col"><span>④ 三个输出头</span>
+    <div class="node net"><b>Actor</b>Linear 512→4，softmax<small>4 个动作的概率</small></div>
+    <div class="node net"><b>Critic</b>Linear 512→1<small>只在训练时用</small></div>
+    <div class="node net"><b>Goal head</b>Linear 512→3<small>(log(1+d), cos b, sin b)</small></div>
+  </div>
+  <div class="col"><span>⑤ 测试时的控制器</span>
+    <div class="node ctl"><b>Belief grid</b>累积 goal head 的预测<small>声源在每个格子的 log 概率</small></div>
+    <div class="node ctl"><b>Planner</b>在自己用 depth 画的地图上跑 Dijkstra</div>
+    <div class="node ctl"><b>Handover</b>远：planner 走；近：policy 走并决定 STOP</div>
+    <div class="node out"><b>动作</b><small>FORWARD / LEFT / RIGHT / STOP</small></div>
+  </div>
+</div>
+<p class="cap">这是 unheard 列使用的结构（变体名 <code>bin_gru2_map_aux1</code>）。heard（telephone）列在音频这一路同时保留 baseline 的 spectrogram CNN，拼接后是 2048 维，其余相同。</p>
+<p>要点：<b>①到④是一个端到端训练的 policy 网络</b>，第 3 到 6 节讲它。<b>⑤只在测试时存在</b>，不需要任何额外训练，用的是同一个 checkpoint，第 7 节讲它。</p>
+</section>
+
+<section id="baseline">
+<h2>3 起点：AV-Nav baseline</h2>
+<p>AV-Nav（Chen et al., ECCV 2020）是这个任务的标准 agent，也是我们的起点。结构只有三块：</p>
+<div class="tw"><table>
+<tr><th>模块</th><th>输入</th><th>结构</th><th>输出</th></tr>
+<tr><td>VisualCNN</td><td>RGB 和 depth 拼成 4×128×128</td><td>卷积 8×8 步长 4 → 4×4 步长 2 → 3×3 步长 2，各接 ReLU，再接全连接</td><td class="n">512</td></tr>
+<tr><td>AudioCNN</td><td>双耳 spectrogram，2 个通道（左耳、右耳）</td><td>3 层卷积（Replica：5×5 步长 2 → 3×3 步长 2 → 3×3 步长 1）再接全连接</td><td class="n">512</td></tr>
+<tr><td>GRU</td><td>两个 512 拼成 1024</td><td>1 层 GRU，隐状态 512</td><td class="n">512</td></tr>
+<tr><td>Actor / Critic</td><td>GRU 输出</td><td>各一个线性层</td><td class="n">4 / 1</td></tr>
+</table></div>
+<p>它用 PPO 强化学习训练（第 6 节）。我们用官方代码和官方超参重新训练了它，预算是 500 万步（官方是 3,000 万到 6,000 万步），所以我们的 baseline 在 MP3D heard 上低于论文数字（44.7 对 54.3）。后面所有改动都在同样的 500 万步预算下比较。</p>
+<div class="box warn"><h4>先踩的坑：评测方式会改变排名</h4>
+<p>测试时怎么从动作概率里选动作？<b>greedy</b>（永远选概率最大的）会让 agent 在原地左右转圈直到 500 步用完，所有分数腰斩。<b>sampled</b>（按概率抽样，temperature 1）是官方训练和评测使用的方式。项目第一阶段用了 greedy，得出过“预训练音频模型 WavJEPA 有帮助”的结论，换回 sampled 后这个结论消失了。之后全部结果都用 sampled、temperature 1。</p></div>
+</section>
+
+<section id="binaural">
+<h2>4 改动一：binaural cues（Replica +17.3，MP3D +13.4 SPL）</h2>
+<p><b>问题。</b>baseline 的 AudioCNN 直接看 spectrogram。spectrogram 里混着两种信息：这是什么声音（音色、响度），以及声音从哪边来。CNN 学到的方向和距离判断绑定在训练声音的音色上。我们用线性探针（在冻结特征上训练一个线性层来读出某个量）验证：对训练过的声音，CNN 特征能读出距离（R² 约 0.8）；换成没听过的声音，R² 掉到 0 以下。</p>
+<p><b>做法。</b>人有两只耳朵，声音从右边来时，右耳更响（level difference）、也更早听到（phase difference）。这两个“左右耳之比”与声音本身是什么无关：声音再响、音色再怪，左右耳是按同一个比例变化的，一除就消掉了。我们直接从波形算出这些比值，喂给一个小 MLP，替换掉 AudioCNN。</p>
+<p><b>具体算法</b>（<code>study/features.py</code>，类 <code>BinauralCues</code>）：</p>
+<ol>
+  <li>对左右耳的 1 秒波形分别做 STFT（短时傅里叶变换，窗长 1024，步长 512），得到每个时间帧、每个频率的复数谱 <code>L(f,t)</code> 和 <code>R(f,t)</code>。</li>
+  <li>把频率分成 24 个对数间隔的频带（100 Hz 到 16 kHz；MP3D 到 7.6 kHz）。</li>
+  <li>每个频带算 5 个数，一共 5×24 = <b>120 个数</b>：</li>
+</ol>
+<div class="tw"><table>
+<tr><th>特征</th><th>公式（每个频带 k）</th><th>直观含义</th></tr>
+<tr><td>ILD（level difference）</td><td><code>10·log10(P_L / P_R) / 10</code></td><td>哪只耳朵更响，响多少。主要反映左右方向。</td></tr>
+<tr><td>ILD 的时间波动</td><td>逐帧 ILD 在时间上的标准差 / 10</td><td>混响越多越不稳定，和距离、遮挡有关。</td></tr>
+<tr><td>Coherence</td><td><code>|⟨L·R*⟩| / sqrt(P_L·P_R)</code></td><td>两耳信号有多相似。直达声相似度高，混响声低，所以随距离下降。</td></tr>
+<tr><td>cos IPD、sin IPD</td><td><code>⟨L·R*⟩</code> 的相位角的 cos 和 sin</td><td>声音到达两耳的时间差。低频时指示方向很准。</td></tr>
+</table></div>
+<p class="cap"><code>P_L</code>、<code>P_R</code>：左右耳在该频带的平均功率。<code>⟨L·R*⟩</code>：左耳谱乘以右耳谱的共轭，在频带和时间上取平均（cross-spectrum）。</p>
+<p>然后 <code>BinauralMLP</code>：Linear(120→256) → ReLU → Linear(256→512) → ReLU。视觉和 GRU 不变。</p>
+<div class="widget wide" id="w-binaural"><p class="fallback">交互演示加载中。如果一直没有出现，说明该组件未随本版本发布。</p></div>
+<p class="cap">交互演示：拖动声源方向，下方的 cues 跟着变；换一种声音或改响度，两耳频谱变了，但 cues 不变。演示用的是简化的头部模型，真实系统里 cues 来自模拟器录制的 RIR。</p>
+<div class="box key"><h4>结论</h4><p>没听过的声音上，Replica 42.6 → 59.9，MP3D 23.2 → 36.6（按 seed 配对的 95% 区间都不含 0）。在 heard 任务上只有一种声音，响度和音色本身也有用，所以 heard 列同时保留 spectrogram CNN 和 cues（Replica heard 71.2 → 82.1）。</p></div>
+</section>
+
+<section id="map">
+<h2>5 改动二：spatial map 与 2 层 GRU（Replica +12.4，MP3D +13.4）</h2>
+<p><b>问题。</b>听觉修好之后，剩下的失败主要是超时：agent 在同一片区域打转。GRU 的隐状态理论上能记住去过哪，但实际学不好。</p>
+<p><b>做法。</b>直接把“我去过哪、哪里撞过墙、哪里更响”画成一张图给网络看（<code>study/spatial_map.py</code>）。这张图是 3×31×31 的张量：以 agent 为中心，agent 的朝向永远朝上，每个格子对应一个网格点（Replica 0.5 m，所以覆盖周围 15 m × 15 m）。</p>
+<div class="tw"><table>
+<tr><th>通道</th><th>内容</th><th>数值</th></tr>
+<tr><td>0 visits</td><td>agent 在这个格子待过多少步</td><td><code>log(1 + 次数)</code></td></tr>
+<tr><td>1 bumps</td><td>在这个方向 <code>FORWARD</code> 过但没动（撞墙）</td><td>0 或 1，标在被挡住的那个格子上</td></tr>
+<tr><td>2 level</td><td>当时在那个格子听到的响度，减去现在的响度</td><td>dB / 10，截断到 ±3；没去过的格子为 0</td></tr>
+</table></div>
+<p>这张图只用 agent 自己的经历，不含任何声源信息。它由 <code>MapCNN</code> 读取：Conv 3×3（32 通道）→ Conv 3×3 步长 2（64）→ Conv 3×3 步长 2（64）→ 展平（64×8×8 = 4096）→ Linear → 512。输出和视觉、听觉特征拼成 1536 维，进入 GRU。同时 GRU 从 1 层加到 2 层。</p>
+<div class="box key"><h4>结论</h4><p>Replica unheard 的失败率从 13.7% 降到 4.0%；长路线和绕墙路线上的 SPL 从 55 升到 73。总体 Replica 59.9 → 72.4，MP3D 36.6 → 50.0。</p></div>
+</section>
+
+<section id="train">
+<h2>6 训练：PPO、entropy、goal head 的 loss</h2>
+<h3>6.1 强化学习设置</h3>
+<p>policy 用 PPO（Proximal Policy Optimization）训练，超参全部沿用 SoundSpaces 官方配置，只改下面明确说到的两处。</p>
+<ul>
+  <li><b>奖励（每一步）：</b><code>r = −0.01 + (上一步到声源的最短路距离 − 这一步的距离) + 10·[成功]</code>。靠近声源得正分，每步扣一点时间成本，成功 STOP 得 10 分。奖励里的距离来自模拟器，只在训练时用。</li>
+  <li><b>数据：</b>5 个并行环境，每次各跑 150 步（共 750 步）做一次参数更新；总共 500 万步，约 6,666 次更新。</li>
+  <li><b>优化：</b>Adam，学习率 2.5e-4 线性衰减到 0；每批数据重复 4 个 epoch；梯度范数截断 0.5；折扣 γ = 0.99；GAE λ = 0.95。</li>
+  <li><b>选模型：</b>训练中定期在验证集上评测，保存验证 SPL 最高的 checkpoint（<code>best.pth</code>）。</li>
+</ul>
+<h3>6.2 完整的 loss</h3>
+<div class="formula">L = − L_clip  +  0.5 · L_value  −  β · H  +  1.0 · L_goal
+
+L_clip  = mean[ min( ρ·A ,  clip(ρ, 1−0.1, 1+0.1)·A ) ]      ρ = π_new(a|s) / π_old(a|s)
+L_value = mean[ (V(s) − R)² ]
+H       = mean[ − Σ_a π(a|s) · log π(a|s) ]
+L_goal  = mean[ (ŷ₁ − log(1+d))² + (ŷ₂ − cos b)² + (ŷ₃ − sin b)² ]</div>
+<ul class="sym">
+  <li><code>π(a|s)</code>：Actor 输出的动作概率。<code>ρ</code>：新旧策略对同一动作的概率之比。</li>
+  <li><code>A</code>：advantage，这个动作比平均水平好多少（用 GAE 从奖励和 Critic 估计）。<code>L_clip</code> 鼓励好动作，但把 <code>ρ</code> 限制在 0.9 到 1.1 之间，防止一步改太多。</li>
+  <li><code>V(s)</code>：Critic 预测的未来总奖励。<code>R</code>：实际回报。</li>
+  <li><code>H</code>：策略的熵，越大越随机。<code>β</code> 是 entropy 系数（6.3）。</li>
+  <li><code>ŷ = (ŷ₁, ŷ₂, ŷ₃)</code>：goal head 的 3 个输出。<code>d</code>：到声源的直线距离（米）。<code>b</code>：声源相对 agent 朝向的方位角。（6.4）</li>
+  <li><code>mean</code>：对这批 750 个时间步取平均。四项加在一起做一次反向传播。</li>
+</ul>
+<h3>6.3 改动三：entropy 系数（MP3D +15.3，Replica 不变）</h3>
+<p><code>β·H</code> 这一项奖励“随机”，官方取 β = 0.20。训练时随机有利于探索，但我们测试时也是按概率抽样，policy 太随机就会浪费步数，在 MP3D 的长路线上尤其明显。我们只在验证集上比较了几个值：</p>
+<div class="tw"><table>
+<tr><th>β（MP3D，验证 SPL，3 seeds）</th><th class="n">0.20</th><th class="n">0.10</th><th class="n">0.05</th><th class="n">0.02</th><th class="n">0.01</th></tr>
+<tr><td>unheard 验证 SPL</td><td class="n">47.3</td><td class="n">55.2</td><td class="n">59.7</td><td class="n">62.0</td><td class="n">62.0</td></tr>
+</table></div>
+<p>0.02 和 0.01 打平，取离默认值更近的 0.02。Replica 上 0.10 和 0.20 没有差别（64.0 对 63.7），所以 Replica 保持 0.20。测试集：MP3D 50.0 → 65.3。</p>
+<h3>6.4 改动四：goal head（让网络说出“声源在哪”）</h3>
+<p>在 GRU 输出 <code>h_t</code> 上加一个线性层 <code>Linear(512→3)</code>，预测声源相对自己的位置：</p>
+<div class="formula">ŷ = ( log(1 + d) ,  cos b ,  sin b )</div>
+<ul class="sym">
+  <li>用 <code>log(1+d)</code> 而不是 <code>d</code>：远处的误差被压缩，近处更精细。还原距离：<code>d̂ = exp(ŷ₁) − 1</code>。</li>
+  <li>用 <code>(cos b, sin b)</code> 而不是角度 <code>b</code>：角度在 ±180° 处不连续，cos/sin 没有这个问题。还原方位：<code>b̂ = atan2(ŷ₃, ŷ₂)</code>。</li>
+</ul>
+<p><b>标签从哪来。</b>训练时模拟器提供声源的真实相对位置（point-goal sensor）。它<b>只作为 loss 的标签</b>，从不作为网络输入。测试环境里没有这个传感器。我们做过泄漏检查：观测里有没有这个传感器，agent 选出的动作完全相同。</p>
+<p><b>单独的效果。</b>policy 仍然自己做动作，所以这一行只衡量“多了一个辅助 loss”的副作用：Replica 72.4 → 78.1（在 seed 波动范围内），MP3D 65.3 → 65.2。goal head 的价值在下一节：它的预测是定位的原料。</p>
+</section>
+
+<section id="ltp">
+<h2>7 改动五：localise-then-plan（Replica +11.9，MP3D +12.9，只在测试时生效）</h2>
+<h3>7.1 为什么需要它</h3>
+<p>到这里 policy 已经能判断声音来自哪个方向（goal head 在 6 到 15 m 处的方位误差中位数约 18°）。但我们发现：</p>
+<ul>
+  <li><b>知道方向不等于会走。</b>一个直接被告知真实声源方向和距离的 agent（不用声音），在 Replica 上只有 51.5 SPL，照样在绕墙路线上失败。</li>
+  <li><b>失败集中在“又长又弯”的路线。</b>MP3D 上几乎所有失败都是 500 步超时。超过 20 m 的路线：近乎直线时成功率 93% 到 97%，强烈弯折时只有 24% 到 32%。</li>
+  <li><b>学“去哪个路标”没学会。</b>AV-WaN 等方法让 policy 在地图上选一个 waypoint，再由规划器走过去。我们照做了，学出来的 waypoint 选择很差（MP3D heard 36.6 SPL，路径约为最短路的两倍）。</li>
+</ul>
+<p>想法：policy 既然已经大致知道声源在哪，就不用学“选路标”。把它每一步的方位预测累积起来<b>三角定位</b>出声源坐标，直接让规划器朝那里走。</p>
+<h3>7.2 四个部件</h3>
+<ol class="steps">
+  <li><b>Goal head 出预测。</b>每一步 policy 照常前向（GRU 状态一直更新），goal head 给出 <code>(d̂, b̂)</code>。</li>
+  <li><b>Belief grid 累积证据。</b>在世界坐标里铺一张网格（和导航网格同样的间距，起点周围 60 m 内）。每个格子 <code>c</code> 存一个数 <code>logp(c)</code>：声源在这个格子的 log 概率（未归一化）。agent 每到一个新的（格子，朝向）就更新一次。</li>
+  <li><b>Planner 规划。</b>目标 = belief 最大的格子。在 agent 自己用深度图画的房屋地图上跑 Dijkstra 最短路，输出下一步动作。Planner 从不输出 STOP。</li>
+  <li><b>Handover 交接。</b>离目标还远：执行 planner 的动作。进入交接半径：执行 policy 自己的动作，由它完成最后几步并决定 STOP。</li>
+</ol>
+<h3>7.3 Belief 的更新公式</h3>
+<div class="formula">每到一个新的 (格子, 朝向)：
+  logp(c) ← 0.85 · logp(c)                                  旧证据衰减
+  logp(c) ← logp(c) + κ · cos( θ(c) − θ̂ )                  方位项（von Mises）
+                    − ( log(1+|c − p|) − ŷ₁ )² / (2σ²)      距离项（Gaussian）
+估计的声源位置 = argmax_c logp(c)</div>
+<ul class="sym">
+  <li><code>p</code>：agent 当前位置。<code>|c − p|</code>：格子 <code>c</code> 到 agent 的直线距离。</li>
+  <li><code>θ(c)</code>：从 agent 看向格子 <code>c</code> 的世界方向角。<code>θ̂</code>：goal head 预测的方向换到世界坐标（agent 朝向减去 <code>b̂</code>）。两者越接近，<code>cos</code> 越大，这个格子加分越多。</li>
+  <li><code>κ = 3</code>：对方位预测的信任程度。<code>σ = 0.5</code>：对 log 距离预测的信任程度。两个值在评测前固定（MP3D）。</li>
+  <li><code>0.85</code>：衰减系数。早期离得远时的预测不准，让它们逐渐淡出。</li>
+</ul>
+<p><b>直观理解。</b>单独一次预测在地图上是一个“模糊的扇形加一个模糊的圆环”。在不同位置得到的几个扇形交汇处，就是声源。这和用两个基站的方向给手机定位是同一个道理。</p>
+<h3>7.4 Planner 用的地图和代价</h3>
+<p><b>地图怎么来。</b>每一步把深度图的像素反投影成 3D 点（相机内参已知：128×128，水平视场 90°），按高度分类：离地 0.25 到 1.5 m 的点是障碍（墙、家具），0.12 m 以下的点是地板。这些点落在哪个网格格子，就把那个格子标成障碍或可走，整个 episode 内累积。</p>
+<div class="tw"><table>
+<tr><th>格子或边的状态</th><th class="n">进入代价</th><th>理由</th></tr>
+<tr><td>去过，或深度看到是地板</td><td class="n">1</td><td>确定可走</td></tr>
+<tr><td>从没看到过（unknown）</td><td class="n">1.5</td><td>乐观假设可走，但稍贵，优先走已知的路</td></tr>
+<tr><td>深度看到有障碍</td><td class="n">8</td><td>不设成无穷大：深度投影有噪声，标错时还能穿过去</td></tr>
+<tr><td><code>FORWARD</code> 撞过墙的那条边</td><td class="n">不可通过</td><td>亲自验证过走不通</td></tr>
+<tr><td>深度看到两格之间有墙的边（仅 Replica）</td><td class="n">+4</td><td>墙通常立在两个网格点之间，见 10.3</td></tr>
+</table></div>
+<p>Dijkstra 是经典的最短路算法：从当前位置出发，按累计代价从小到大扩展格子，直到到达目标格子。每一步都用最新的地图重新规划，所以看到新的墙之后路线会立刻改变。算出路径后只取第一步：需要转向就转，方向对了就 <code>FORWARD</code>。</p>
+<h3>7.5 交互模拟：自己走一遍</h3>
+<div class="widget wide" id="sandbox"><div id="w-sandbox"><p class="fallback">交互模拟加载中。如果一直没有出现，说明该组件未随本版本发布。</p></div></div>
+<p class="cap">这是一个玩具房子里的简化模拟，goal head 的输出用“真实方向加噪声”代替。算法部分（belief 更新、代价、交接规则）和真实代码一致。点“单步”逐步看：输入 → goal head 输出 → belief → 谁来控制 → 动作。</p>
+<h3>7.6 两个数据集的具体设置</h3>
+<div class="tw"><table>
+<tr><th></th><th>Replica</th><th>MP3D</th></tr>
+<tr><td>交接半径（handover）</td><td>0.5 m（一格）</td><td>3 m，并且前 20 步完全交给 policy</td></tr>
+<tr><td>Belief</td><td>衰减 0.85；重尾似然；另外两个 seed 的 goal head 也贡献证据</td><td>衰减 0.85；κ = 3，σ = 0.5</td></tr>
+<tr><td>地图</td><td>障碍半径 0.3 格；墙边代价 +4</td><td>障碍半径 0.3 格</td></tr>
+<tr><td>STOP</td><td>goal head 预测距离大于 0.5 m 时禁止 STOP（STOP gate）</td><td>policy 自己决定</td></tr>
+</table></div>
+<ul>
+  <li><b>障碍半径 0.3 格：</b>障碍点要离格子中心足够近才把这个格子标成障碍。否则贴着墙的可走格子会被墙“污染”。</li>
+  <li><b>重尾似然（Replica）：</b>Replica 上 goal head 的方位误差是“一部分很准，加上大量离群值”的混合（没见过的场景里 26% 到 60% 的步偏差超过 90°）。普通的 von Mises 会让每个错误预测都否决正确格子。改用“von Mises 加均匀分布”的混合：<code>log((1−w)·VM + w/2π)</code>，离群预测最多只扣有限的分。参数在验证集上用最大似然拟合。</li>
+  <li><b>三个 goal head（Replica）：</b>另外两个 seed 训练的模型只做前向、只取 goal head 输出，把三份 log 似然相加。它们不参与动作。</li>
+  <li><b>STOP gate（Replica）：</b>Actor 给出的 STOP 概率在 <code>d̂ &gt; 0.5 m</code> 时被置零再重新归一化，防止停早。</li>
+  <li><b>MP3D 为什么 3 m、等 20 步：</b>policy 在短路线和直路线上本来就高效，它的失败是长时间游荡。所以近处和开头交给 policy，只有走了 20 步还离得远才让 planner 接手。</li>
+  <li><b>响度证据（仅 Replica heard）：</b>在走过的各个位置听到的总响度大致服从 <code>L = a − 20·α·log10(d)</code>（α = 0.69，在训练场景上拟合）。把未知的声源响度 <code>a</code> 消去后，响度随位置的变化也能给每个格子打分，加进 belief。只带来 +0.1，测试上和噪声分不开。</li>
+</ul>
+<p>这些设置全部只在验证集上选定，定下来之后每个 seed 只在测试集上跑一次（第 11 节）。</p>
+</section>
+
+<section id="trace">
+<h2>8 真实 episode 逐步回放</h2>
+<p>下面是最终 Replica unheard 配置在真实测试 episode 上重新运行时录下的全部中间量。拖动滑块逐步看：相机和声音输入、120 个 cues、三个 goal head 的预测和真值的对比、agent 自己画的地图、belief 热图、规划出的路径、policy 的动作概率，以及这一步由谁控制。</p>
+<div class="widget wide" id="w-trace"><p class="fallback">回放数据加载中。如果一直没有出现，说明该组件未随本版本发布。</p></div>
+<p class="cap">episode 的挑选：从正式测试结果（seed 101）里按规则抽取 10 个：6 个典型的绕墙成功案例（30 到 60 步，开始时定位误差超过 5 m），2 个在正式测试里失败的，2 个成功但绕远的。回放是用同一配置重新运行的，动作按概率抽样，所以结局可能和正式测试那一次不同：这次重跑 10 个全部成功，其中 2 个绕了远路（SPL 0.29 和 0.67），可以用来看定位出错时 agent 怎么走。图中的“真值”和“真实可走区域”只给读者对照，agent 看不到。</p>
+</section>
+
+<section id="results">
+<h2>9 结果</h2>
+<h3>9.1 每一步改动贡献多少（没听过的声音，test SPL）</h3>
+<div class="ladder wide" id="ladder"></div>
+<p class="cap">每一行在上一行基础上只加一处改动。Replica 前四行 5 个 seed，之后 3 个 seed；MP3D 3 个 seed。最后一步在 Replica 上包含墙边代价（89.9 → 90.2）。</p>
+<div class="tw"><table>
+<tr><th>配置（unheard）</th><th class="n">Replica</th><th class="n">MP3D</th></tr>
+<tr class="base"><td>AV-Nav baseline（我们重训）</td><td class="n">42.6</td><td class="n">23.2</td></tr>
+<tr><td>+ binaural cues 替换 spectrogram CNN</td><td class="n">59.9（+17.3*）</td><td class="n">36.6（+13.4*）</td></tr>
+<tr><td>+ spatial map + 2 层 GRU</td><td class="n">72.4（+12.4*）</td><td class="n">50.0（+13.4*）</td></tr>
+<tr><td>+ 验证集上选 entropy（MP3D 0.02）</td><td class="n">72.4</td><td class="n">65.3（+15.3*）</td></tr>
+<tr><td>+ goal head（辅助 loss，policy 自己走）</td><td class="n">78.1（+6.4）</td><td class="n">65.2（−0.1）</td></tr>
+<tr><td>+ localise &amp; plan</td><td class="n">89.9（+11.9*）</td><td class="n">78.1（+12.9*）</td></tr>
+<tr class="ours"><td>+ 墙边代价（仅 Replica）</td><td class="n">90.2（+0.3）</td><td class="n">—</td></tr>
+</table></div>
+<p class="cap">* 表示按 seed 配对的 95% t 区间不含 0。最后两行的差值在 3 个共同的 seed 上配对计算，所以 Replica 上不等于表中均值之差。</p>
+<div class="tw"><table>
+<tr><th>配置（heard，telephone）</th><th class="n">Replica</th><th class="n">MP3D</th></tr>
+<tr class="base"><td>AV-Nav baseline（我们重训）</td><td class="n">74.5</td><td class="n">44.7</td></tr>
+<tr><td>binaural cues + spatial map + 2 层 GRU</td><td class="n">71.2</td><td class="n">50.9（+6.2*）</td></tr>
+<tr><td>+ 同时保留 spectrogram CNN</td><td class="n">82.1（+10.9*）</td><td class="n">56.0（+5.2*）</td></tr>
+<tr><td>+ 验证集上选 entropy</td><td class="n">82.1</td><td class="n">64.4（+8.4*）</td></tr>
+<tr><td>+ goal head</td><td class="n">75.4（−6.6*）</td><td class="n">64.4（+0.1）</td></tr>
+<tr><td>+ localise &amp; plan</td><td class="n">87.3（+11.8*）</td><td class="n">77.2（+12.8*）</td></tr>
+<tr><td>+ 墙边代价（仅 Replica）</td><td class="n">88.4（+1.1*）</td><td class="n">—</td></tr>
+<tr class="ours"><td>+ 响度证据（仅 Replica）</td><td class="n">88.6（+0.1）</td><td class="n">—</td></tr>
+</table></div>
+<h3>9.2 和已发表方法的比较（test SPL，括号内是成功率 %）</h3>
+<div class="tw"><table>
+<tr><th>方法</th><th class="n">Replica heard</th><th class="n">Replica unheard</th><th class="n">MP3D heard</th><th class="n">MP3D unheard</th></tr>
+<tr><td>AV-Nav（ECCV 2020）</td><td class="n">74.4 (91.4)</td><td class="n">34.7 (50.9)</td><td class="n">54.3 (67.7)</td><td class="n">21.9 (33.5)</td></tr>
+<tr><td>AV-WaN（ICLR 2021）</td><td class="n">86.6 (98.7)</td><td class="n">34.7 (52.8)</td><td class="n">72.3 (93.6)</td><td class="n">40.9 (56.7)</td></tr>
+<tr><td>ORAN（ICCV 2023）</td><td class="n">84.2 (96.7)</td><td class="n">46.7 (60.9)</td><td class="n">73.7 (93.5)</td><td class="n">50.8 (59.4)</td></tr>
+<tr><td>AGVP（arXiv 2510.11760）</td><td class="n">80.2 (94.6)</td><td class="n">46.8 (66.5)</td><td class="n">63.3 (90.2)</td><td class="n">41.2 (60.8)</td></tr>
+<tr><td>ASGF-Nav（arXiv 2604.02389）</td><td class="n">82.7 (94.5)</td><td class="n">63.3 (76.5)</td><td class="n">59.1 (87.6)</td><td class="n">52.2 (66.4)</td></tr>
+<tr><td>AV-WaN + BDATP（arXiv 2604.05007）</td><td class="n">79.2 (96.5)</td><td class="n">49.9 (70.7)</td><td class="n">66.4 (85.4)</td><td class="n">44.0 (65.4)</td></tr>
+<tr><td>Samba（arXiv 2607.13110）</td><td class="n">78.3 (93.4)</td><td class="n">42.4 (72.8)</td><td class="n">73.3 (95.0)</td><td class="n">47.1 (68.0)</td></tr>
+<tr><td>TDGP（arXiv 2609.17421）</td><td class="n"><b>89.2</b> (98.7)</td><td class="n">41.7 (60.0)</td><td class="n">62.6 (73.7)</td><td class="n">36.1 (42.2)</td></tr>
+<tr class="base"><td>AV-Nav，我们重训（5M 步）</td><td class="n">74.5 (93.1)</td><td class="n">42.6 (64.8)</td><td class="n">44.7 (68.6)</td><td class="n">23.2 (38.9)</td></tr>
+<tr><td>我们，只有 policy</td><td class="n">82.1 (98.7)</td><td class="n">72.4 (92.2)</td><td class="n">64.4 (79.8)</td><td class="n">65.3 (80.9)</td></tr>
+<tr class="ours"><td>我们，localise-then-plan</td><td class="n">88.6 (99.9)</td><td class="n">90.2 (97.4)</td><td class="n">77.2 (99.2)</td><td class="n">78.1 (97.8)</td></tr>
+</table></div>
+<p class="cap">已发表方法的数字抄自各论文主表（depth 设置），没有重跑；它们的代码和训练预算与我们不同，不是配对比较。Replica heard：我们 88.56，逐 episode bootstrap 的 95% 区间 [87.33, 89.77] 包含 TDGP 的 89.2，统计上打平；我们的成功率更高（99.9% 对 98.7%），差距在路径长度。slides 上的 “+257%” 指 MP3D unheard 相对原始 AV-Nav 论文的 21.9（78.1 / 21.9 − 1）。</p>
+</section>
+
+<section id="why">
+<h2>10 为什么 work、什么不 work</h2>
+<h3>10.1 三个瓶颈各自的证据</h3>
+<div class="tw"><table>
+<tr><th>瓶颈</th><th>怎么发现的</th><th>解决后的变化</th></tr>
+<tr><td>听觉绑定在训练声音上</td><td>线性探针：距离 R² 从 0.8（训练声音）掉到 0 以下（新声音）</td><td>binaural cues 消除了 heard 和 unheard 之间的差距</td></tr>
+<tr><td>不记得去过哪</td><td>失败几乎都是超时；轨迹显示原地打转</td><td>失败率 13.7% → 4.0%（Replica unheard）</td></tr>
+<tr><td>长而弯的路线</td><td>按路线形状拆分：和 AV-WaN 的全部差距都在弯路上（强弯折路线成功率 29% 对 79%）</td><td>MP3D 成功率 82% → 98%</td></tr>
+</table></div>
+<h3>10.2 Localise-then-plan 现在卡在哪</h3>
+<p>诊断实验：把 belief 的估计换成<b>真实声源位置</b>（只用于诊断），MP3D 验证 SPL 从 75.7 / 73.5 升到 82.9 / 80.7（heard / unheard）。所以现在的主要损失来自<b>定位</b>，其次才是走路。Replica 上，一个没见过的场景（apartment_2）里三个 seed 的 goal head 在远处有 54% 的步偏差超过 60°，而且三者的误差高度相关（r = 0.86 到 0.89），所以加更多 goal head 帮助有限。直观原因：隔着墙时，声音是从门口传过来的，binaural cues 指向门口而不是声源。</p>
+<h3>10.3 墙边代价是怎么来的</h3>
+<p>即使给了真实声源位置，在 agent 自己的地图上规划也只有 93.0 SPL，而在模拟器的真实导航图上是 98.6。看最差的 16 个 episode 的轨迹，都是走进死胡同再退出来。原因：墙通常立在两个网格点<b>之间</b>，也就是在边上，而地图只标格子，所以 planner 只能靠撞墙一条条发现。把“两格中点附近有障碍点”的边标出来并加 4 的代价之后，这个诊断升到 94.6，完整 agent 在 Replica heard 测试上 +1.14 [+0.77, +1.56]。</p>
+<h3>10.4 没有帮助的改动</h3>
+<div class="tw"><table>
+<tr><th>改动</th><th>对 test SPL 的影响（heard / unheard）</th><th>我们的解释</th></tr>
+<tr><td>冻结的 DINOv2 视觉特征</td><td class="n">−6.6 / −7.8</td><td>目标看不见，视觉主要用来避障，深度图已经够用</td></tr>
+<tr><td>GTrXL Transformer 记忆</td><td class="n">−11.8* / −15.8*</td><td>500 万步的预算下 Transformer 用 RL 更难训练</td></tr>
+<tr><td>冻结的 WavJEPA 音频特征</td><td class="n">−6.1* / +1.9</td><td>早先的“提升”是 greedy 评测造成的假象</td></tr>
+<tr><td>冻结的 GRAM-T 音频特征</td><td class="n">−0.6 / −0.1</td><td>与 baseline 打平</td></tr>
+<tr><td>Behaviour cloning 预训练</td><td class="n">−5.1*（unheard）</td><td>模仿最短路的策略在自己犯错后不会恢复</td></tr>
+<tr><td>对比学习训练的音频编码器（替换 cues）</td><td class="n">+6.0 / −0.7</td><td>heard 更好，但新声音上不如手工 cues</td></tr>
+<tr><td>训练更久（15M / 20M 步）</td><td>Replica 验证在 3 到 6M 见顶后下降；MP3D −1.0 / −3.4</td><td>对训练场景过拟合</td></tr>
+<tr><td>地图里加深度投影的墙通道</td><td class="n">+0.7 / +0.8</td><td>在噪声范围内</td></tr>
+<tr><td>更大的地图（63×63）</td><td class="n">−0.2 / 0.0（MP3D）</td><td>没有差别</td></tr>
+<tr><td>学习 waypoint + planner</td><td class="n">−27.7*（MP3D heard）</td><td>难点在“选哪个 waypoint”，不在“走过去”</td></tr>
+</table></div>
+<p class="cap">Replica 行使用验证集选出的 temperature，MP3D 行用 temperature 1；差值按 seed 与被修改的配置配对。“我们的解释”一列除有诊断实验支持的（WavJEPA、waypoint）之外是推测。</p>
+<div class="box neg"><h4>Replica heard 上被拒绝的 15 个尝试</h4><p>为了追上 TDGP 的 89.2，这一列在验证集上一共比较了 19 个候选设置，只有 4 个通过预先定好的规则并各测试一次。被拒绝的包括：把声源距离的先验加进 belief、更高的墙代价、先原地转一圈看清四周再走、用后验的期望位置代替最大值、只在 6 m 内让 planner 接手等。其中“更高的墙代价”在给定真实声源时有帮助（+0.71），放进完整 agent 却变差（−1.57）：定位不确定时，高墙代价会让 agent 朝着错误目标绕很远的路。</p></div>
+</section>
+
+<section id="trust">
+<h2>11 结果为什么可信</h2>
+<ul>
+  <li><b>只在验证集上做选择。</b>结构、entropy、checkpoint、控制器的每个设置都在验证集上选；每个最终配置在测试集上每个 seed 只跑一次。</li>
+  <li><b>预先定好的采纳规则。</b>新设置和当前设置在同一批验证 episode 上逐个配对比较，对差值做 bootstrap；只有 95% 区间的下界大于 0 才采纳。</li>
+  <li><b>如实报告试了多少。</b>Replica 的 localise-then-plan 配置是验证集上比较的第 10 个设置；MP3D 的是约 20 个设置之一；Replica heard 一列共 19 个候选、4 次测试。</li>
+  <li><b>评测流程的校验。</b>官方发布的 AV-Nav checkpoint 在我们的流程里得 77.9 / 35.4（Replica heard / unheard）和 54.6（MP3D heard），与论文的 74.4 / 34.7 / 54.3 接近。官方 AV-WaN heard 模型得 72.6（论文 72.3）。</li>
+  <li><b>泄漏检查。</b>观测里有没有 point-goal 传感器，agent 的动作完全相同。Planner 不使用模拟器的导航网格或声源位置。</li>
+  <li><b>同一批 checkpoint 上衡量 planner 的增益。</b>“+ goal head”和“+ localise &amp; plan”两行用的是同一批权重，差别只在测试时的控制器。</li>
+  <li><b>可复现。</b>每个 run 从只读的代码快照训练，记录 commit、配置、环境和数据的 SHA。</li>
+</ul>
+<div class="box warn"><h4>需要坦白的限制</h4>
+<ul>
+  <li><b>位姿来自模拟器。</b>地图、belief 和 planner 使用 agent 的精确位置和朝向（和 AV-WaN 的假设相同）。真实机器人需要里程计，会有漂移。</li>
+  <li><b>这是混合系统。</b>学习的 policy 加经典 planner，不是纯端到端。</li>
+  <li><b>训练预算更短。</b>500 万步，官方是 3,000 万到 6,000 万步。</li>
+  <li><b>已发表的数字没有重跑。</b></li>
+  <li><b>Replica 的 unheard 测试集。</b>官方发布缺少 Replica 的 <code>test_multiple_unheard</code>，我们用官方测试场景和官方 unheard 声音、按固定随机种子自己配对（仓库里有清单）。</li>
+  <li><b>一个验证场景的音频不一致。</b>apartment_2 南半部分的 RIR 左右能量与几何方向只有 81% 一致（其他场景 98% 到 100%），所以我们停止在那部分验证损失上调定位。</li>
+</ul></div>
+<p><b>算力。</b>整个项目共 2,167 GPU 小时（V100 1,444，A100 721，L40S 2），约合 1,730 A100 等效小时。最终模型是 12 个训练 run（每个 1 张 V100，500 万步），合计约 94 个 V100 小时。训练被模拟器的 CPU 速度限制，GPU 利用率只有 4% 到 19%。</p>
+</section>
+
+<section id="qa" class="qa">
+<h2>12 答辩问答（中英）</h2>
+<p>每个问题先给中文要点，再给一句可以直接说的英文。</p>
+<details open><summary>你们用了 ground-truth 位置吗？</summary>
+<p>用了 agent 自己的位姿（网格点和朝向），没用声源位置和房屋地图。这和 AV-WaN 等地图类方法的假设相同。做过泄漏检查。</p>
+<p class="en">We use the agent's own pose from the simulator, as AV-WaN does, to build its map. We never use the source position or the navigation mesh at test time, and a leak check confirmed the actions are identical with and without the goal sensor.</p></details>
+<details><summary>goal head 的标签不是作弊吗？</summary>
+<p>标签只在训练时作为辅助 loss 的监督，不是输入。测试环境里没有这个传感器。强化学习的奖励本身也用了到声源的距离，这是标准做法。</p>
+<p class="en">The goal label is a training-time supervision signal only, like the distance-based reward. It is never an input, and it does not exist in the test environment.</p></details>
+<details><summary>为什么不纯端到端？</summary>
+<p>我们试过。知道方向不等于会走：直接给真实声源方向的 agent 在 Replica 上只有 51.5 SPL。学 waypoint 也失败了（36.6）。长距离绕墙是规划问题，经典最短路算法直接解决了它，policy 负责听和最后的 STOP。</p>
+<p class="en">We tried. Even an agent given the true goal direction scores only 51.5 on Replica, and learned waypoints reached 36.6. Long routes around walls are a planning problem, so we let a shortest-path planner do the walking and keep the learned policy for hearing and stopping.</p></details>
+<details><summary>binaural cues 为什么能泛化到新声音？</summary>
+<p>它们是左右耳之比（响度比、相位差、相干度）。声音的音色和响度对两耳是同一个乘数，一除就消掉，剩下的只和方向、距离有关。</p>
+<p class="en">They are ratios between the two ears: level difference, phase difference and coherence. The source's spectrum and loudness multiply both ears equally and cancel in the ratio, so what remains depends on geometry, not on which sound is playing.</p></details>
+<details><summary>belief 是怎么工作的？</summary>
+<p>每个格子存一个 log 概率。每到一个新位姿，按 goal head 预测的方位（von Mises）和距离（log 距离上的 Gaussian）给所有格子加分，旧分数乘 0.85。不同位置的方位线交汇处就是声源，取最大值。</p>
+<p class="en">It is a grid of log-probabilities over where the source is. At each new pose we add the log-likelihood of the head's bearing and distance prediction for every cell and decay old evidence by 0.85. Bearings from different places triangulate the source.</p></details>
+<details><summary>planner 具体是什么？</summary>
+<p>在 agent 自己用深度图画的占据地图上跑 Dijkstra。已知可走代价 1，未知 1.5，看到障碍 8，撞过的边不可通过。每步重新规划，只执行第一步。</p>
+<p class="en">Dijkstra on the agent's own occupancy map built from depth: known free cells cost 1, unknown cells 1.5, seen obstacles 8, and edges where it bumped are blocked. It replans every step and executes only the first move.</p></details>
+<details><summary>什么时候 planner 走，什么时候 policy 走？</summary>
+<p>离 belief 估计的位置超过交接半径时 planner 走（Replica 0.5 m；MP3D 3 m 且前 20 步不接手）。进入半径后 policy 走，并由它决定 STOP。</p>
+<p class="en">The planner acts while the estimated source is farther than a handover radius, 0.5 m on Replica and 3 m on Matterport3D. Inside it, the learned policy takes over and decides when to stop.</p></details>
+<details><summary>Replica heard 为什么没到第一？</summary>
+<p>88.6 对 TDGP 的 89.2。我们的 95% 区间 [87.33, 89.77] 包含 89.2，统计上打平。我们的成功率更高（99.9% 对 98.7%），差距是路径稍长。剩余损失在多房间公寓的远距离定位。</p>
+<p class="en">We score 88.6 against TDGP's 89.2, and our 95% interval contains 89.2, so it is a statistical tie. Our success rate is higher, 99.9 versus 98.7 percent; the gap is slightly longer paths, from far-range localisation in multi-room apartments.</p></details>
+<details><summary>和已发表方法的比较公平吗？</summary>
+<p>它们的数字抄自论文，没有重跑；我们的训练预算更短（5M 对 30M 到 60M 步）。我们用官方 checkpoint 校验了自己的评测流程。两类方法都使用位姿。</p>
+<p class="en">Published numbers are copied from the papers, not re-run, and our training budget is six to twelve times shorter. We validated our evaluation pipeline with the released AV-Nav and AV-WaN checkpoints, which reproduce their published scores.</p></details>
+<details><summary>怎么保证没有在测试集上调参？</summary>
+<p>所有选择只用验证集；每个最终配置在测试集上只跑一次；采纳规则预先定好（配对 bootstrap 区间下界大于 0）；如实报告了候选数量。</p>
+<p class="en">Every choice was made on validation with a pre-registered rule: adopt only if the paired bootstrap interval excludes zero. Each final configuration was tested once, and we report how many candidates we tried.</p></details>
+<details><summary>为什么用 sampled 而不是 greedy 评测？</summary>
+<p>sampled 是官方协议。greedy 的确定性策略会陷入循环直到超时，分数腰斩，还会改变方法之间的排名。</p>
+<p class="en">Sampling is the upstream protocol. A greedy policy loops in place until the step limit, which halves every score and even changes the ranking between methods.</p></details>
+<details><summary>哪些东西没用？</summary>
+<p>DINOv2、CLIP 视觉；Transformer 记忆；WavJEPA、GRAM 音频；behaviour cloning；更长训练；学习 waypoint。目标看不见，瓶颈不在视觉表征。</p>
+<p class="en">Pretrained vision (DINOv2, CLIP), Transformer memory, pretrained audio encoders, behaviour cloning, longer training and learned waypoints did not help. The goal is invisible, so the bottleneck was never visual representation.</p></details>
+<details><summary>现在的瓶颈是什么？</summary>
+<p>定位。给 planner 真实声源位置，MP3D 验证 SPL 还能涨约 7 分。隔墙时 cues 指向门口而不是声源。</p>
+<p class="en">Localisation. With the true source position the planner gains about seven more SPL on Matterport3D validation. Through walls, the binaural cues point at the doorway, not at the source.</p></details>
+<details><summary>Agent Track：agent 在哪里出过错，怎么验证的？</summary>
+<p>最大的一次：第一阶段的 agent 用 greedy 评测交付了一套“自信但错误”的结论。之后的防线：官方 checkpoint 校验、验证集规则、测试只跑一次、泄漏检查、所有数字由脚本从原始结果生成。</p>
+<p class="en">The biggest failure: the first agent shipped confident conclusions under a wrong evaluation protocol. Our guardrails since then: sanity checks against released checkpoints, validation-only selection with a pre-registered rule, one test run per configuration, a leak check, and every number regenerated from raw per-episode files.</p></details>
+<details><summary>用了多少算力？</summary>
+<p>全项目 2,167 GPU 小时（约 1,730 A100 等效）。最终模型 12 个 run，约 94 个 V100 小时，每个 run 单卡。</p>
+<p class="en">About 2,170 GPU-hours for the whole project. The final models are 12 single-GPU runs, about 94 V100-hours in total.</p></details>
+<details><summary>能用到真实机器人上吗？</summary>
+<p>需要解决两点：位姿要来自里程计或 SLAM（会漂移）；真实声学比模拟复杂。方法结构本身（听方向 → 累积定位 → 规划）不依赖模拟器。</p>
+<p class="en">Two gaps remain: pose would come from odometry or SLAM with drift, and real acoustics are messier than simulated ones. The structure itself, hear a bearing, accumulate a belief, plan on your own map, does not depend on the simulator.</p></details>
+</section>
+
+<section id="code">
+<h2>13 代码地图</h2>
+<div class="tw"><table>
+<tr><th>内容</th><th>文件和入口</th></tr>
+<tr><td>每个变体的开关（一行一个改动）</td><td><code>study/configuration.py</code>：<code>EXTRAS</code></td></tr>
+<tr><td>网络结构</td><td><code>study/policy.py</code>：<code>SwappedNet</code>、<code>BinauralMLP</code>、<code>MapCNN</code>、<code>make_policy</code>（goal head）</td></tr>
+<tr><td>binaural cues</td><td><code>study/features.py</code>：<code>BinauralCues</code></td></tr>
+<tr><td>spatial map 和深度投影</td><td><code>study/spatial_map.py</code>：<code>SpatialMapMixin</code>、<code>_project_depth</code>、<code>depth_edges</code></td></tr>
+<tr><td>训练和辅助 loss</td><td><code>study/train.py</code>：<code>train</code>、<code>AuxPPO</code></td></tr>
+<tr><td>belief</td><td><code>study/localise.py</code>：<code>BeliefGrid</code></td></tr>
+<tr><td>planner</td><td><code>study/waypoints.py</code>：<code>_plan</code>；<code>study/worker.py</code>：<code>planner_action</code></td></tr>
+<tr><td>测试时的控制器和 STOP gate</td><td><code>study/evaluate.py</code>：<code>_planner_override</code>、<code>choose_actions</code></td></tr>
+<tr><td>结果表</td><td><code>study/final_table.py</code>（从逐 episode 结果生成所有数字）</td></tr>
+<tr><td>逐步对应到代码和命令</td><td><code>study/ABLATION.md</code></td></tr>
+</table></div>
+<p class="meta">仓库：github.com/ty3482/soundspaces-avnav（private）。基于 SoundSpaces v0.1.2 和 Habitat 0.1.7。</p>
+</section>
+</main>
+</div>
+
+<script src="w-binaural.js"></script>
+<script src="w-sandbox.js"></script>
+<script src="w-trace.js"></script>
+<script>
+(function(){
+  function mount(fn, id, arg){
+    var el = document.getElementById(id);
+    if (!el || typeof window[fn] !== "function") return;
+    try { el.innerHTML = ""; window[fn](el, arg); }
+    catch (e) { el.innerHTML = '<p class="fallback">组件出错：' + String(e && e.message || e) + '</p>'; }
+  }
+  mount("mountBinaural", "w-binaural");
+  mount("mountSandbox", "w-sandbox");
+  mount("mountTrace", "w-trace", "trace/index.json");
+
+  // ablation ladder: horizontal bars, one row per step, two datasets
+  var steps = ["AV-Nav（重训）", "+ binaural cues", "+ map 与 2 层 GRU", "+ entropy 选择", "+ goal head", "+ localise & plan"];
+  var rep = [42.6, 59.9, 72.4, 72.4, 78.1, 90.2], mp = [23.2, 36.6, 50.0, 65.3, 65.2, 78.1];
+  var W = 900, rowH = 46, left = 170, right = 40, top = 34, H = top + rowH * steps.length + 30;
+  var x = function(v){ return left + (W - left - right) * v / 100; };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="消融阶梯：每一步的 test SPL">';
+  [0, 25, 50, 75, 100].forEach(function(t){
+    s += '<line x1="' + x(t) + '" y1="' + (top - 6) + '" x2="' + x(t) + '" y2="' + (H - 26) + '" stroke="#ddd7cc" stroke-width="1"/>';
+    s += '<text x="' + x(t) + '" y="' + (H - 8) + '" font-size="12" fill="#6b665e" text-anchor="middle">' + t + '</text>';
+  });
+  s += '<rect x="' + left + '" y="6" width="12" height="12" rx="3" fill="#2f6fb5"/><text x="' + (left + 18) + '" y="16" font-size="13" fill="#1f1d1a">Replica unheard</text>';
+  s += '<rect x="' + (left + 150) + '" y="6" width="12" height="12" rx="3" fill="#8d867a"/><text x="' + (left + 168) + '" y="16" font-size="13" fill="#1f1d1a">MP3D unheard</text>';
+  s += '<line x1="' + x(63.3) + '" y1="' + (top - 6) + '" x2="' + x(63.3) + '" y2="' + (H - 26) + '" stroke="#2f6fb5" stroke-dasharray="4 4"/>';
+  s += '<line x1="' + x(52.2) + '" y1="' + (top - 6) + '" x2="' + x(52.2) + '" y2="' + (H - 26) + '" stroke="#8d867a" stroke-dasharray="4 4"/>';
+  s += '<text x="' + (left + 330) + '" y="16" font-size="12" fill="#6b665e">虚线：此前最好的已发表结果（Replica 63.3，MP3D 52.2）</text>';
+  steps.forEach(function(name, i){
+    var y = top + i * rowH;
+    s += '<text x="' + (left - 10) + '" y="' + (y + 22) + '" font-size="13.5" fill="#1f1d1a" text-anchor="end">' + name.replace("&", "&amp;") + '</text>';
+    s += '<rect x="' + left + '" y="' + (y + 4) + '" width="' + (x(rep[i]) - left) + '" height="15" rx="4" fill="#2f6fb5"><title>Replica ' + rep[i] + '</title></rect>';
+    s += '<text x="' + (x(rep[i]) + 6) + '" y="' + (y + 16) + '" font-size="12.5" fill="#1f1d1a">' + rep[i].toFixed(1) + '</text>';
+    s += '<rect x="' + left + '" y="' + (y + 22) + '" width="' + (x(mp[i]) - left) + '" height="15" rx="4" fill="#8d867a"><title>MP3D ' + mp[i] + '</title></rect>';
+    s += '<text x="' + (x(mp[i]) + 6) + '" y="' + (y + 34) + '" font-size="12.5" fill="#1f1d1a">' + mp[i].toFixed(1) + '</text>';
+  });
+  s += '</svg>';
+  document.getElementById("ladder").innerHTML = s;
+
+  // contents rail: highlight the section in view
+  var links = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+  var byId = {}; links.forEach(function(a){ byId[a.getAttribute("href").slice(1)] = a; });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting && byId[en.target.id]) { links.forEach(function(a){ a.classList.remove("on"); }); byId[en.target.id].classList.add("on"); }
+      });
+    }, { rootMargin: "-10% 0px -75% 0px" });
+    Object.keys(byId).forEach(function(id){ var el = document.getElementById(id); if (el) io.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>

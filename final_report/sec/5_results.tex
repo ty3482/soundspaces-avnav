@@ -1,116 +1,164 @@
 \section{Results}
 \label{sec:results}
 
-\input{generated/tab_sampled}
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method & Replica heard & Replica unheard & MP3D heard & MP3D unheard \\
+\midrule
+AV-Nav~\cite{chen2020soundspaces} & 74.4 (91.4) & 34.7 (50.9) & 54.3 (67.7) & 21.9 (33.5) \\
+AV-WaN~\cite{chen2021waypoints} & 86.6 (98.7) & 34.7 (52.8) & 72.3 (93.6) & 40.9 (56.7) \\
+ORAN~\cite{oran2023} & 84.2 (96.7) & 46.7 (60.9) & 73.7 (93.5) & 50.8 (59.4) \\
+AGVP~\cite{agvp2025} & 80.2 (94.6) & 46.8 (66.5) & 63.3 (90.2) & 41.2 (60.8) \\
+ASGF-Nav~\cite{asgfnav2026} & 82.7 (94.5) & 63.3 (76.5) & 59.1 (87.6) & 52.2 (66.4) \\
+AV-WaN + BDATP~\cite{bdatp2026} & 79.2 (96.5) & 49.9 (70.7) & 66.4 (85.4) & 44.0 (65.4) \\
+Samba~\cite{samba2026} & 78.3 (93.4) & 42.4 (72.8) & 73.3 (95.0) & 47.1 (68.0) \\
+TDGP~\cite{tdgp2026} & \textbf{89.2} (98.7) & 41.7 (60.0) & 62.6 (73.7) & 36.1 (42.2) \\
+\midrule
+AV-Nav, trained by us (5M steps) & 74.5 (93.1) & 42.6 (64.8) & 44.7 (68.6) & 23.2 (38.9) \\
+Ours, policy only & 82.1 (98.7) & 72.4 (92.2) & 64.4 (79.8) & 65.3 (80.9) \\
+Ours, localise-then-plan & 88.6 (99.9) & \textbf{90.2} (97.4) & \textbf{77.2} (99.2) & \textbf{78.1} (97.8) \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Comparison with published methods.} Test SPL, success rate (\%) in brackets. Published numbers are copied from each paper's main table (depth setting), not re-run. Ours: sampled actions at temperature 1, mean of 3 seeds (Replica unheard: 5 for the policy-only row), one model per column as in the papers. Heard columns use telephone-trained models, unheard columns models trained on 73 sounds. On Replica heard our 88.56 has an episode-bootstrap 95\% CI of [87.33, 89.77], which contains TDGP's 89.2: a statistical tie.}
+\label{tab:main}
+\end{table*}
 
-\subsection{No swap beats the baseline}
-\label{sec:main}
+\subsection{Comparison with published methods}
+\Cref{tab:main} lists test SPL and success rate.
+On never-heard sounds the localise-then-plan agent reaches 90.2 SPL on Replica and 78.1 on MP3D, against 63.3 and 52.2 for the best published method (ASGF-Nav in both cases). On MP3D unheard this is +257\% relative to the original AV-Nav paper's 21.9.
+On the heard task it reaches 77.2 on MP3D, above the best published 73.7 (ORAN), and 88.6 on Replica with 99.9\% success, second to TDGP's 89.2; the bootstrap interval [87.33, 89.77] contains 89.2, so we call this a tie.
+Already the policy alone (no planner) beats every published method on both unheard columns.
+The multi-sound models, which never heard the telephone, score 79.7 (Replica) and 77.4 (MP3D) on the telephone test.
+Published numbers come from different code and training budgets, so these comparisons are not paired; our retrained AV-Nav matches the published one on Replica heard (74.5 vs.\ 74.4) but is lower on MP3D heard (44.7 vs.\ 54.3) because of the shorter budget.
 
-\Cref{tab:main} reports all six configurations under sampled evaluation. The
-unmodified AV-Nav baseline is the best configuration on both test sets
-(unheard SPL \SUSplBaseline{}$\pm$\SUSplBaselineSd, heard
-\SHSplBaseline{}$\pm$\SHSplBaselineSd). DINOv2 vision
-(\SUDsplVision{} unheard SPL), the transformer memory (\SUDsplMemory) and the
-BC warm start (\SUDsplTraining) all lower unheard SPL in every seed, and the
-combined agent is worst (\SUDsplCombined). Frozen WavJEPA-Nat is the only
-swap whose sign depends on the seed: \SUDsplAudio{}$\pm$\SUDsplAudioSd{} points
-on unheard sounds (seeds: \SUDsplAudioSeeds) and \SHDsplAudio{}$\pm$\SHDsplAudioSd{}
-on heard sounds. At this budget, therefore, none of the modern components
-we tried improves the agent.
+\begin{table*}[t]
+\centering
+\footnotesize
+\begin{minipage}[t]{0.49\textwidth}\centering
+\begin{tabular}{@{}p{4.3cm}rr@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{Never-heard sounds}} \\
+Configuration & Replica & MP3D \\
+\midrule
+AV-Nav baseline (trained by us) & 42.6 & 23.2 \\
++ binaural cues instead of spectrogram CNN & 59.9 (+17.3$^\ast$) & 36.6 (+13.4$^\ast$) \\
++ spatial map + 2-layer GRU & 72.4 (+12.4$^\ast$) & 50.0 (+13.4$^\ast$) \\
++ entropy chosen on validation & 72.4 & 65.3 (+15.3$^\ast$) \\
++ goal head (policy acts alone) & 78.1 (+6.4) & 65.2 ($-$0.1) \\
++ localise \& plan & 89.9 (+11.9$^\ast$) & \textbf{78.1} (+12.9$^\ast$) \\
++ wall edges (Replica only) & \textbf{90.2} (+0.3) & -- \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\begin{tabular}{@{}p{4.3cm}rr@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{Heard (telephone)}} \\
+Configuration & Replica & MP3D \\
+\midrule
+AV-Nav baseline (trained by us) & 74.5 & 44.7 \\
+binaural cues + spatial map + 2-layer GRU & 71.2 & 50.9 (+6.2$^\ast$) \\
++ spectrogram CNN kept alongside cues & 82.1 (+10.9$^\ast$) & 56.0 (+5.2$^\ast$) \\
++ entropy chosen on validation & 82.1 & 64.4 (+8.4$^\ast$) \\
++ goal head (policy acts alone) & 75.4 ($-$6.6$^\ast$) & 64.4 (+0.1) \\
++ localise \& plan & 87.3 (+11.8$^\ast$) & \textbf{77.2} (+12.8$^\ast$) \\
++ wall edges (Replica only) & 88.4 (+1.1$^\ast$) & -- \\
++ level evidence (Replica only) & \textbf{88.6} (+0.1) & -- \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{\textbf{Ablation ladders} (test SPL). Each row adds one change to the row above; $\Delta$ to the previous row in brackets, $^\ast$ = 95\% paired $t$-interval over seeds excludes 0. Entropy: MP3D 0.02, Replica keeps 0.20. The last rows have 3 seeds (101/202/303) and their $\Delta$ is paired over these seeds, so on Replica unheard it is not the difference of the shown means (the rows above have 5 seeds). The Replica unheard baseline was trained on A100 GPUs, the other Replica unheard rows on V100 (binaural cues on A100 give +19.5$^\ast$ over the same-GPU baseline). Rows without $^\ast$ are within seed noise.}
+\label{tab:ladder}
+\end{table*}
 
-Failures under sampling are mostly \emph{wrong stops}, \ie stopping away from
-the goal. Agents with frozen pretrained encoders stop wrongly far more often
-than the baseline on unheard sounds (DINOv2 \SUFailstopVision\%, WavJEPA
-\SUFailstopAudio\%, combined \SUFailstopCombined\% vs.\ \SUFailstopBaseline\%).
-The baseline's spectrogram keeps the absolute sound level, a direct cue for
-distance to the source, whereas our WavJEPA input normalisation removes it;
-this is a plausible but untested explanation for the audio arm, and it does
-not explain the vision arm.
-
-\subsection{Greedy evaluation reverses the audio result}
-\label{sec:greedy}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{figures/delta}
-  \caption{Paired SPL change against the same-seed baseline for each swap,
-  with greedy (open) and sampled (filled) test actions. Bars: 95\% paired-$t$
-  interval over 3 seeds. Only the audio swap changes sign.}
-  \label{fig:delta}
-\end{figure}
-
-\input{generated/tab_greedy}
-
-Our original campaign evaluated with greedy actions (\cref{tab:greedy}).
-Under that protocol every number is roughly halved, and the ranking differs:
-WavJEPA appears to be the only helpful swap
-(\GUDsplAudio{}$\pm$\GUDsplAudioSd{} unheard SPL, positive in all seeds), and
-the combined agent appears clearly sub-additive. \Cref{fig:delta} shows that
-the audio swap is the only one whose sign flips between protocols.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{figures/outcomes}
-  \caption{How unheard test episodes end, greedy vs.\ sampled actions (mean
-  over 3 seeds). Greedy failures are almost all 500-step timeouts.}
-  \label{fig:outcomes}
-\end{figure}
-
-The symptom is visible in \cref{fig:outcomes}: with greedy actions
-\GUTimeoutBaseline\% of the baseline's unheard episodes run to the 500-step
-limit, although the same policy succeeds in \TrainSuccBaseline\% of its
-training episodes. Step-level traces of the seed-101 baseline explain why.
-In \TrInPlace\% of all episodes the agent stays in a single grid cell for its
-last 100 steps: it keeps walking forward into an obstacle (\TrWall\%), strictly
-alternates left and right turns (\TrFlip\%), or loops otherwise
-(\TrOtherPlace\%), typically getting stuck after only \TrFirstStuck{} steps.
-Once the observation stops changing, an argmax policy repeats the same action
-or the same pair of actions forever; sampling, which is how the policy acts
-during training, escapes. Under sampling these in-place loops disappear
-entirely. Evaluation randomness is negligible: three evaluation seeds of the
-same checkpoint give SPL \EvalNoiseVals{} (SD \EvalNoiseSd).
-
-WavJEPA looked better under greedy evaluation mainly because it falls into
-these loops less often (\GUTimeoutAudio\% vs.\ \GUTimeoutBaseline\% timeouts),
-not because it localises the source better. The lesson is general: an
-evaluation rule that differs from how the policy is trained can create a
-ranking that reflects robustness to that rule rather than navigation skill.
-
-\subsection{Do the swaps add up?}
-\label{sec:additivity}
-
-If the four swaps acted independently, the combined agent's SPL would equal the
-baseline plus the sum of the four single-swap changes. Under greedy
-evaluation the combined agent falls short of this prediction
-(\GHResid{}$\pm$\GHResidSd{} heard, \GUResid{}$\pm$\GUResidSd{} unheard).
-Under sampled evaluation the residual becomes \SUResid{}$\pm$\SUResidSd{}
-on unheard sounds (seeds \SUResidSeeds) and \SHResid{}$\pm$\SHResidSd{} on
-heard sounds. Because each swap hurts on its own, the additive prediction is
-very low, and the combined agent does not fall as far: the losses saturate
-rather than compound. With only the full combination trained, we cannot
-attribute this to a particular pair of swaps.
-
-\subsection{Budget and checkpoint selection}
-\label{sec:budget}
 
 \begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{figures/curves}
-  \caption{Validation SPL (greedy, 500 episodes) every $\approx$1M steps; mean
-  and $\pm$1 SD over 3 seeds. Most curves are still rising at 5M steps.}
-  \label{fig:curves}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_ladder.pdf}
+\caption{\textbf{Ablation ladder on never-heard sounds} (test SPL; numbers of \cref{tab:ladder}). Each bar adds one change to the one above. The last Replica bar includes the wall-edge cost.}
+\label{fig:ladder}
 \end{figure}
+\subsection{Ablation ladders}
+\Cref{tab:ladder} adds one change at a time.
+On never-heard sounds, binaural cues (+17.3 / +13.4 on Replica / MP3D) and the map with a two-layer GRU (+12.4 / +13.4) give the first two large steps. A smaller entropy bonus adds +15.3 on MP3D and nothing on Replica, where validation did not prefer it.
+The goal head alone is within seed noise on both datasets (+6.4 / $-$0.1); its value is that its predictions feed the localiser, which adds +11.9 / +12.9 on the same checkpoints.
+On the heard task, cues alone do not help on Replica (71.2 vs.\ 74.5): with one known sound the spectrogram's loudness and spectrum carry information, and keeping the CNN alongside the cues adds +10.9.
+On Replica the goal head costs the telephone policy 6.6 SPL when it acts alone, but the localise-then-plan agent built on it gains 11.8 on top (success 99.9\%; 2 failures in 3,000 episodes against 324 for the multi-sound model).
+The telephone-trained heads fixed the multi-sound models' main heard failure: their distance estimates for the unfamiliar telephone were about half the true distance, so they stopped early (Replica 79.7, success 89.2\%).
+On validation the telephone-trained configuration beat the multi-sound one by +11.0 [+9.5, +12.4] SPL on Replica and +1.7 [+0.6, +2.9] on MP3D (episode-paired bootstrap); on test the gains were +7.6 [+6.4, +8.8] and $-$0.2 [$-$0.9, +0.5], the latter including 0.
 
-All agents receive one sixth of the upstream training budget, and most
-validation curves are still rising at 5M steps (\cref{fig:curves}), the
-combined agent fastest. Checkpoints were selected by \emph{greedy} validation
-SPL. Only the best and last checkpoints were kept; for the \ReselN{} runs in
-which they differ, sampled validation prefers the last (5M-step) checkpoint in
-\ReselLast{} cases, again indicating that the agents were still improving. Re-selecting checkpoints this way and re-testing leaves every conclusion
-unchanged: the baseline stays best (unheard SPL \SelUSplBaseline), WavJEPA
-remains indistinguishable from it (\SelUDsplAudio{}$\pm$\SelUDsplAudioSd{}
-unheard), and vision (\SelUDsplVision), memory (\SelUDsplMemory), BC
-(\SelUDsplTraining) and the combination (\SelUDsplCombined) remain worse on
-unheard sounds.
-Our conclusions therefore describe this low-budget regime; whether WavJEPA
-would overtake the baseline with longer training is open (\cref{sec:discussion}).
+\subsection{What drives each gain}
+\label{sec:drivers}
+\paragraph{Hearing was sound-specific.}
+Linear probes on the trained spectrogram CNN decode the source's direction and distance for training sounds but not for new ones: distance $R^2$ drops from 0.8 to below 0.
+Source-invariant binaural cues fix this and remove the heard/unheard gap.
+
+\paragraph{Memory of where the agent has been.}
+The spatial map cuts Replica unheard failures from 13.7\% to 4.0\% and lifts SPL on long and wall-bending routes from 55 to 73.
+
+\paragraph{Knowing the direction is not enough.}
+An agent given the exact goal vector and no audio scores only 51.5 SPL on Replica and fails on routes that bend around walls.
+On MP3D almost all failures of our policy are 500-step timeouts. On routes longer than 20\,m, success is 93--97\% when the route is nearly straight but 24--32\% when it bends strongly; position traces show the agent circling near the start although its map records where it has been.
+Against the released AV-WaN heard model in our pipeline, our policy matches or beats it on short routes (85.0 vs.\ 84.0 SPL) and long straight routes (79.7 vs.\ 78.2), and is equally efficient when both succeed (83.8 vs.\ 84.8). The whole gap sits on long bent routes: $-$11.9 SPL on moderately and $-$33.8 on strongly bent routes (success 29\% vs.\ 79\%).
+
+\paragraph{Learning waypoints did not solve it; localising did.}
+AV-WaN, ORAN and TDGP let a policy choose waypoints that a planner walks to. We tried this (9$\times$9 waypoints on the agent's own map, warm-started from our policy): with privileged waypoint choice the planner reaches 80.9 SPL on validation, but learned waypoints reach only 36.6 on the heard test (success 89\%, paths about twice the shortest). Choosing good waypoints, not walking to them, was the open problem.
+The localise-then-plan agent instead aims the planner at its own estimate of the source. Over the same checkpoints it adds +12.3 / +12.9 SPL on MP3D (multi-sound heard / unheard test, success 82\% $\to$ 98\%).
+
+\paragraph{True-source ceiling.}
+For one MP3D checkpoint on validation, giving the planner the true source position instead of the belief raises SPL from 75.7 / 73.5 to 82.9 / 80.7 (heard / unheard). Localisation, more than walking, now limits the agent.
+On Replica, planning to the true source on the agent's own map scored 93.0 on \texttt{val\_telephone} against 98.6 on the simulator's navigation graph. Traces of the 16 worst episodes showed out-and-back detours into dead ends, because walls standing on grid edges were invisible to the cell map; the wall-edge cost (\cref{sec:ltp}) raised this diagnostic to 94.6 and added +1.24 [+0.67, +1.82] SPL on \texttt{val\_telephone} and +1.14 [+0.77, +1.56] on test in the full heard agent.
+The same $C=4$, not re-tuned, passed the rule on Replica unheard validation (+1.06 [+0.11, +1.98]) and gained +0.30 [$-$0.29, +0.93] on test, an interval that includes 0. On MP3D heard (+0.62 [$-$0.20, +1.45]) and unheard (+0.59 [$-$0.50, +1.67]) it did not pass on validation, so MP3D keeps the planner without wall edges.
+The level evidence passed on \texttt{val\_telephone} (+0.35 [+0.09, +0.65], 14th candidate for this column) and gave 88.56 vs.\ 88.42 on test, +0.15 [$-$0.04, +0.35]: not separable from noise.
+
+\subsection{What did not help}
+\label{sec:nohelp}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{4.1cm}p{2.0cm}l@{}}
+\toprule
+Change & $\Delta$ test SPL (heard / unheard) & Data \\
+\midrule
+Frozen DINOv2 patch features & $-$6.6 / $-$7.8 & Rep. \\
+GTrXL Transformer memory & $-$11.8$^\ast$ / $-$15.8$^\ast$ & Rep. \\
+2-layer GRU on spectrogram audio & $-$3.6 / $-$2.4 & Rep. \\
+Frozen WavJEPA audio tokens & $-$6.1$^\ast$ / +1.9 & Rep. \\
+Frozen GRAM-T audio & $-$0.6 / $-$0.1 & Rep. \\
+Behaviour-cloning pretraining (T\,=\,1) & $-$5.1$^\ast$ unheard & Rep. \\
+Learned audio encoder (contrastive, task data) instead of cues & +6.0 / $-$0.7 & Rep. \\
+Longer training (15M Replica, 20M MP3D) & see text & both \\
+Depth-projected wall channels in the map & +0.7 / +0.8 (Rep.); +0.2 heard (MP3D) & both \\
+Larger map ($63\times63$ cells) & $-$0.2 / +0.0 & MP3D \\
+Scene sampling by episode count & $-$8.4$^\ast$ unheard (val.) & MP3D \\
+Learned waypoints + planner & $-$27.7$^\ast$ heard & MP3D \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Changes that did not help.} Differences paired by seed against the configuration they modify; $^\ast$ = interval excludes 0. Replica rows use the validation-selected temperature unless noted, MP3D rows temperature 1. ``Heard'' here is the multi-sound heard split of the first study.}
+\label{tab:nohelp}
+\end{table}
+
+\Cref{tab:nohelp} lists the changes that tied with or fell below the configuration they modified.
+Vision (DINOv2, CLIP), memory (GTrXL), imitation (BC, DAgger) and frozen audio encoders (WavJEPA, GRAM-T) did not beat the baseline. The goal is invisible, so vision mainly serves obstacle avoidance, and general audio features do not encode the interaural geometry that localisation needs.
+Longer training did not help either: Replica validation SPL peaks at 3--6M steps and then declines, and MP3D at 20M steps lost $-$1.0 / $-$3.4 against 5M.
+
+\paragraph{The original swap study.}
+Our first study (an 18-run matrix of one-factor swaps on Replica) evaluated with greedy actions and concluded that the plain baseline was best. Its lesson was that the test-time action rule decided the ranking: greedy actions loop until the step limit, sampled actions add random detours, and several early ``gains'' (WavJEPA, a higher entropy bonus) were decoding effects that vanished once the sampling temperature was chosen fairly on validation. After that we used only the upstream sampled-action rule and chose every remaining setting on validation.
+
+\paragraph{Rejected controller changes.}
+Several Replica controller candidates failed their validation rule and were never tested: adding the multi-sound models' goal heads to the belief ($-$1.38 [$-$2.11, $-$0.63]); a higher cost for edges seen as a whole wall face ($-$1.57 [$-$2.25, $-$0.86] in the full agent, although it helped with the true source, because with an uncertain estimate high wall costs commit the agent to long detours towards wrong targets); turning in place before entering unseen cells ($-$0.20 [$-$0.88, +0.45]); steering to the posterior's expected-distance minimiser ($-$0.31 [$-$0.82, +0.19]); letting the planner act only within 6\,m of its target ($-$0.71 [$-$1.42, +0.00]); a per-episode attenuation slope ($-$0.08 [$-$0.34, +0.18]); a heavier level weight ($-$0.84 [$-$1.67, $-$0.13] on a held-out half); and training-fitted priors over the start-to-source distance ($-$0.21 [$-$0.64, +0.21]) and the source level ($-$0.09 [$-$0.57, +0.32]).
+
+\subsection{Remaining errors}
+\paragraph{Systematic mislocalisation in one Replica scene.}
+In one unseen Replica scene (\texttt{apartment\_2}) all three seeds' goal heads point more than 60$^\circ$ off on 54\% of steps far from the source, and their errors are strongly correlated ($r=0.86$--$0.89$). Ensembling or robust likelihoods therefore help only a little (+1.4 SPL on validation).
+
+\paragraph{Inconsistent simulated audio.}
+On Replica \texttt{val\_telephone} the remaining localisation loss sits in \texttt{apartment\_2}, almost entirely for sources in its southern part ($z<-4.5$\,m: 35.8 SPL vs.\ 88.5 with the true source position; rest of the scene 77.5 vs.\ 88.9). There the bearing error is near-random even within 1\,m of the source.
+We checked the simulator's binaural impulse responses directly: whether the left/right energy of the direct sound agrees with the geometric side of the source, for pairs 0.4--2\,m apart with an unobstructed path. Agreement is 99\% in the northern part but 81\% in the southern part, while all 9 training scenes and the other 3 validation scenes agree 98--100\%. The level law of \cref{sec:ltp} also fails there ($R^2$ 0.01--0.04, vs.\ 0.44--0.70 elsewhere). We therefore stopped tuning localisation on this validation loss. Test scenes were not checked.
+
+\paragraph{The Replica heard gap is path length.}
+With telephone-trained goal heads the agent succeeds on 99.9\% of telephone test episodes (TDGP: 98.7\%) but its SPL is 88.6 against 89.2: it reaches the source on slightly longer paths. The remaining loss sits in far-range localisation in multi-room apartments (test \texttt{apartment\_1} carries 96\% of it), where binaural cues point at doorways.

@@ -2,34 +2,13 @@
 \label{sec:related}
 
 \paragraph{Audio-visual navigation.}
-SoundSpaces~\cite{chen2020soundspaces} introduced AudioGoal navigation with
-precomputed binaural room impulse responses (RIRs) for Replica~\cite{straub2019replica}
-and Matterport3D~\cite{chang2017matterport} in Habitat~\cite{savva2019habitat}.
-Its AV-Nav baseline encodes RGB-D and a binaural spectrogram with small CNNs,
-aggregates them with a GRU and is trained with PPO~\cite{schulman2017ppo}.
-Follow-up agents changed several things at once: AV-WaN~\cite{chen2021waypoints}
-added geometric and acoustic maps and a waypoint action space, and
-SAVi~\cite{chen2021savi} added a transformer memory together with a new
-semantic task and a pretraining stage. Their gains are therefore hard to
-attribute to a single component, which motivates our one-factor-at-a-time design.
+SoundSpaces~\cite{chen2020soundspaces} introduced AudioGoal navigation with precomputed binaural room impulse responses and the end-to-end AV-Nav agent.
+AV-WaN~\cite{chen2021waypoints} added geometric and acoustic maps built from the agent's pose and lets a learned policy choose waypoints that a planner then walks to; SAVi~\cite{chen2021savi} studied semantic sounds with a Transformer memory.
+ORAN~\cite{oran2023} and TDGP~\cite{tdgp2026} also choose waypoints on a map, and AGVP~\cite{agvp2025}, ASGF-Nav~\cite{asgfnav2026}, BDATP~\cite{bdatp2026} and Samba~\cite{samba2026} report recent results on the same benchmark; we compare to their published numbers in \cref{tab:main}.
+Our agent differs from the waypoint methods in what is learned: it does not learn where to step next but where the source is, and plans to that estimate.
 
-\paragraph{Pretrained encoders.}
-DINOv2~\cite{oquab2024dinov2} provides general self-supervised image features.
-WavJEPA~\cite{yuksel2025wavjepa} learns semantic representations directly
-from raw waveforms; its multi-channel variant WavJEPA-Nat is pretrained on
-AudioSet clips convolved with simulated RIRs from 70 Matterport3D houses, so its
-pretraining acoustics are close to (but disjoint in scenes from) Replica.
-
-\paragraph{Memory and training recipes for embodied RL.}
-Transformers are notoriously hard to optimise with on-policy RL and usually
-need gating or warm-up~\cite{parisotto2020gtrxl}. Behaviour cloning from a
-shortest-path expert is a common warm start; DAgger~\cite{ross2011dagger}
-addresses its covariate shift. DD-PPO~\cite{wijmans2020ddppo} shows that
-navigation agents keep improving far beyond the budgets used here.
+\paragraph{Pretrained encoders and memory.}
+DINOv2~\cite{oquab2024dinov2} and WavJEPA~\cite{yuksel2025wavjepa} provide general image and audio features; GTrXL~\cite{parisotto2020gtrxl} adapts Transformers to on-policy RL. Behaviour cloning and DAgger~\cite{ross2011dagger} are common warm starts.
 
 \paragraph{Evaluating RL agents.}
-Seed variance and evaluation details can dominate reported differences in
-deep RL~\cite{henderson2018deep,agarwal2021precipice}. Our main methodological
-finding (Sec.~\ref{sec:greedy}) is an instance of this: the action-selection
-rule used at test time changes the measured success rate by more than any
-architectural swap we tried.
+Seed variance and evaluation details can dominate reported differences in deep RL~\cite{henderson2018deep,agarwal2021precipice}. We saw this directly: the test-time action rule changed the ranking of our first study (\cref{sec:nohelp}). SPL is the standard metric for embodied navigation~\cite{anderson2018evaluation}.

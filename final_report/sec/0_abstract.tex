@@ -1,17 +1,12 @@
 \begin{abstract}
-Audio-visual navigation agents must turn egocentric vision and binaural
-hearing into actions that reach a sound source. We break the SoundSpaces
-AV-Nav agent into perception, memory and training components and replace one
-at a time with a modern alternative: a frozen DINOv2 image encoder, a frozen
-WavJEPA-Nat binaural waveform encoder, a causal transformer memory, and
-behaviour-cloning warm-up, plus all four together. Eighteen agents
-(6 configurations $\times$ 3 seeds, 5M steps each) are tested on paired heard-
-and unheard-sound episodes in Replica. With sampled test-time actions, the
-protocol under which the policy is trained, the unmodified baseline is best
-(unheard SPL \SUSplBaseline), and no swap improves it. Our original greedy
-evaluation told a different story: it halved every score, made pretrained
-audio look like the only helpful swap and the combination look sub-additive.
-Step-level traces show why: greedy agents get stuck walking into walls or
-flipping left and right in place in \TrInPlace\% of episodes. The main lesson
-is that the test-time action rule can matter more than the architecture.
+In SoundSpaces AudioGoal an agent must walk to an invisible sound source in a 3D house and stop on it.
+We asked which part of the standard AV-Nav agent (RGB-D CNN and binaural-spectrogram CNN, a GRU, trained with PPO) limits it.
+Frozen modern components (DINOv2, CLIP, WavJEPA, GRAM-T, Transformer memory, imitation pretraining) did not beat the plain baseline once evaluation was fair.
+Instead we found three bottlenecks in turn: hearing that generalises to new sounds, spatial memory, and long routes that bend around walls.
+Source-invariant binaural cues and an egocentric map fix the first two.
+For the third we built a \emph{localise-then-plan} agent: the policy also predicts where the sound is, a belief grid accumulates these guesses, a shortest-path planner on the agent's own depth map walks to the most likely cell, and the learned policy keeps the final approach and the STOP decision.
+On never-heard sounds the agent reaches 90.2 SPL on Replica and 78.1 on Matterport3D, against 63.3 and 52.2 for the best published methods.
+On the standard heard (telephone) task it reaches 77.2 on Matterport3D (best published 73.7) and 88.6 on Replica, a statistical tie with the best published 89.2.
+All choices were made on validation; each test configuration was run once.
+This is an Agent Track project: all code, experiments and drafts were produced by coding agents under our direction.
 \end{abstract}
