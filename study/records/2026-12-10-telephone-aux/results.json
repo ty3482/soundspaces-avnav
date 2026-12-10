@@ -2095,5 +2095,60 @@
     96.8
    ]
   }
+ },
+ "round16_level_a_prior": {
+  "commit": "1711499",
+  "jobs": [
+   30781036,
+   30781037,
+   30781038,
+   30781039
+  ],
+  "candidate_no": 19,
+  "a_prior": {
+   "mu_db": 0.16,
+   "tau_db": 2.74,
+   "file": "scripts/level_a_prior_train.json",
+   "sha256": "ea2213a741c6fae85f102ea7668ea8bf91d1b0cf9f43926a00df1c73cc56bab3"
+  },
+  "val_spl": {
+   "101": [
+    84.7,
+    84.6
+   ],
+   "202": [
+    84.1,
+    84.1
+   ],
+   "303": [
+    84.6,
+    84.5
+   ]
+  },
+  "pooled_diff": -0.09,
+  "ci95": [
+   -0.57,
+   0.32
+  ],
+  "rule": "not met",
+  "tested": false,
+  "per_scene": {
+   "apartment_2": [
+    69.7,
+    69.8
+   ],
+   "frl_apartment_5": [
+    97.4,
+    97.2
+   ],
+   "office_3": [
+    94.7,
+    92.1
+   ],
+   "room_2": [
+    96.6,
+    96.5
+   ]
+  }
  }
 }

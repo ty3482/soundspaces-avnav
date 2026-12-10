@@ -237,3 +237,16 @@ SPL 84.47 -> 84.27, -0.21 [-0.64, +0.21] -> rule (CI lower > 0) not met; not tes
 frl_apartment_5 97.4 -> 97.3, office_3 94.7 -> 93.1, room_2 96.6 -> 96.8. A prior on where sources usually lie does not
 help where the evidence fails (apartment_2); the error there is not a mis-weighted distance but missing direction evidence.
 (The first submission, commit 115a9dc, crashed in the smoke on a function-local `import hashlib`; fixed in c28b341.)
+
+## Round 16 (2026-12-10): Gaussian prior on the episode source level (commit 1711499) — rejected on validation
+
+19th candidate for this column. The round-11 level term profiles the unknown source level a out, so only level differences
+between visited places count. In the heard task the sound is always the telephone, and on 360 training episodes the fitted a
+varies by only 2.74 dB (mean 0.16 dB; `scripts/fit_a_prior.py` -> `scripts/level_a_prior_train.json`, sha256 ea2213a7...;
+raw spread, so a deliberately wide prior). `--level-a-prior 0.16 2.74` marginalises a under N(mu, tau^2) instead, which adds
+-(m_c - mu)^2 / (2 (sigma^2/n + tau^2)) per cell (m_c = decayed mean of L_i + 20 alpha log10 d_ic, n = decayed count;
+checked against numerical integration: equal up to a cell-independent constant). Nothing tuned on validation.
+`val_telephone`, pooled over seeds 101/202/303: SPL 84.47 -> 84.40, -0.09 [-0.57, +0.32] -> rule not met; not tested.
+Per scene: apartment_2 69.7 -> 69.8, frl_apartment_5 97.4 -> 97.2, office_3 94.7 -> 92.1 (n=54), room_2 96.6 -> 96.5.
+Absolute level adds nothing the goal heads' distance output does not already carry. Snapshot made with `git archive` (the
+repo has core.sparseCheckout=true, so a fresh worktree lacks files); file list identical to the round-15 snapshot.
