@@ -493,6 +493,8 @@ def main():
     parser.add_argument("--obstacle-cost", type=float, default=8.0)
     parser.add_argument("--edge-cost", type=float, default=0.0,
                         help="map planner: extra cost of crossing an edge that depth saw blocked (0 = off)")
+    parser.add_argument("--edge-strong", type=float, nargs=2, metavar=("N", "COST"),
+                        help="with --edge-cost: edges with >= N obstacle points in one frame cost COST instead")
     parser.add_argument("--stop-gate", type=float,
                         help="remove STOP while the source distance estimate exceeds this many metres")
     parser.add_argument("--stop-gate-source", choices=("aux", "true"), default="aux",
@@ -545,6 +547,11 @@ def main():
         config.STUDY_PLANNER_OBSTACLE_RADIUS = args.obstacle_radius
         config.STUDY_PLANNER_OBSTACLE_COST = args.obstacle_cost
         config.STUDY_PLANNER_EDGE_COST = args.edge_cost
+        if args.edge_strong:
+            if not args.edge_cost > 0:
+                parser.error("--edge-strong needs --edge-cost")
+            config.STUDY_PLANNER_EDGE_STRONG_N = int(args.edge_strong[0])
+            config.STUDY_PLANNER_EDGE_STRONG_COST = float(args.edge_strong[1])
         config.freeze()
     if args.stop_gate is not None:
         if args.temperature is None or (args.stop_gate_source == "aux" and not extras(variant).get("aux_goal")):
@@ -657,7 +664,7 @@ def main():
                                "kappa": args.belief_kappa, "sigma": args.belief_sigma,
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
                                "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
-                               "edge_cost": args.edge_cost,
+                               "edge_cost": args.edge_cost, "edge_strong": args.edge_strong,
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
                                "belief_calibrated": args.belief_calibrated,

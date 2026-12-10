@@ -45,17 +45,18 @@ def edge_key(a, b):
 
 def depth_edges(u, v):
     """Edges between 4-adjacent lattice cells (integer coordinates) blocked by obstacle points at map
-    coordinates (u, v) in cells: a point blocks the edge whose midpoint box (EDGE_ALONG along the edge,
+    coordinates (u, v) in cells, with the number of points per edge: a point blocks the edge whose midpoint box (EDGE_ALONG along the edge,
     EDGE_ACROSS across it) contains it."""
-    out = set()
+    from collections import Counter
+    out = Counter()
     u, v = np.asarray(u, dtype=np.float64), np.asarray(v, dtype=np.float64)
     i, j = np.floor(u).astype(int), np.rint(v).astype(int)  # edges (i, j)-(i+1, j)
     keep = (np.abs(u - (i + 0.5)) <= EDGE_ALONG) & (np.abs(v - j) <= EDGE_ACROSS)
-    out.update(((a, b), (a + 1, b)) for a, b in set(zip(i[keep].tolist(), j[keep].tolist())))
+    out.update(((a, b), (a + 1, b)) for a, b in zip(i[keep].tolist(), j[keep].tolist()))
     i, j = np.rint(u).astype(int), np.floor(v).astype(int)  # edges (i, j)-(i, j+1)
     keep = (np.abs(v - (j + 0.5)) <= EDGE_ALONG) & (np.abs(u - i) <= EDGE_ACROSS)
-    out.update(((a, b), (a, b + 1)) for a, b in set(zip(i[keep].tolist(), j[keep].tolist())))
-    return out
+    out.update(((a, b), (a, b + 1)) for a, b in zip(i[keep].tolist(), j[keep].tolist()))
+    return out  # edge -> number of obstacle points in its box
 
 
 def level_db(observations):
@@ -87,6 +88,10 @@ class SpatialMapMixin:
         # middle of the segment joining two adjacent nodes (EDGE_ALONG / EDGE_ACROSS cells) marks that
         # edge; the map planner adds this cost to crossing a marked edge the agent has not walked. 0 = off.
         self._edge_cost = float(config.get("STUDY_PLANNER_EDGE_COST", 0.0))
+        # STUDY_PLANNER_EDGE_STRONG_N / _COST (2026-12-10): an edge whose box received at least N obstacle
+        # points in a single frame (a wall face, not clutter) costs STRONG_COST instead; N = 0 = off.
+        self._edge_strong_n = int(config.get("STUDY_PLANNER_EDGE_STRONG_N", 0))
+        self._edge_strong_cost = float(config.get("STUDY_PLANNER_EDGE_STRONG_COST", 0.0))
         self._size = int(config.get("STUDY_SPATIAL_MAP_SIZE", SIZE))
         assert self._size % 2 == 1, "the map is centred on the agent: odd side length"
         if self._map_on:
@@ -106,7 +111,7 @@ class SpatialMapMixin:
             return observations
         self._visits, self._levels, self._points, self._bumps = {}, {}, {}, set()
         self._obstacle, self._free = set(), set()
-        self._edges_seen, self._traversed = set(), set()
+        self._edges_seen, self._traversed = {}, set()  # edge -> max obstacle points in one frame
         self._origin = self._pose()[1]
         return self._map_record(observations)
 
@@ -165,8 +170,9 @@ class SpatialMapMixin:
         for x, z in zip(wx[floor], wz[floor]):
             self._free.add(self._world_cell(x, z))
         if self._edge_cost > 0:
-            self._edges_seen.update(depth_edges((wx[obstacle] - self._origin[0]) / self._cell,
-                                                (wz[obstacle] - self._origin[1]) / self._cell))
+            for edge, n in depth_edges((wx[obstacle] - self._origin[0]) / self._cell,
+                                       (wz[obstacle] - self._origin[1]) / self._cell).items():
+                self._edges_seen[edge] = max(self._edges_seen.get(edge, 0), n)
 
     def _render(self, here, heading, level):
         size = self._size
