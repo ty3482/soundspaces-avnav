@@ -226,3 +226,14 @@ source direction / the true path point 2 m ahead / 4 m ahead. apartment_2 >= 6 m
 3-6 m: 66.5 / 77.4 / 69.8. frl_apartment_5 >= 6 m: 3.3 / 21.4 / 12.1 (straight line wins clearly). Gate for a geodesic-aware
 belief likelihood (path4m <= 0.6 x straight in apartment_2 >= 6 m) not met: where the head fails it carries no usable
 direction at all, neither to the source nor along the path, so no reinterpretation of its output can recover it.
+
+## Round 15 (2026-12-10): source-location prior by distance from the start (commit c28b341) — rejected on validation
+
+18th candidate for this column. Round-11 config plus `--belief-prior`: a log-density over the straight-line distance between
+the start and the source, fitted on `train_telephone` episodes only (`scripts/fit_prior.py` ->
+`scripts/distance_prior_train.json`, sha256 9bb71927...), added to every belief cell's log-posterior. Nothing tuned on
+validation. `val_telephone` (500 episodes, sampled T=1, seed 2027), episode-paired bootstrap pooled over seeds 101/202/303:
+SPL 84.47 -> 84.27, -0.21 [-0.64, +0.21] -> rule (CI lower > 0) not met; not tested. Per scene: apartment_2 69.7 -> 69.4,
+frl_apartment_5 97.4 -> 97.3, office_3 94.7 -> 93.1, room_2 96.6 -> 96.8. A prior on where sources usually lie does not
+help where the evidence fails (apartment_2); the error there is not a mis-weighted distance but missing direction evidence.
+(The first submission, commit 115a9dc, crashed in the smoke on a function-local `import hashlib`; fixed in c28b341.)

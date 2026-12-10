@@ -2045,5 +2045,55 @@
    "path4m": 12.1
   },
   "gate": "not met"
+ },
+ "round15_prior": {
+  "commit": "c28b341",
+  "jobs": [
+   30780971,
+   30780972,
+   30780973,
+   30780974
+  ],
+  "candidate_no": 18,
+  "prior": "scripts/distance_prior_train.json (sha256 9bb7192704d92732f6abfe237d6f563cf00b68852d4a3a62849e1b6ea0c83770), fitted on train_telephone",
+  "val_spl": {
+   "101": [
+    84.7,
+    84.5
+   ],
+   "202": [
+    84.1,
+    84.1
+   ],
+   "303": [
+    84.6,
+    84.2
+   ]
+  },
+  "pooled_diff": -0.21,
+  "ci95": [
+   -0.64,
+   0.21
+  ],
+  "rule": "not met",
+  "tested": false,
+  "per_scene": {
+   "apartment_2": [
+    69.7,
+    69.4
+   ],
+   "frl_apartment_5": [
+    97.4,
+    97.3
+   ],
+   "office_3": [
+    94.7,
+    93.1
+   ],
+   "room_2": [
+    96.6,
+    96.8
+   ]
+  }
  }
 }
