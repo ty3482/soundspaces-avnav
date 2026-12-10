@@ -139,3 +139,20 @@ distance [0,1)/[1,3)/[3,6)/>=6 m: frl_apartment_5 0.6/1.6/2.7/3.4 deg (policy) v
 (planner runs spend more steps lost near wrong targets, incl. the anomalous south part). Beyond 6 m the head is at chance in
 apartment_2 under both. Planner-in-the-loop fine-tuning is therefore not indicated. Test (descriptive only, final config):
 apartment_1 82.9 SPL carries 96% of the test SPL loss (332/347); frl_apartment_4 98.7, office_2 96.2, room_1 98.6, office_1 100.
+
+## Round 9 (2026-12-10): planner only within 6 m of its target (commit 08c0d68) — rejected on validation
+
+`--planner-max-dist 6` (6 m fixed from the diagnostic above, untuned; candidate #13): beyond it the policy acts. val_telephone
+83.3/83.2/83.8 vs edge4 83.9/84.2/84.3, pooled -0.71 [-1.42,+0.00], SR 93.6/91.8/94.6 vs ~95.4 -> not met, not tested.
+apartment_2 69.3 -> 67.9: the policy is no better than the belief far away; both rely on the same failing far-range cues.
+
+## Status after round 9 (Replica heard)
+
+All of the remaining loss sits in far-range localisation in multi-room apartments (test apartment_1: 96% of the SPL loss; val
+apartment_2), where binaural cues point at doorways and the goal head is at chance beyond 6 m. Exhausted on validation, each by
+a pre-registered rule: planning on the agent's map (obstacle cost; wall edges adopted; wall strength; in-place scan), the
+target taken from the posterior (maximum; expected-distance minimiser), who acts far away (posterior-mass gate; distance gate),
+the localisation evidence (stand-alone localiser incl. MP3D scenes; robust/calibrated/refitted likelihood; goal-head ensembles
+incl. multi-sound heads), training length (flat 3M-5M), and trajectory shift (none in consistent scenes). What is left needs a
+localiser that models propagation through openings, which the 9 Replica training scenes (few multi-room layouts) cannot
+supervise; out of scope before Dec 22. Replica heard stays at 88.42 (13 candidates compared on validation, tested 3 times).

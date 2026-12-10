@@ -1857,5 +1857,43 @@
   "tested": false,
   "target_err_m": 1.44,
   "map_err_m": 1.38
+ },
+ "round9_planner_max_dist": {
+  "commit": "08c0d68",
+  "candidate_index": 13,
+  "jobs": [
+   30779416,
+   30779417,
+   30779418,
+   30779419
+  ],
+  "val_spl": {
+   "101": 83.3,
+   "202": 83.2,
+   "303": 83.8
+  },
+  "edge4": {
+   "101": 83.9,
+   "202": 84.2,
+   "303": 84.3
+  },
+  "pooled_diff": "-0.71 [-1.42,+0.00]",
+  "rule": "not met",
+  "tested": false
+ },
+ "aux_shift_diag": {
+  "jobs": [
+   30779260,
+   30779261
+  ],
+  "conclusion": "no shift in consistent scenes; apartment_2 at chance >= 6 m in both arms",
+  "test_per_scene_descriptive": {
+   "apartment_1": 82.9,
+   "frl_apartment_4": 98.7,
+   "office_2": 96.2,
+   "room_1": 98.6,
+   "office_1": 100.0,
+   "apartment_1_loss_share": 0.96
+  }
  }
 }
