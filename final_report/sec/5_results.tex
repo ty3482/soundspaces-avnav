@@ -87,7 +87,7 @@ cues + spatial map + 2-layer GRU & 71.2 & 50.9\,\gain{+6.2$^\ast$} \\
 \begin{figure*}[t]
 \centering
 \figorpending{fig_qual.pdf}{\linewidth}
-\caption{\textbf{Localise-then-plan on three Replica test episodes with never-heard sounds.} Each panel shows one step: the belief over source positions (blue), its estimate ($\times$), obstacles seen in depth, the current plan and the walked path, with the camera view inset. Rows~1--2: the estimate starts 5.8\,m and 1.1\,m off, a wrong belief peak appears once in row~2 ($t{=}10$, 13.9\,m) and is corrected by the following steps, and both episodes end on the source with SPL 1.00. Row~3 is one of our low-SPL cases: the agent stands on the source at $t{=}17$ while the estimate is still one cell (0.5\,m) away, and issues STOP only at $t{=}95$ (SPL 0.29).}
+\caption{\textbf{Localise-then-plan on three Replica test episodes with never-heard sounds.} Each panel shows one step: the belief over source positions (blue), its estimate ($\times$), obstacles seen in depth, the current plan and the walked path, with the camera view inset. Rows~1--2: the estimate starts 5.8\,m and 1.1\,m off, a wrong belief peak appears once in row~2 ($t{=}10$, 13.9\,m) and is corrected by the following steps, and both episodes end on the source with SPL 1.00. Row~3 is one of our low-SPL cases: the agent stands on the source at $t{=}17$ while the estimate is still one cell (0.5\,m) away, and issues STOP only at $t{=}95$ (SPL 0.29). The episodes were chosen by hand and re-run to record these internals; more in \cref{fig:qualmore}.}
 \label{fig:qual}
 \end{figure*}
 \subsection{Ablation ladders}
