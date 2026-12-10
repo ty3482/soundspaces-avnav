@@ -437,6 +437,8 @@ def _planner_override(envs, planner, plans, observations, picks):
                 if planner.get("level_model"):
                     alpha, sigma = planner["level_model"]
                     rec["belief"].set_level_model(planner.get("level_alphas") or alpha, sigma)
+                    if planner.get("level_a_prior"):
+                        rec["belief"].set_level_a_prior(*planner["level_a_prior"])
             preds = [AUX_PRED[0][i].tolist()] + [m[i].tolist() for m in (AUX_PRED[1] or [])]
             rec["belief"].update(x, z, h, preds if len(preds) > 1 else preds[0])
             rec["belief"].add_level(x, z, pose["level"])
@@ -562,6 +564,8 @@ def main():
                         help="PRIVILEGED diagnostic: beyond 6 m steer to the true path point 4 m ahead with N(0, deg) bearing noise")
     parser.add_argument("--level-score", nargs="+", type=float,
                         help="diagnostic: record log p(true source cell) per step for these level sigmas (0 = none)")
+    parser.add_argument("--level-a-prior", nargs=2, type=float, metavar=("MU_DB", "TAU_DB"),
+                        help="with --level-model: Gaussian prior on the episode source level (default: flat, profiled out)")
     parser.add_argument("--level-alphas", nargs="+", type=float,
                         help="with --level-model: profile the attenuation slope over these values (ALPHA then unused)")
     parser.add_argument("--planner-max-dist", type=float, default=0.0,
@@ -727,7 +731,7 @@ def main():
                 "min_conf": args.belief_confidence, "calibrated": args.belief_calibrated,
                 "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
                 "max_dist": args.planner_max_dist, "level_model": args.level_model,
-                "level_alphas": args.level_alphas, "level_score": args.level_score,
+                "level_alphas": args.level_alphas, "level_score": args.level_score, "level_a_prior": args.level_a_prior,
                 "far_path_sim": args.far_path_sim, "log_path": args.log_path,
                 "prior": json.loads(args.belief_prior.read_text()) if args.belief_prior else None},
         )
@@ -748,6 +752,7 @@ def main():
                                "belief_target": args.belief_target, "belief_temper": args.belief_temper,
                                "planner_max_dist": args.planner_max_dist,
                                "level_model": args.level_model, "level_alphas": args.level_alphas,
+                               "level_a_prior": args.level_a_prior,
                                "belief_prior": (str(args.belief_prior), hashlib.sha256(args.belief_prior.read_bytes()).hexdigest())
                                if args.belief_prior else None,
                                "belief_calibrated": args.belief_calibrated,

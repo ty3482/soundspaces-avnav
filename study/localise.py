@@ -144,8 +144,27 @@ class BeliefGrid:
         # (profile likelihood over the episode's unknown attenuation slope as well as its source level)
         alphas = tuple(float(a) for a in np.atleast_1d(alpha))
         self.level_model = (alphas, float(sigma_db), float(min_dist_m))
+        self.level_a_prior = None
         self.lev_s1 = np.zeros((len(alphas),) + self.gx.shape)
         self.lev_s2 = np.zeros((len(alphas),) + self.gx.shape)
+
+    def set_level_a_prior(self, mu_db, tau_db):
+        """Source-level prior (2026-12-10, evaluate --level-a-prior): the episode source level a ~ N(mu, tau^2) instead of
+        flat. Marginalising a adds -(m_c - mu)^2 / (2 (sigma^2 / n + tau^2)) per cell c, m_c = the decayed mean of
+        r_i = L_i + 20 alpha log10(d_ic) (the profiled estimate of a for a source at c) and n = the decayed count; sigma
+        is the level model's (AR(1)-inflated) sigma. mu, tau fitted on training episodes only (runs/level-v1/fit_a_prior.py)."""
+        assert self.level_model is not None and len(self.level_model[0]) == 1, "single alpha only"
+        self.level_a_prior = (float(mu_db), float(tau_db))
+
+    def _level_term(self):
+        sigma = self.level_model[1]
+        ssr = (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n).min(axis=0)
+        out = -ssr / (2.0 * sigma ** 2)
+        if getattr(self, "level_a_prior", None) is not None:
+            mu, tau = self.level_a_prior
+            m = self.lev_s1[0] / self.lev_n
+            out = out - (m - mu) ** 2 / (2.0 * (sigma ** 2 / self.lev_n + tau ** 2))
+        return out
 
     def add_level(self, x, z, level):
         if self.level_model is None:
@@ -173,9 +192,7 @@ class BeliefGrid:
         lp = self.logp if getattr(self, "prior", None) is None else self.logp + self.prior
         if self.level_model is None or self.lev_n <= 1.0:
             return lp
-        sigma = self.level_model[1]
-        ssr = (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n).min(axis=0)
-        return lp - ssr / (2.0 * sigma ** 2)
+        return lp + self._level_term()
 
     def log_scores(self, gx, gz, sigmas):
         """Diagnostic (evaluate --level-score): log posterior probability of the cell nearest the TRUE source
