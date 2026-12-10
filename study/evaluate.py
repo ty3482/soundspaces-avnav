@@ -651,7 +651,6 @@ def main():
     if args.belief_robust_table:
         if not args.belief_robust:
             parser.error("--belief-robust-table needs --belief-robust")
-        import hashlib
         import study.localise as localise
         raw = args.belief_robust_table.read_bytes()
         bins = json.loads(raw)["bins"]
