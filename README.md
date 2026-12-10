@@ -26,7 +26,7 @@ Test SPL (0–100), success rate (SR, %) in brackets. "Heard" is the standard si
 
 ## 2. What made the difference
 
-Each row adds one change to the row above (test SPL, same protocol as Section 1; \* = 95% paired t-interval over seeds excludes 0). All numbers are generated from the per-episode result files by `study/final_table.py`. The Replica unheard baseline was trained on A100 GPUs with the same recipe; the other Replica unheard rows on V100 (binaural cues on A100 give +19.5\* over the same-GPU baseline).
+Each row adds one change to the row above (test SPL, same protocol as Section 1; \* = 95% paired t-interval over seeds excludes 0). All numbers are generated from the per-episode result files by `study/final_table.py`. [study/ABLATION.md](study/ABLATION.md) maps every row to the code, variant name, commands and runs behind it. The Replica unheard baseline was trained on A100 GPUs with the same recipe; the other Replica unheard rows on V100 (binaural cues on A100 give +19.5\* over the same-GPU baseline).
 
 **Never-heard sounds**
 
