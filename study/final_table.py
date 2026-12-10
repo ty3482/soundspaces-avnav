@@ -32,8 +32,12 @@ OURS = {
 # validation candidate: robust likelihood, aux heads of the other two seeds, handover 0.5 m, STOP gate).
 # Heard (telephone) column: telephone-trained aux policies (runs/tel-5m-v2, commit b58b7ce), as in the
 # published heard protocol; arm chosen by mean val_telephone SPL (Replica comb, MP3D final), tested once.
+# Replica heard (2026-12-10, round 4, commit 011745f): comb + --edge-cost 4 (depth-marked wall edges between
+# navigation nodes in the planner's map; C chosen on the true-goal val diagnostic, adopted on val_telephone
+# +1.24 [+0.67,+1.82] vs comb, tested once). Its comb predecessor stays in the heard ladder.
+OURS_LOC_COMB_HEARD = ("loc:", "T", "testtelaux-b58b7ce/traux1-{seed}-comb", "101 202 303")
 OURS_LOC = {
-    "Replica heard": ("loc:", "T", "testtelaux-b58b7ce/traux1-{seed}-comb", "101 202 303"),
+    "Replica heard": ("loc:", "T", "testtelr4-011745f/traux1-{seed}-edge4", "101 202 303"),
     "Replica unheard": ("loc:", "U", "final-replica2-522cb28/raux1-{seed}-comb", "101 202 303"),
     "MP3D heard": ("loc:", "T", "testtelaux-b58b7ce/taux1-{seed}-final", "101 202 303"),
     "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-belief", "101 202 303"),
@@ -117,7 +121,8 @@ LADDERS = {
                                             "MP3D": ("results-tel2-T1", "T", "mp3d_tel_cnnbin_gru2_map_ent02", "101 202 303")}),
         ("+ goal head (policy alone)", {"Replica": OURS_LOC_POLICY["Replica heard"],
                                         "MP3D": OURS_LOC_POLICY["MP3D heard"]}),
-        ("+ localise & plan", {"Replica": OURS_LOC["Replica heard"], "MP3D": OURS_LOC["MP3D heard"]}),
+        ("+ localise & plan", {"Replica": OURS_LOC_COMB_HEARD, "MP3D": OURS_LOC["MP3D heard"]}),
+        ("+ wall edges in the planner's map", {"Replica": OURS_LOC["Replica heard"]}),
     ],
 }
 
@@ -197,7 +202,11 @@ def main():
         prev = {}
         for label, cols in rows:
             cells = []
-            for col, (results, split, config, seeds) in cols.items():
+            for col in ("Replica", "MP3D"):
+                if col not in cols:
+                    cells.append("—")
+                    continue
+                results, split, config, seeds = cols[col]
                 got, missing = per_seed(a.runs, results, config, seeds.split(), split)
                 report["missing"] += [f"{results}/{config}-{s} test{split}" for s in missing]
                 cell = f"{st.mean(v[0] for v in got.values()):.1f}" if got else "—"

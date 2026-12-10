@@ -1669,5 +1669,99 @@
    "south_open": 0.81,
    "south_detour": 0.69
   }
+ },
+ "round4_edge_cost": {
+  "commit": "011745f",
+  "snapshot": "runs/diag-decoding-v1/source-replica-011745f",
+  "stepA_true_goal_val_seed101": {
+   "C0": 93.0,
+   "truegr": 98.6,
+   "C4": [
+    94.6,
+    "+1.59 [+0.85,+2.40]"
+   ],
+   "C16": [
+    94.3,
+    "+1.38"
+   ],
+   "C64": [
+    93.0,
+    "+0.01"
+   ],
+   "chosen": 4,
+   "jobs": [
+    30777964,
+    30777965,
+    30777966
+   ],
+   "smoke_worst16": {
+    "job": 30777963,
+    "true": 0.498,
+    "edge16": 0.741,
+    "truegr": 0.986
+   }
+  },
+  "stepB_val": {
+   "jobs": [
+    30778014,
+    30778015,
+    30778016
+   ],
+   "spl": {
+    "101": {
+     "spl": 0.8394451322176358,
+     "success": 0.954,
+     "sha256": "7bebd6019123e4eff142bc191faac46038b2863275df036d7c9b14d4115f212d"
+    },
+    "202": {
+     "spl": 0.8417195484251735,
+     "success": 0.954,
+     "sha256": "136a79f6c144bf2b3c3370bd6aaeb4dc8c4f16deb65b03634fcc6c954ce818c5"
+    },
+    "303": {
+     "spl": 0.8430532052017823,
+     "success": 0.964,
+     "sha256": "e0ea4fef96cf98b18b94f1c98d2743cea2a82761d96bc9f032846097414ab533"
+    }
+   },
+   "pooled_diff_vs_comb": "+1.24 [+0.67,+1.82]",
+   "rule": "met"
+  },
+  "test_once": {
+   "jobs": [
+    30778237,
+    30778238,
+    30778239
+   ],
+   "spl": {
+    "101": {
+     "spl": 0.886359731486394,
+     "success": 1.0,
+     "sha256": "ce4ee753d7f50ee995de7d156cf93aecc5707a7f1d59909787ef8ede49e25b4a"
+    },
+    "202": {
+     "spl": 0.8810856434190565,
+     "success": 0.997,
+     "sha256": "088d63005db8f4fefaca5bb17ab63976b06908415d27b418e3e379a553e3311b"
+    },
+    "303": {
+     "spl": 0.8850302970084784,
+     "success": 1.0,
+     "sha256": "f2934faeab2e60d385eb188df0b33f265e7f281242047461cad8847551252d3e"
+    }
+   },
+   "mean_spl": 88.42,
+   "sd": 0.27,
+   "mean_sr": 99.9,
+   "pooled_diff_vs_comb": "+1.14 [+0.77,+1.56]",
+   "comb_mean": 87.28
+  }
+ },
+ "rir_qc": {
+  "jobs": [
+   30777844
+  ],
+  "file": "rir-qc-train-val.json",
+  "summary": "open-path direct-sound ILD side agreement 0.98-1.00 in 9 train + 3 val scenes; apartment_2 0.95, bad sources in the south (3.1,-7.9) 0.50"
  }
 }

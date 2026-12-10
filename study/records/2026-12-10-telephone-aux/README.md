@@ -68,3 +68,14 @@ drop resume-*.pth and non-best val-*.pth.
   `scripts/robust-fit-valT-telaux.json`, sha256 4302fa74…; far bins: median bearing error ~79 deg, outlier weight 0.87-0.93)
   -0.26 [-0.78, +0.24]; obstacle cost 4: +0.50 [-0.04, +1.07]; obstacle cost 16: -0.21 [-0.68, +0.23].
   Rule (CI lower bound > 0) not met -> nothing tested; heard column unchanged.
+
+## Round 4 (2026-12-10): wall edges in the planner's map (commit 011745f) — adopted for Replica heard
+
+Diagnosis (val only): with the TRUE source, own-map planning 93.0 vs nav-graph 98.6 SPL (seed 101); traces of the 16 worst
+episodes show out-and-back detours (walls stand on edges between nodes and marked no cell). `--edge-cost C`: a depth obstacle
+point within 0.3 cell along / 0.25 cell across of an edge midpoint marks that edge; crossing a marked, never-walked edge costs C.
+Step A (true-goal val, seed 101): C=4 94.6 (+1.59 [+0.85,+2.40]), C=16 94.3, C=64 93.0 -> C=4. Step B (candidate #9 for this
+column): comb + edge cost 4 on val_telephone 83.9/84.2/84.3 vs comb 83.0/82.5/83.2, pooled +1.24 [+0.67,+1.82] -> rule met.
+Test once (test_telephone, 3 x 1000): 88.64/88.11/88.50, mean 88.42 (SR 99.9) vs comb 87.28; +1.14 [+0.77,+1.56].
+Round 3 (heterogeneous aux heads, commit 48f4740) failed on val (-1.38 [-2.11,-0.63]), not tested.
+RIR QC: only val apartment_2 (south) has direct-sound left/right inconsistent with geometry (rir-qc-train-val.json).
