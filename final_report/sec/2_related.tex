@@ -2,13 +2,13 @@
 \label{sec:related}
 
 \paragraph{Audio-visual navigation.}
-SoundSpaces~\cite{chen2020soundspaces} introduced AudioGoal navigation with precomputed binaural room impulse responses and the end-to-end AV-Nav agent.
-AV-WaN~\cite{chen2021waypoints} added geometric and acoustic maps built from the agent's pose and lets a learned policy choose waypoints that a planner then walks to; SAVi~\cite{chen2021savi} studied semantic sounds with a Transformer memory.
-ORAN~\cite{oran2023} and TDGP~\cite{tdgp2026} also choose waypoints on a map, and AGVP~\cite{agvp2025}, ASGF-Nav~\cite{asgfnav2026}, BDATP~\cite{bdatp2026} and Samba~\cite{samba2026} report recent results on the same benchmark; we compare to their published numbers in \cref{tab:main}.
-Our agent differs from the waypoint methods in what is learned: it does not learn where to step next but where the source is, and plans to that estimate.
+SoundSpaces~\cite{chen2020soundspaces} introduced AudioGoal navigation with precomputed binaural room impulse responses, together with the end-to-end AV-Nav agent.
+AV-WaN~\cite{chen2021waypoints} builds geometric and acoustic maps from the agent's pose; a learned policy picks waypoints on them and a planner walks there.
+SAVi~\cite{chen2021savi} studies semantic sounds with a Transformer memory.
+ORAN~\cite{oran2023} and TDGP~\cite{tdgp2026} also choose waypoints on a map, and AGVP~\cite{agvp2025}, ASGF-Nav~\cite{asgfnav2026}, BDATP~\cite{bdatp2026} and Samba~\cite{samba2026} report recent results on the same benchmark; \cref{tab:main} compares with their published numbers.
+Unlike waypoint methods, our agent does not learn where to step next; it learns where the source is and plans to that estimate.
 
-\paragraph{Pretrained encoders and memory.}
-DINOv2~\cite{oquab2024dinov2} and WavJEPA~\cite{yuksel2025wavjepa} provide general image and audio features; GTrXL~\cite{parisotto2020gtrxl} adapts Transformers to on-policy RL. Behaviour cloning and DAgger~\cite{ross2011dagger} are common warm starts.
-
-\paragraph{Evaluating RL agents.}
-Seed variance and evaluation details can dominate reported differences in deep RL~\cite{henderson2018deep,agarwal2021precipice}. We saw this directly: the test-time action rule changed the ranking of our first study (\cref{sec:nohelp}). SPL is the standard metric for embodied navigation~\cite{anderson2018evaluation}.
+\paragraph{Pretrained components and evaluation.}
+DINOv2~\cite{oquab2024dinov2} and WavJEPA~\cite{yuksel2025wavjepa} provide general image and audio features, GTrXL~\cite{parisotto2020gtrxl} adapts Transformers to on-policy RL, and behaviour cloning or DAgger~\cite{ross2011dagger} are common warm starts.
+In deep RL, seed variance and evaluation details can dominate reported differences~\cite{henderson2018deep,agarwal2021precipice}; in our first study the test-time action rule changed the ranking (\cref{sec:nohelp}).
+We report SPL, the standard metric for embodied navigation~\cite{anderson2018evaluation}.

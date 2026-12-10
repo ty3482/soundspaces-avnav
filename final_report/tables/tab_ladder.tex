@@ -1,0 +1,44 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{minipage}[t]{0.495\textwidth}\centering
+\begin{tabular}[t]{@{}l rl rl@{}}
+\toprule
+\textbf{(a) Unheard sounds} & \multicolumn{2}{c}{Replica} & \multicolumn{2}{c}{MP3D} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Configuration & SPL & $\Delta$ & SPL & $\Delta$ \\
+\midrule
+AV-Nav baseline               & 42.6 &                    & 23.2 & \\
++ binaural cues & 59.9 & \dg{+17.3$^\ast$}  & 36.6 & \dg{+13.4$^\ast$} \\
++ spatial map, 2-layer GRU    & 72.4 & \dg{+12.4$^\ast$}  & 50.0 & \dg{+13.4$^\ast$} \\
++ entropy from validation     & 72.4 & \dn{same}          & 65.3 & \dg{+15.3$^\ast$} \\
++ goal head (policy only)     & 78.1 & \dn{+6.4}          & 65.2 & \dn{$-$0.1} \\
+\rowcolor{rowshade}
++ localise-then-plan          & 89.9 & \dg{+11.9$^\ast$}  & \best{78.1} & \dg{+12.9$^\ast$} \\
++ wall-edge cost              & \best{90.2} & \dn{+0.3}   & \multicolumn{2}{c}{\dn{not used}} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.495\textwidth}\centering
+\begin{tabular}[t]{@{}l rl rl@{}}
+\toprule
+\textbf{(b) Heard sound (telephone)} & \multicolumn{2}{c}{Replica} & \multicolumn{2}{c}{MP3D} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Configuration & SPL & $\Delta$ & SPL & $\Delta$ \\
+\midrule
+AV-Nav baseline               & 74.5 &                    & 44.7 & \\
++ cues, map, 2-layer GRU & 71.2 &                   & 50.9 & \dg{+6.2$^\ast$} \\
++ spectrogram CNN kept  & 82.1 & \dg{+10.9$^\ast$}  & 56.0 & \dg{+5.2$^\ast$} \\
++ entropy from validation     & 82.1 & \dn{same}          & 64.4 & \dg{+8.4$^\ast$} \\
++ goal head (policy only)     & 75.4 & \dl{$-$6.6$^\ast$} & 64.4 & \dn{+0.1} \\
+\rowcolor{rowshade}
++ localise-then-plan          & 87.3 & \dg{+11.8$^\ast$}  & \best{77.2} & \dg{+12.8$^\ast$} \\
++ wall-edge cost              & 88.4 & \dg{+1.1$^\ast$}   & \multicolumn{2}{c}{\dn{not used}} \\
++ sound-level evidence        & \best{88.6} & \dn{+0.1}   & \multicolumn{2}{c}{\dn{not used}} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{\textbf{Ablation ladders} (test SPL, mean over seeds). Each row adds one change to the row above; in (a) the cues replace the baseline's spectrogram CNN, in (b) the CNN is added back in the third row. $\Delta$ is the seed-paired change from the previous row; $^\ast$ and colour mark changes whose 95\% paired $t$-interval excludes 0, grey ones are within seed noise. ``Same'': validation kept the default entropy on Replica, so the model is unchanged. On Replica unheard the first five rows have 5 seeds and the last two 3, so their $\Delta$ (paired over the common seeds) need not equal the difference of the shown means. The Replica unheard baseline was trained on A100 GPUs and the other rows on V100; against a same-GPU baseline the cue gain is +19.5$^\ast$.}
+\label{tab:ladder}
+\end{table*}

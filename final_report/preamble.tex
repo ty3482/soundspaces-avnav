@@ -105,3 +105,10 @@
 \setlength{\floatsep}{8pt plus 2pt minus 2pt}
 \setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{4pt}
+% table helpers (deltas in the same size as the numbers, coloured by significance)
+\newcommand{\dg}[1]{\textcolor{gaingreen}{#1}}
+\newcommand{\dl}[1]{\textcolor{lossred}{#1}}
+\newcommand{\dn}[1]{\textcolor{mutegrey}{#1}}
+\newcommand{\grp}[1]{\textit{\textcolor{mutegrey}{#1}}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\secbest}[1]{\underline{#1}}

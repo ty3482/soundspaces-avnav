@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Module & Input & Output \\
+\midrule
+Visual CNN            & RGB-D, $4\times128\times128$ & 512 \\
+Binaural cues (fixed) & 1\,s two-ear waveform & $5\times24=120$ \\
+Cue MLP               & 120 cues & 512 \\
+Spatial map (fixed)   & motion, bumps, level & $3\times31\times31$ \\
+Map CNN               & $3\times31\times31$ & 512 \\
+\midrule
+GRU, 2 layers         & $3\times512$ (concat.) & 512 \\
+Actor                 & 512 & 4 action logits \\
+Critic (training)     & 512 & 1 value \\
+Goal head             & 512 & $\log(1{+}d),\,\cos b,\,\sin b$ \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Network at a glance} (unheard model). ``Fixed'' modules are computed, not learned. The heard model also keeps the baseline's spectrogram CNN (512 more features into the GRU). $d$, $b$: distance and bearing of the source.}
+\label{tab:arch}
+\end{table}

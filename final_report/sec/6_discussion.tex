@@ -1,13 +1,13 @@
 \section{Limitations}
 \label{sec:limits}
 \begin{itemize}\itemsep0pt
-\item \textbf{Perfect pose.} The map, the belief grid and the planner use the agent's position and heading from the simulator, as AV-WaN's maps do. With noisy odometry the results would likely drop; we did not test this.
-\item \textbf{Hybrid agent.} The final agent is a learned policy plus a classical planner, not an end-to-end network. Its gain over the policy alone is measured on the same checkpoints.
-\item \textbf{Shorter training.} We train for 5M steps instead of the upstream 30M / 60M; our retrained AV-Nav is therefore weaker than published on MP3D heard (44.7 vs.\ 54.3).
-\item \textbf{Published numbers not re-run.} Except for the released AV-Nav and AV-WaN checkpoints, published results come from other code and budgets and are not paired with ours.
-\item \textbf{Selection on validation.} Although the test set was used once per configuration, many settings were compared on validation (Replica unheard: 10; MP3D: about 20; Replica heard: 19 candidates, 4 tested). Small gains near the noise level, such as the wall-edge and level-evidence steps, should be read with this in mind.
-\item \textbf{Few seeds and one simulator.} Three seeds (five for the main Replica configurations) and a single acoustic simulator; part of one validation scene has inconsistent simulated audio, and test scenes were not checked for this.
-\item \textbf{Replica test sounds.} The Replica multi-sound unheard test uses our own seeded sound assignment because the official split is missing.
+\item \textbf{Perfect pose.} Map, belief and planner use the simulator's pose, as AV-WaN's maps do; noisy odometry was not tested.
+\item \textbf{Hybrid agent.} The final agent is a learned policy plus a classical planner; its gain is measured on the same checkpoints.
+\item \textbf{Shorter training.} 5M steps instead of the upstream 30M / 60M, so our retrained AV-Nav is weaker on MP3D heard (44.7 vs.\ 54.3).
+\item \textbf{Published numbers not re-run.} Apart from the released AV-Nav and AV-WaN checkpoints, published results are not paired with ours.
+\item \textbf{Selection on validation.} Test was used once per configuration, but many settings were compared on validation (up to about 20 per column); read small gains such as wall-edge and level evidence with care.
+\item \textbf{Few seeds, one simulator.} Three seeds (five for the main Replica configurations); part of one validation scene has inconsistent audio, and test scenes were not checked.
+\item \textbf{Replica test sounds.} The official multi-sound unheard split is missing, so we use our own seeded sound assignment.
 \end{itemize}
 
 \section{Conclusion}

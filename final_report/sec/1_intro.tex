@@ -10,27 +10,27 @@
 \label{fig:teaser}
 \end{figure}
 \paragraph{Task.}
-In AudioGoal navigation~\cite{chen2020soundspaces}, an agent is placed in an unseen 3D house in which a sound source plays.
-It sees RGB-D images, hears the sound with two ears, and must walk to the source and issue STOP on it.
-The source is invisible, so the agent has to localise it by ear.
+In AudioGoal navigation~\cite{chen2020soundspaces}, an agent starts in an unseen 3D house where a sound source plays.
+It sees RGB-D images, hears the invisible source with two ears, and must walk to the source and issue STOP on it.
 SoundSpaces provides this task on Replica~\cite{straub2019replica} and Matterport3D (MP3D)~\cite{chang2017matterport} in the Habitat simulator~\cite{savva2019habitat}.
-Two settings are standard: \emph{heard}, where the source always plays a telephone ring used in training, and \emph{unheard}, where test sounds were never heard in training.
+In the standard \emph{heard} setting the source always plays the training telephone ring; in the \emph{unheard} setting test sounds never occur in training.
 
 \paragraph{Question.}
-The reference agent, AV-Nav~\cite{chen2020soundspaces}, encodes images and a binaural spectrogram with small CNNs, aggregates them with a GRU and is trained with PPO~\cite{schulman2017ppo}.
-We set out to find which part of this agent limits it, and whether modern components (frozen DINOv2~\cite{oquab2024dinov2} or CLIP features, the WavJEPA~\cite{yuksel2025wavjepa} or GRAM-T audio encoders, Transformer memory~\cite{parisotto2020gtrxl}, imitation pretraining~\cite{ross2011dagger}) help.
+The reference agent, AV-Nav~\cite{chen2020soundspaces}, encodes images and a binaural spectrogram with small CNNs, aggregates them with a GRU, and is trained with PPO~\cite{schulman2017ppo}.
+We asked which part of this agent limits it, and whether modern components help: frozen DINOv2~\cite{oquab2024dinov2} or CLIP features, the WavJEPA~\cite{yuksel2025wavjepa} or GRAM-T audio encoders, Transformer memory~\cite{parisotto2020gtrxl}, and imitation pretraining~\cite{ross2011dagger}.
 
 \paragraph{Findings.}
-None of the modern swaps beat the plain baseline once evaluation was fair; an early ranking was decided by the test-time action rule rather than by the architecture (\cref{sec:nohelp}).
-The real limits appeared one after another:
+None of these swaps beat the plain baseline once evaluation was fair; an early ranking had been decided by the test-time action rule (\cref{sec:nohelp}). The real limits appeared one after another.
 \begin{enumerate}\itemsep0pt
-\item \textbf{Hearing that generalises.} The learned audio CNN encodes direction and distance for training sounds only. Hand-computed binaural cues, which do not depend on what the sound is, fix this.
-\item \textbf{Spatial memory.} An egocentric map of where the agent has been, read by a small CNN, plus a second GRU layer.
+\item \textbf{Hearing that generalises.} The learned audio CNN encodes direction and distance only for training sounds. Hand-computed binaural cues, which do not depend on what the sound is, fix this.
+\item \textbf{Spatial memory.} An egocentric map of where the agent has been, read by a small CNN, and a second GRU layer fix this.
 \item \textbf{Long routes that bend around walls.} The policy hears the direction but wanders when the shortest route bends. We hand long-range walking to a classical planner aimed at the agent's own estimate of the source.
 \end{enumerate}
 
 \paragraph{Contributions.}
-(i) A step-by-step ablation ladder on both datasets, each step measured with paired seeds (\cref{tab:ladder}).
-(ii) A localise-then-plan agent that sets a new best on the unheard task on both datasets and on MP3D heard (\cref{tab:main}).
-(iii) Diagnostics that explain each gain (linear probes, failure breakdown by route shape, a true-source ceiling) and the remaining errors, including a region of one Replica scene whose simulated audio is inconsistent.
-(iv) A documented protocol: validation-only selection, single test runs, pre-registered paired-bootstrap rules and full selection counts, including the negative results.
+\begin{itemize}\itemsep0pt
+\item A step-by-step ablation ladder on both datasets, each step measured with paired seeds (\cref{tab:ladder}).
+\item A localise-then-plan agent that sets a new best on the unheard task on both datasets and on MP3D heard (\cref{tab:main}).
+\item Diagnostics that explain each gain and the remaining errors, including a Replica region with inconsistent simulated audio.
+\item A documented protocol: validation-only selection, single test runs, pre-registered rules and full selection counts, including negative results.
+\end{itemize}

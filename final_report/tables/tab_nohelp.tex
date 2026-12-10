@@ -1,0 +1,32 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l rr l@{}}
+\toprule
+& \multicolumn{2}{c}{$\Delta$ SPL} & \\
+\cmidrule(lr){2-3}
+Change & Heard & Unheard & Data \\
+\midrule
+\multicolumn{4}{@{}l}{\grp{Vision and memory}} \\
+Frozen DINOv2 patch features        & $-$6.6 & $-$7.8 & Replica \\
+GTrXL Transformer memory            & \dl{$-$11.8$^\ast$} & \dl{$-$15.8$^\ast$} & Replica \\
+2-layer GRU on spectrogram audio    & $-$3.6 & $-$2.4 & Replica \\
+\multicolumn{4}{@{}l}{\grp{Audio encoders}} \\
+Frozen WavJEPA audio tokens         & \dl{$-$6.1$^\ast$} & +1.9 & Replica \\
+Frozen GRAM-T audio                 & $-$0.6 & $-$0.1 & Replica \\
+Contrastive audio encoder, not cues & +6.0 & $-$0.7 & Replica \\
+\multicolumn{4}{@{}l}{\grp{Training}} \\
+Behaviour-cloning pretraining$^\ddagger$ & --     & \dl{$-$5.1$^\ast$} & Replica \\
+Longer training (20M steps)         & $-$1.0 & $-$3.4 & MP3D \\
+Scene sampling by episode count$^\dagger$ & -- & \dl{$-$8.4$^\ast$} & MP3D \\
+\multicolumn{4}{@{}l}{\grp{Map and planning}} \\
+Depth wall channels in the map      & +0.7 & +0.8 & Replica \\
+Depth wall channels in the map      & +0.2 & --   & MP3D \\
+Larger map ($63\times63$ cells)     & $-$0.2 & +0.0 & MP3D \\
+Learned waypoints + planner         & \dl{$-$27.7$^\ast$} & -- & MP3D \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Changes that did not help.} $\Delta$ test SPL, paired by seed, against the configuration each change modifies; $^\ast$: the 95\% interval excludes 0; --: not run; $^\dagger$: measured on validation; $^\ddagger$: sampling temperature 1. Other Replica rows use the validation-selected temperature, MP3D rows temperature 1. ``Heard'' here is the multi-sound heard split of our first study.}
+\label{tab:nohelp}
+\end{table}

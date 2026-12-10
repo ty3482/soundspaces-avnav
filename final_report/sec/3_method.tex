@@ -8,54 +8,53 @@
 \end{figure*}
 
 \subsection{Task and baseline}
-At each step the agent receives RGB and depth images (128$\times$128) and two-ear audio, and chooses one of four actions: forward, turn left, turn right, STOP.
-An episode succeeds if the agent issues STOP within the source's cell; it ends after 500 steps otherwise.
-SPL~\cite{anderson2018evaluation} weights success by path efficiency: $\text{SPL} = S\cdot \ell^\ast/\max(\ell,\ell^\ast)$, with $S\in\{0,1\}$ success, $\ell^\ast$ the shortest path length and $\ell$ the path taken.
-The baseline is the upstream AV-Nav network of SoundSpaces v0.1.2: a CNN over RGB-D, a CNN over the binaural spectrogram (one channel per ear), a one-layer GRU with hidden size 512, and actor and critic heads.
-It is trained with the unchanged upstream PPO recipe: clip 0.1, 4 epochs, 1 minibatch, value coefficient 0.5, learning rate $2.5\times10^{-4}$ with linear decay, 150-step rollouts in 5 environments, $\gamma=0.99$, GAE~\cite{schulman2016gae} $\tau=0.95$, maximum gradient norm 0.5, and entropy coefficient 0.20.
-All our models change the network, the entropy coefficient or the auxiliary loss; nothing else in the recipe.
+At each step the agent receives RGB-D images and two-ear audio and chooses forward, turn left, turn right, or STOP.
+An episode succeeds if the agent issues STOP within the source's cell; otherwise it ends after 500 steps.
+SPL~\cite{anderson2018evaluation} weights success by path efficiency: $\text{SPL} = S\cdot \ell^\ast/\max(\ell,\ell^\ast)$, where $S\in\{0,1\}$ is success, $\ell^\ast$ the shortest path length and $\ell$ the length of the path taken.
+The baseline is the upstream AV-Nav network of SoundSpaces v0.1.2: a CNN over RGB-D, a CNN over the binaural spectrogram, a one-layer GRU, and actor and critic heads.
+It is trained with the unchanged upstream PPO recipe: clip 0.1, 4 epochs, 1 minibatch, value coefficient 0.5, and learning rate $2.5\times10^{-4}$ with linear decay.
+Rollouts are 150 steps in 5 environments, with $\gamma=0.99$, GAE~\cite{schulman2016gae} $\tau=0.95$, maximum gradient norm 0.5, and entropy coefficient 0.20.
+Our models change only the network, entropy coefficient or auxiliary loss.
 
 \subsection{Binaural cues}
 \label{sec:cues}
-We replace the spectrogram CNN by hand-computed interaural cues and a small MLP.
-From the two-ear waveform, for 24 log-spaced frequency bands between 100\,Hz and 16\,kHz, we compute the level difference between the ears (ILD), its spread over time frames, the interaural coherence, and the cosine and sine of the interaural phase difference: $5\times24=120$ numbers per step.
-An MLP maps them to 512 features ($120\to256\to512$, ReLU).
-Ratios between the ears cancel the sound's own loudness and spectrum, so the cues mean the same thing for sounds never heard in training.
-With one known sound (the heard task) loudness and spectrum are also useful, so the heard model keeps the spectrogram CNN alongside the cues.
+We replace the spectrogram CNN by hand-computed interaural cues and a small MLP that map the two-ear waveform to the audio feature (\cref{tab:arch}).
+For 24 log-spaced frequency bands between 100\,Hz and 16\,kHz, we compute five cues: the interaural level difference (ILD), the ILD's spread over time frames, the interaural coherence, and the cosine and sine of the interaural phase difference.
+Ratios between the ears cancel the sound's own loudness and spectrum, so the cues keep their meaning for sounds never heard in training.
+With a single known sound, loudness and spectrum also help, so the heard model keeps the spectrogram CNN alongside the cues.
 
 \subsection{Spatial map and two-layer GRU}
 \label{sec:map}
-The second change adds a $3\times31\times31$ egocentric map to the observation.
-Its cells are those of the simulator's navigation grid (Replica 0.5\,m, MP3D 1\,m) around the agent, rotated so that the agent faces up.
-Channel 0 counts how long the agent stayed in each cell, channel 1 marks forward moves that were blocked, and channel 2 stores the sound level heard in that cell minus the level heard now.
-A three-layer CNN reads the map into 512 features, which are concatenated with the audio and vision features before the GRU; the GRU gets a second layer.
-The map uses only the agent's own position, heading and observations, never goal information.
+A single GRU forgets where the agent has been and what it heard there, so we add an egocentric map to the observation and a second GRU layer. \Cref{tab:arch} lists every module with its input and output shapes.
+\input{tables/tab_arch}
+The map's cells are those of the simulator's navigation grid around the agent (Replica 0.5\,m, MP3D 1\,m), rotated so that the agent faces up.
+Its three channels record how long the agent stayed in each cell, which forward moves were blocked, and the sound level heard in that cell minus the level heard now.
+A three-layer CNN reads the map into a feature that is concatenated with the audio and vision features before the GRU.
+The map never uses goal information.
 
 \subsection{Entropy coefficient}
-The PPO entropy bonus rewards random actions.
-Because the upstream protocol evaluates by sampling actions, a policy trained with a smaller bonus wastes fewer steps.
-We chose the coefficient on validation (3 seeds, 5M steps). On MP3D, 0.20, 0.10, 0.05, 0.02 and 0.01 gave 47.3, 55.2, 59.7, 62.0 and 62.0 SPL; the tie was broken towards the larger value, 0.02. On Replica 0.10 was no better than 0.20 (64.0 vs.\ 63.7), so Replica keeps 0.20.
+The PPO entropy bonus rewards random actions; since evaluation samples actions, a smaller bonus wastes fewer steps. We chose it on validation with 3 seeds of 5M steps.
+On MP3D, coefficients 0.20, 0.10 and 0.05 gave 47.3, 55.2 and 59.7 SPL, and both 0.02 and 0.01 gave 62.0; we broke the tie towards the larger value, 0.02.
+On Replica 0.10 was no better than 0.20 (64.0 vs.\ 63.7), so Replica keeps 0.20.
 
 \subsection{Goal head}
 \label{sec:goalhead}
-A linear layer $h$ on the GRU output predicts the source's log-distance and bearing relative to the agent.
-During PPO training its label $y_t=(\log(1+d_t),\cos b_t,\sin b_t)$ comes from the simulator's point-goal sensor, which is added to the training environments only.
+A linear goal head $h$ on the GRU output predicts the source's log-distance and bearing relative to the agent. It teaches the network where the source is, and the controller of \cref{sec:ltp} reuses its predictions. Its training label comes from the simulator's point-goal sensor, which is added to the training environments only.
 The total loss is
 \begin{equation}
 \mathcal{L} = \mathcal{L}_{\text{PPO}} + \lambda\,\frac{1}{T}\sum_t \big\lVert h(s_t) - y_t \big\rVert_2^2,\qquad \lambda=1,
 \end{equation}
-back-propagated together through the shared network.
-The policy never receives $y_t$ as input, and at test time there is no goal sensor; a leak check confirmed that actions are identical whether or not the point-goal sensor is present in the observation.
-
+where $s_t$ is the GRU output at step $t$, $y_t=(\log(1+d_t),\cos b_t,\sin b_t)$ encodes the true source distance $d_t$ and bearing $b_t$, and $T$ is the number of steps in the rollout.
+Both terms train the shared network. The policy never receives $y_t$, and there is no goal sensor at test time; a leak check confirmed that actions are identical with and without the point-goal sensor in the observation.
 
 \subsection{Localise-then-plan}
 \label{sec:ltp}
-The end-to-end policy hears the direction well but wanders on long routes that bend around walls (\cref{sec:drivers}).
-The localise-then-plan controller keeps the learned policy for hearing, the final approach and STOP, and hands long-range walking to a planner.
-It runs only at test time on the trained checkpoints; nothing is retrained. \Cref{fig:method} gives an overview; \cref{fig:qual} shows it on test episodes.
+The end-to-end policy hears the direction but wanders on routes that bend around walls (\cref{sec:drivers}).
+The localise-then-plan controller keeps the policy for hearing, the final approach and STOP, and hands long-range walking to a planner. It runs at test time without retraining (\cref{fig:method}; examples in \cref{fig:qual}). Each step runs four parts in order.
 
-\paragraph{Belief over source positions.}
-A grid of world cells (the navigation grid) within 60\,m of the start holds a log-posterior $B_t(c)$ that cell $c$ contains the source.
+\begin{enumerate}\itemsep2pt
+\item \textbf{Update the belief.}
+A grid of navigation-grid cells within 60\,m of the start holds a log-posterior $B_t(c)$ that cell $c$ contains the source.
 Each time the agent reaches a new (cell, heading) pose $p_t$, the goal head's prediction $(\hat d_t,\hat b_t)$ updates every cell:
 \begin{equation}
 \begin{aligned}
@@ -63,25 +62,31 @@ B_t(c) = {}& 0.85\,B_{t-1}(c) + \kappa\cos\!\big(\hat b_t-\beta_t(c)\big)\\
 & - \tfrac{1}{2\sigma^2}\big(\log(1{+}\hat d_t)-\log(1{+}r_t(c))\big)^2,
 \end{aligned}
 \end{equation}
-where $\beta_t(c)$ and $r_t(c)$ are the bearing and distance of cell $c$ from $p_t$, i.e.\ a von Mises likelihood in bearing and a Gaussian in log-distance (up to constants). On MP3D $\kappa=3$ and $\sigma=0.5$, fixed before evaluation.
+where $\beta_t(c)$ and $r_t(c)$ are the bearing and distance of cell $c$ from $p_t$, and $\kappa$ and $\sigma$ set the sharpness of a von Mises likelihood in bearing and a Gaussian likelihood in log-distance.
+On MP3D $\kappa=3$ and $\sigma=0.5$, fixed before evaluation.
 The factor 0.85 lets older evidence fade.
-Bearings taken from different places triangulate the source; the estimate is $\hat c_t=\arg\max_c B_t(c)$.
-
-\paragraph{Planner.}
-The agent builds its own occupancy map of the house from depth images: depth pixels are back-projected to world cells, points 0.25--1.5\,m above the floor are obstacles, floor points are free, and a cell is blocked when an obstacle point lies within 0.3 cell widths of its centre.
-Dijkstra's algorithm finds the cheapest path to $\hat c_t$ with cell costs 1 (seen as floor or visited), 8 (obstacle seen by depth) and 1.5 (never seen; unknown space is assumed passable).
-The planner returns the first action (forward, left or right) and never stops.
-
-\paragraph{Handover and STOP.}
-The planner acts only while the agent is farther than a handover radius from $\hat c_t$ (MP3D 3\,m, and only after the first 20 steps; Replica 0.5\,m). Otherwise the policy acts and decides when to stop.
+\item \textbf{Estimate the source.}
+Bearings from different places triangulate the source; the estimate is the most likely cell, $\hat c_t=\arg\max_c B_t(c)$.
+\item \textbf{Plan on the agent's own map.}
+The agent builds an occupancy map from its depth images: depth pixels are back-projected to world cells, points 0.25--1.5\,m above the floor are obstacles and floor points are free.
+A cell is blocked when an obstacle point lies within 0.3 cell widths of its centre.
+Dijkstra's algorithm finds the cheapest path to $\hat c_t$.
+A cell costs 1 if seen as floor or visited, 8 if depth saw an obstacle, and 1.5 if never seen, so unknown space is assumed passable.
+The planner returns the first action on this path (forward, left or right) and never stops.
+\item \textbf{Hand over near the estimate.}
+The planner acts only while the agent is farther than a handover radius from $\hat c_t$: 3\,m on MP3D, and only after the first 20 steps; 0.5\,m on Replica.
+Inside this radius the policy acts and decides when to STOP.
 On Replica, STOP is also blocked while the goal head predicts a distance above 0.5\,m.
+\end{enumerate}
 
 \paragraph{Replica-specific additions.}
-Each was adopted only after passing a pre-registered validation rule (\cref{sec:protocol}).
-(a) \emph{Robust likelihood}: a heavier-tailed bearing likelihood, a von Mises plus uniform mixture per predicted-distance bin, fitted on validation.
-(b) \emph{Extra heads}: the goal heads of the other two seeds add evidence to the belief (3$\times$ head inference).
-(c) \emph{Wall edges}: in SoundSpaces the agent moves along the edges of a 0.5\,m grid, and walls usually lie on an edge between two nodes rather than on a cell. An edge is marked when a depth obstacle point lies near the middle of the segment joining two adjacent nodes, and crossing a marked edge the agent has not walked costs $C=4$ extra (chosen among 4/16/64 on validation).
-(d) \emph{Level evidence} (heard model only): within an episode the broadband level at each visited place follows $L=a-20\alpha\log_{10} d$. With $\alpha=0.69$ fitted on 360 training-scene episodes and the unknown source level $a$ profiled out, this gives a likelihood over source cells that the belief adds (noise $\sigma$ inflated from 3.6 to 9.7\,dB for step-to-step correlation 0.75; nothing tuned on validation).
+Each passed a pre-registered validation rule (\cref{sec:protocol}).
+\begin{itemize}\itemsep0pt
+\item \emph{Robust likelihood:} a heavier-tailed bearing likelihood, a mixture of von Mises and uniform fitted on validation per predicted-distance bin, replaces the von Mises term.
+\item \emph{Extra heads:} the goal heads of the other two seeds add their evidence to the belief, at 3$\times$ the head inference cost.
+\item \emph{Wall edges:} walls usually lie on the edge between two nodes of the 0.5\,m movement grid, so an edge is marked when a depth obstacle point lies near its middle. Crossing an unwalked marked edge costs $C=4$ extra, chosen among 4/16/64 on validation.
+\item \emph{Level evidence}, heard model only: within an episode the broadband level at each visited place follows $L=a-20\alpha\log_{10} d$, with unknown source level $a$ profiled out and $\alpha=0.69$ fitted on 360 training-scene episodes. This gives a likelihood over source cells that the belief adds; its noise $\sigma$ is inflated from 3.6 to 9.7\,dB to account for step-to-step correlation 0.75, and nothing is tuned on validation.
+\end{itemize}
 
 \paragraph{Pose assumption.}
-The map, the belief grid and the planner use the agent's position and heading from the simulator, as the maps of AV-WaN~\cite{chen2021waypoints} do. The agent never uses the navigation mesh or the source position.
+The map, belief grid and planner use the agent's simulator position and heading, as AV-WaN~\cite{chen2021waypoints} does; the agent never uses the navigation mesh or the source position.

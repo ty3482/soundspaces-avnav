@@ -2,33 +2,40 @@
 \label{sec:setup}
 
 \paragraph{Datasets and splits.}
-MP3D uses the official splits, with one training scene excluded because its official impulse-response archive is corrupt.
-Replica uses the official test geometry and the official unheard sounds; the release lacks the Replica \texttt{test\_multiple\_unheard} split, so the assignment of sounds to test episodes is our own seeded one.
+MP3D uses the official splits, minus one training scene whose official impulse-response archive is corrupt.
+Replica uses the official test geometry and the official unheard sounds.
+The release lacks the Replica \texttt{test\_multiple\_unheard} split, so we assign sounds to test episodes with our own seeded draw.
 \emph{Unheard} models are trained on the 73 multi-sound training sounds and tested on sounds never heard in training.
-\emph{Heard} follows the published protocol: the single-sound telephone task on the official telephone test split (1,000 episodes per dataset), with models trained on the telephone.
-Multi-sound models evaluated on sounds that also occur in training solve a different task; we never compare such numbers with the published heard column.
+\emph{Heard} follows the published protocol: models are trained on the telephone and tested on the official telephone test split of 1,000 episodes per dataset.
+Multi-sound models evaluated on training sounds solve a different task, so we never compare them with the published heard column.
 
 \paragraph{Training budget and seeds.}
-Every model is trained for 5M environment steps with 5 parallel environments, fewer than upstream (30M on Replica, 60M on MP3D). This is why our retrained AV-Nav is below its published number on MP3D heard (44.7 vs.\ 54.3).
-We use 3 seeds (101/202/303) per configuration, and 5 for the first four Replica unheard rows. The final models are 12 training runs of 5M steps (one V100 each, about 94 V100-hours in total).
+Every model is trained for 5M environment steps with 5 parallel environments.
+This is less than upstream (30M on Replica, 60M on MP3D), so our retrained AV-Nav is below its published number on MP3D heard (44.7 vs.\ 54.3).
+We use 3 seeds (101/202/303) per configuration, and 5 for the first four Replica unheard rows.
+The final models are 12 training runs, each on one V100, about 94 V100-hours in total.
 
 \paragraph{Evaluation rule.}
-We follow the upstream protocol: actions are \emph{sampled} from the policy at temperature 1.
-Our first study evaluated with \emph{greedy} (arg-max) actions. Greedy agents loop until the 500-step limit, while sampled agents add random detours, and the two rules ranked the same models differently (\cref{sec:nohelp}). We therefore switched to the upstream rule for every reported number.
-As a sanity check of our evaluation pipeline, the released AV-Nav checkpoints score 77.9 / 35.4 (Replica heard / unheard) and 54.6 (MP3D heard), close to the published 74.4 / 34.7 / 54.3, and the released AV-WaN heard model scores 72.6 SPL / 92.4\% SR on MP3D heard (published 72.3 / 93.6).
+We follow the upstream protocol and \emph{sample} actions from the policy at temperature 1.
+Our first study used \emph{greedy} (arg-max) actions instead.
+The two rules ranked the same models differently, because greedy agents loop until the 500-step limit while sampled agents add random detours (\cref{sec:nohelp}). All reported numbers use sampling.
+As a check, the released AV-Nav checkpoints score 77.9 / 35.4 on Replica heard / unheard and 54.6 on MP3D heard, close to the published 74.4 / 34.7 / 54.3.
+The released AV-WaN heard model scores 72.6 SPL and 92.4\% success rate on MP3D heard, against the published 72.3 / 93.6.
 
 \paragraph{Selection protocol.}
 \label{sec:protocol}
-Configuration, entropy coefficient, temperature and checkpoint (\texttt{best.pth}) are chosen on validation only; each test configuration is run once per seed.
-Changes to the localise-then-plan controller followed a rule fixed before each comparison: adopt a candidate only if the episode-paired bootstrap 95\% confidence interval (CI) of its validation SPL gain excludes 0.
-The episode-paired bootstrap resamples validation episodes with replacement and recomputes the mean SPL difference between two controllers run on the same episodes and checkpoints.
+Configuration, entropy coefficient, temperature and checkpoint (\texttt{best.pth}) are chosen on validation only, and each test configuration is run once per seed.
+Each change to the localise-then-plan controller followed a rule fixed before the comparison: adopt the candidate only if the 95\% confidence interval (CI) of its validation SPL gain excludes 0.
+This CI comes from an episode-paired bootstrap, which resamples validation episodes with replacement and recomputes the mean SPL difference between two controllers run on the same episodes and checkpoints.
 For ablation steps that change training we report paired $t$-intervals over seeds and mark with $^\ast$ those whose 95\% interval excludes 0.
 
 \paragraph{Selection counts.}
-Because repeated validation choices can overfit, we report how many settings we compared.
-The Replica unheard controller was the 10th setting compared on validation and the first to pass its rule (+1.4 [+0.7, +2.3] SPL over the first Replica configuration, pooled heard and unheard validation).
-The MP3D settings (handover, decay, obstacle radius, engage-after) were chosen among about 20 settings on validation.
-For the Replica heard column 19 candidate settings were compared on validation and 4 were tested.
+The Replica unheard controller was the 10th setting compared on validation and the first to pass its rule.
+Its gain over the first Replica configuration was +1.4 [+0.7, +2.3] SPL on pooled heard and unheard validation.
+The MP3D settings (handover, decay, obstacle radius, engage-after) were chosen among about 20 on validation.
+For the Replica heard column, 19 candidate settings were compared on validation and 4 were tested.
 
 \paragraph{Compute.}
-The project used 2,166.7 GPU-hours (V100 1,444.1, A100 720.9, L40S 1.7), about 1,730 A100-equivalent hours at a measured 1 V100 hour $\approx$ 0.70 A100 hours. The workload is bound by the simulator, so GPU utilisation was 4--19\%.
+The project used 2,166.7 GPU-hours: 1,444.1 on V100, 720.9 on A100 and 1.7 on L40S.
+At a measured 1 V100 hour $\approx$ 0.70 A100 hours, this is about 1,730 A100-equivalent hours.
+The workload is bound by the simulator, so GPU utilisation was 4--19\%.
