@@ -40,8 +40,11 @@ OURS_LOC_COMB_HEARD = ("loc:", "T", "testtelaux-b58b7ce/traux1-{seed}-comb", "10
 # Replica unheard adopted (val +1.06 [+0.11,+1.98]; test once +0.30 [-0.29,+0.93]); MP3D heard (+0.62 [-0.20,+1.45]) and
 # MP3D unheard (+0.59 [-0.50,+1.67]) not adopted.
 OURS_LOC_COMB_UNHEARD = ("loc:", "U", "final-replica2-522cb28/raux1-{seed}-comb", "101 202 303")
+# Round 11 (2026-12-10, commit ea2b07b): Replica heard adds level evidence to the belief (--level-model 0.694 9.71, fitted
+# on 360 training-scene episodes): val +0.35 [+0.09,+0.65] vs edge4 (14th candidate) -> adopted; test once +0.15 [-0.04,+0.35].
+OURS_LOC_EDGE_HEARD = ("loc:", "T", "testtelr4-011745f/traux1-{seed}-edge4", "101 202 303")
 OURS_LOC = {
-    "Replica heard": ("loc:", "T", "testtelr4-011745f/traux1-{seed}-edge4", "101 202 303"),
+    "Replica heard": ("loc:", "T", "testtelr11-ea2b07b/traux1-{seed}-edge4-lev", "101 202 303"),
     "Replica unheard": ("loc:", "U", "testedge-011745f/raux1-{seed}-edge4", "101 202 303"),
     "MP3D heard": ("loc:", "T", "testtelaux-b58b7ce/taux1-{seed}-final", "101 202 303"),
     "MP3D unheard": ("loc:", "U", "final-83a74d4/aux1-{seed}-belief", "101 202 303"),
@@ -127,7 +130,8 @@ LADDERS = {
         ("+ goal head (policy alone)", {"Replica": OURS_LOC_POLICY["Replica heard"],
                                         "MP3D": OURS_LOC_POLICY["MP3D heard"]}),
         ("+ localise & plan", {"Replica": OURS_LOC_COMB_HEARD, "MP3D": OURS_LOC["MP3D heard"]}),
-        ("+ wall edges in the planner's map", {"Replica": OURS_LOC["Replica heard"]}),
+        ("+ wall edges in the planner's map", {"Replica": OURS_LOC_EDGE_HEARD}),
+        ("+ level evidence in the belief", {"Replica": OURS_LOC["Replica heard"]}),
     ],
 }
 

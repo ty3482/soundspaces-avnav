@@ -162,3 +162,16 @@ supervise; out of scope before Dec 22. Replica heard stays at 88.42 (13 candidat
 `--unknown-cost U` (default 1.5; free/visited 1, obstacle 8). True-goal val seed 101 with edge4 (94.45): U=1.0 +0.34
 [-0.28,+0.97]; U=2.5 -0.56 [-1.22,+0.06]; U=4 -2.42 [-3.39,-1.50]. No U passed the step-A rule -> no full-agent run, not a
 candidate. Monotone: optimism about unseen space is right on balance; dead ends are its price, conservatism costs more.
+
+## Round 11 (2026-12-10): level evidence in the belief (commit ea2b07b) — adopted on validation, tested once
+
+Motivation: the goal heads' errors correlate across seeds (0.86-0.89), so a decorrelated cue is needed. Model: per-step broadband
+level L_i at visited place p_i, L_i = a - 20 alpha log10(max(|p_i - c|, 0.5 m)) + N(0, sigma^2), unknown source level a profiled
+out, belief decay 0.85 on the weights. Fit on TRAINING scenes only (360 train_telephone episodes, 40/scene, rng 0, comb+edge4
+seed 101 traces; scripts/fit_level.py -> level_fit_train.json): alpha 0.694, sigma 3.63 dB, lag-1 residual correlation 0.75,
+sigma_eff = sigma sqrt((1+rho)/(1-rho)) = 9.71 dB (pre-registered), within-episode R2 0.57 (apartment_0 alpha 1.06, R2 0.64).
+Candidate #14 (`--level-model 0.694 9.71`): val_telephone 84.7/84.1/84.6 vs edge4 83.9/84.2/84.3, pooled +0.35 [+0.09,+0.65],
+SNA 72.5 -> 73.1 -> rule met. Test once (test_telephone 3 x 1000): 88.57/88.44/88.69 = 88.56 (SR 99.9, SNA 77.0) vs 88.42,
++0.15 [-0.04,+0.35] (not separable from noise); apartment_1 82.9 -> 83.1. Descriptive val check (scripts/val_level_fit.py):
+the level law fails in apartment_2 (R2 0.01-0.04) and holds in frl_apartment_5 0.70, office_3 0.46, room_2 0.44.
+Replica heard final: 88.56 (14 candidates compared on validation, 4 configurations tested), TDGP 89.2.
