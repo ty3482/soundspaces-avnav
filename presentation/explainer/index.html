@@ -89,12 +89,37 @@ video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000
 .kpi b{display:block;font-size:26px;line-height:1.2;color:var(--blue);font-variant-numeric:tabular-nums}
 .kpi span{font-size:12.5px;color:var(--muted);line-height:1.4;display:block}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* collapsible contents rail */
+.toc-btn{position:fixed;top:10px;left:10px;z-index:50;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--muted);font:15px/1 system-ui,sans-serif;cursor:pointer;opacity:.45;transition:opacity .15s}
+.toc-btn:hover,.toc-btn:focus-visible{opacity:1;color:var(--ink);outline:none;border-color:var(--muted)}
+html.toc-off nav.toc{display:none}
+html.toc-off .wrap{grid-template-columns:minmax(0,1fr)}
+html.toc-off .wrap>main{justify-self:center;width:100%;max-width:920px}
 @media (max-width:900px){.wrap{grid-template-columns:1fr;gap:10px}nav.toc{position:static;max-height:none;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}.grid2{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,1fr)}h1{font-size:25px}}
 img.fig{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px;margin:14px 0 6px}
 a.figlink{display:block}
 </style>
 </head>
 <body>
+<button class="toc-btn" id="toc-btn" type="button" aria-controls="toc" aria-label="收起目录" title="收起目录">&laquo;</button>
+<script>
+(function(){
+  var root = document.documentElement, btn = document.getElementById("toc-btn"), KEY = "explainer-toc-off";
+  function set(off){
+    root.classList.toggle("toc-off", off);
+    btn.innerHTML = off ? "&raquo;" : "&laquo;";
+    var t = off ? "展开目录" : "收起目录";
+    btn.setAttribute("aria-label", t); btn.title = t; btn.setAttribute("aria-expanded", String(!off));
+  }
+  var off = false;
+  try { off = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  set(off);
+  btn.addEventListener("click", function(){
+    off = !off; set(off);
+    try { localStorage.setItem(KEY, off ? "1" : "0"); } catch (e) {}
+  });
+})();
+</script>
 <div class="wrap">
 <nav class="toc" id="toc" aria-label="目录">
   <b>总览</b>
