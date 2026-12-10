@@ -66,6 +66,7 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         self._planner_graph = bool(config.get("STUDY_PLANNER_GRAPH", False))
         self._obstacle_cost = float(config.get("STUDY_PLANNER_OBSTACLE_COST", 8.0))
         self._scan_radius = int(config.get("STUDY_PLANNER_SCAN_RADIUS", 0))
+        self._unknown_cost = float(config.get("STUDY_PLANNER_UNKNOWN_COST", 1.5))
 
     def reset(self):
         return self._waypoint_observe(self._map_reset(super().reset()))

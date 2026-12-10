@@ -176,7 +176,7 @@ class WaypointMixin:
                 return 1.0
             if cell in self._obstacle:
                 return getattr(self, "_obstacle_cost", OBSTACLE_COST)
-            return UNKNOWN_COST
+            return getattr(self, "_unknown_cost", UNKNOWN_COST)
 
         edge_cost = getattr(self, "_edge_cost", 0.0)
         if edge_cost > 0:  # STUDY_PLANNER_EDGE_COST (study.spatial_map): depth-marked edges not walked
