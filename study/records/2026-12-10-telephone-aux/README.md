@@ -180,3 +180,12 @@ Replica heard final: 88.56 (14 candidates compared on validation, 4 configuratio
 
 `--level-alphas 0.4 0.55 0.7 0.85 1.0` (range of per-scene alphas on the 9 training scenes; sigma 9.71 unchanged; candidate #15)
 vs the round-11 config: val_telephone 84.4/84.2/84.5 vs 84.7/84.1/84.6, pooled -0.08 [-0.34,+0.18] -> not met, not tested.
+
+## Diagnostic (2026-12-10): fitting the level sigma on training scenes (commit 01b770e) — uninformative, line closed
+
+Round-11 config on the 360 training-scene episodes, per step log p(true source cell) under the full belief for level sigma in
+{0 (no level term), 3..30}: mean -1.382 at 0, -1.468 at 3, -1.388 at 10, -1.383 at 30 (monotone towards "no level term");
+steps >= 6 m: -3.504 for every sigma (mostly the first steps of an episode, before two level readings exist). On training
+scenes the goal heads are in-distribution (3-9 deg bearing error), so the level cue has nothing to add there and the
+training scenes cannot calibrate its weight for unseen layouts. Pre-registered rule asked for sigma* outside [7,13];
+sigma* = 0 only reproduces the round-4 config, so no candidate. The weight would have to be tuned on validation; not done.
