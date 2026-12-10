@@ -292,6 +292,9 @@ a.figlink{display:block}
 <tr><td>1 bumps</td><td>在这个方向 <code>FORWARD</code> 过但没动（撞墙）</td><td>0 或 1，标在被挡住的那个格子上</td></tr>
 <tr><td>2 level</td><td>当时在那个格子听到的响度，减去现在的响度</td><td>dB / 10，截断到 ±3；没去过的格子为 0</td></tr>
 </table></div>
+<p><b>level 通道怎么读。</b>下图是一个真实 Replica test episode（apartment_1，episode 6808）。响度 level = 10·log10(左右声道波形平方的均值)，单位 dB；每走到一个格子，就把当时的 level 记在这个格子上。每一步把整张地图换算一次：格子的值 = (当时记下的 level − 现在的 level) / 10，再截断到 ±3。</p>
+<a class="figlink" href="figs/level_channel.png" target="_blank" rel="noopener"><img class="fig" src="figs/level_channel.png" alt="level 通道示意：每个格子记下的响度，以及 t=16 和 t=30 时网络实际收到的通道" loading="lazy"></a>
+<p>(1) 第 16 步时，格子里记的是 −24 到 −28 dB。(2) 同一时刻网络收到的通道：现在是 −24.4 dB，和走过的路差不多，所以数值都在 −0.3 到 0 之间，等于说“还没明显靠近”。(3) 第 30 步，agent 离声源 2.5 m，现在是 −1.0 dB。旧格子里存的 dB 没有变，但减去的“现在”变了，整条来路一起变成 −0.95 到 −1.75，也就是“身后比这里安静 10–17 dB”，即“我在靠近”。如果走远了，来路会变成正数（橙色）。地图只覆盖周围 13×13 的部分；图中数值直接取自录下来的网络输入 <code>internals["map"][2]</code>。</p>
 <p>这张图只用 agent 自己的经历，不含任何声源信息。它由 <code>MapCNN</code> 读取：Conv 3×3（32 通道）→ Conv 3×3 步长 2（64）→ Conv 3×3 步长 2（64）→ 展平（64×8×8 = 4096）→ Linear → 512。输出和视觉、听觉特征拼成 1536 维，进入 GRU。同时 GRU 从 1 层加到 2 层。</p>
 <div class="box key"><h4>结论</h4><p>Replica unheard 的失败率从 13.7% 降到 4.0%；长路线和绕墙路线上的 SPL 从 55 升到 73。总体 Replica 59.9 → 72.4，MP3D 36.6 → 50.0。</p></div>
 </section>
