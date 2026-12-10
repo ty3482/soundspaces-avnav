@@ -156,3 +156,9 @@ the localisation evidence (stand-alone localiser incl. MP3D scenes; robust/calib
 incl. multi-sound heads), training length (flat 3M-5M), and trajectory shift (none in consistent scenes). What is left needs a
 localiser that models propagation through openings, which the 9 Replica training scenes (few multi-room layouts) cannot
 supervise; out of scope before Dec 22. Replica heard stays at 88.42 (13 candidates compared on validation, tested 3 times).
+
+## Round 10 (2026-12-10): planner cost of never-seen cells (commit 4ea6567) — stopped at step A
+
+`--unknown-cost U` (default 1.5; free/visited 1, obstacle 8). True-goal val seed 101 with edge4 (94.45): U=1.0 +0.34
+[-0.28,+0.97]; U=2.5 -0.56 [-1.22,+0.06]; U=4 -2.42 [-3.39,-1.50]. No U passed the step-A rule -> no full-agent run, not a
+candidate. Monotone: optimism about unseen space is right on balance; dead ends are its price, conservatism costs more.
