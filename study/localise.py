@@ -93,6 +93,10 @@ class BeliefGrid:
         ij = np.arange(-n, n + 1)
         self.gx, self.gz = np.meshgrid(self.origin[0] + ij * cell, self.origin[1] + ij * cell, indexing="ij")
         self.logp = np.zeros_like(self.gx)
+        self.level_model = None  # (alpha, sigma_db, min_dist_m): set_level_model (2026-12-10)
+        self.lev_n = 0.0
+        self.lev_s1 = np.zeros_like(self.gx)
+        self.lev_s2 = np.zeros_like(self.gx)
         self.seen = set()
         self.updates = 0
 
@@ -129,15 +133,44 @@ class BeliefGrid:
         self.logp += kappa * np.cos(np.arctan2(dz, dx) - bearing)
         self.logp -= (np.log1p(dist) - l_hat) ** 2 / (2 * self.sigma ** 2)
 
+    def set_level_model(self, alpha, sigma_db, min_dist_m=0.5):
+        """Level evidence (2026-12-10, evaluate --level-model): every step's broadband level L_i at
+        agent position p_i is modelled as L_i = a - 20 alpha log10(max(|p_i - c|, min_dist)) + N(0,
+        sigma^2) for a source at cell c with unknown source level a. Profiling a out gives
+        log-lik(c) = -(sum_i w_i r_i^2 - (sum_i w_i r_i)^2 / sum_i w_i) / (2 sigma^2), r_i = L_i +
+        20 alpha log10(...), with the belief's decay on the weights w_i. alpha and sigma are fitted
+        on training scenes only (study.records level fit)."""
+        self.level_model = (float(alpha), float(sigma_db), float(min_dist_m))
+
+    def add_level(self, x, z, level):
+        if self.level_model is None:
+            return
+        alpha, _, dmin = self.level_model
+        r = level + 20.0 * alpha * np.log10(np.maximum(np.hypot(self.gx - x, self.gz - z), dmin))
+        if self.decay < 1.0:
+            self.lev_n *= self.decay
+            self.lev_s1 *= self.decay
+            self.lev_s2 *= self.decay
+        self.lev_n += 1.0
+        self.lev_s1 += r
+        self.lev_s2 += r * r
+
+    def posterior_log(self):
+        if self.level_model is None or self.lev_n <= 1.0:
+            return self.logp
+        sigma = self.level_model[1]
+        return self.logp - (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n) / (2.0 * sigma ** 2)
+
     def confidence(self, radius_m=3.0):
         """Posterior mass (softmax of logp over the grid) within radius_m of the maximum."""
-        p = np.exp(self.logp - self.logp.max())
+        lp = self.posterior_log()
+        p = np.exp(lp - lp.max())
         p /= p.sum()
         gx, gz = self.estimate()
         return float(p[np.hypot(self.gx - gx, self.gz - gz) <= radius_m].sum())
 
     def estimate(self):
-        k = np.unravel_index(int(np.argmax(self.logp)), self.logp.shape)
+        k = np.unravel_index(int(np.argmax(self.posterior_log())), self.logp.shape)
         return float(self.gx[k]), float(self.gz[k])
 
     def estimate_median(self, temper=1.0, mass=0.99, max_cells=400):
@@ -145,7 +178,7 @@ class BeliefGrid:
         the cell minimising the expected Euclidean distance to the source under the posterior
         softmax(logp / temper), both restricted to the highest-probability cells holding `mass`
         (at most max_cells). temper > 1 flattens a posterior that sums correlated members' evidence."""
-        lp = self.logp.ravel() / temper
+        lp = self.posterior_log().ravel() / temper
         p = np.exp(lp - lp.max())
         p /= p.sum()
         order = np.argsort(-p)

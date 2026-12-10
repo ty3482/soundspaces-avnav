@@ -86,10 +86,11 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         source position. The source position is privileged: only the true-goal ceiling
         (evaluate --planner true) and per-episode diagnostics read it, never the belief agent."""
         sim = self.habitat_env.sim
-        _, (x, z), heading = self._pose()
+        node, (x, z), heading = self._pose()
         goal = sim.graph.nodes[sim._source_position_index]["point"]
+        # level: broadband level (dB) of the current observation (study.spatial_map.level_db; agent-observable)
         return {"x": x, "z": z, "heading": heading, "origin": list(self._origin), "cell": self._cell,
-                "goal": [float(goal[0]), float(goal[2])]}
+                "goal": [float(goal[0]), float(goal[2])], "level": float(self._levels.get(node, 0.0))}
 
     def planner_action(self, target):
         """Next low-level action (1 forward, 2 left, 3 right) of the map planner
