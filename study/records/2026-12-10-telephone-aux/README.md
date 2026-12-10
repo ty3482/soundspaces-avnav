@@ -196,3 +196,13 @@ Hypothesis: sigma 9.71 underweights the level cue where the goal heads fail. sig
 config, selection on the fixed half A of val_telephone (sha256(scene|episode) even, 750 episode-seeds): sigma 4 -0.84
 [-1.67,-0.13], sigma 6 -0.06 [-0.44,+0.36] -> neither better, stopped before half B; not tested. More level weight hurts:
 where the heads fail (apartment_2) the level law fails too (val R2 0.01-0.04), so the two cues do not rescue each other.
+
+## Diagnostic (2026-12-10): would a path-bearing goal head pay off? (commit c8844d9, privileged, val seed 101) — no
+
+Gate before spending ~30 GPU-hours on retraining the goal head to predict the direction along the walkable path (the doorway
+problem). Round-11 config; while the belief target is > 6 m away, steer instead to the true shortest-path point 4 m ahead with
+N(0, N deg) bearing noise drawn independently per step. N=45 (the offline path head's error beyond 6 m in apartment_2):
+84.73 -> 85.87, +1.14 [-0.08,+2.48] (apartment_2 +3.6, frl_apartment_5 -0.9); N=0 (noiseless path, ceiling): +2.69
+[+1.16,+4.30] (apartment_2 +6.8). Pre-registered rule (N=45 CI lower > 0) not met, and independent per-step noise is
+optimistic (the real heads' errors are systematic and correlated over steps), so a path-bearing head is not trained.
+Even perfect far-range path knowledge is worth ~+2.7 on val; a learnable version with realistic error is not separable from 0.

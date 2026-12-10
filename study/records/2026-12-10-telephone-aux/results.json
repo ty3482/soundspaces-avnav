@@ -2003,5 +2003,16 @@
   },
   "result": "stopped on half A",
   "tested": false
+ },
+ "far_path_sim_diag": {
+  "commit": "c8844d9",
+  "jobs": [
+   30780666,
+   30780667,
+   30780668
+  ],
+  "N45": "+1.14 [-0.08,+2.48]",
+  "N0": "+2.69 [+1.16,+4.30]",
+  "rule": "not met -> no path-bearing head training"
  }
 }
