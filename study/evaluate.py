@@ -176,6 +176,7 @@ AUX_PRED = None  # --aux-diag: the aux goal head's output of the latest decision
 # and every aux distance (acting head and --aux-members) becomes log1p(k * max(expm1(l_hat), 0)) before
 # the belief and the STOP gate read it. 1.0 = unchanged.
 AUX_DIST_SCALE = 1.0
+ROBUST_TABLE = None  # --belief-robust-table: {"path", "sha256"} of the study.robust_fit table in use
 
 
 def _scale_aux(aux):
@@ -482,6 +483,9 @@ def main():
                         help="multiply every aux distance prediction by k (heard sound: k fitted on its validation split)")
     parser.add_argument("--belief-robust", action="store_true",
                         help="heavy-tailed per-step likelihood fitted on Replica val unheard (study.localise.ROBUST_BY_PRED_L)")
+    parser.add_argument("--belief-robust-table", type=Path,
+                        help="with --belief-robust: per-bin parameters from study.robust_fit (JSON) instead of "
+                             "study.localise.ROBUST_BY_PRED_L")
     parser.add_argument("--belief-calibrated", action="store_true",
                         help="distance-dependent kappa and sigma 0.55 (study.localise.KAPPA_BY_PRED_L)")
     parser.add_argument("--belief-confidence", type=float, default=0.0,
@@ -535,6 +539,19 @@ def main():
             parser.error("--aux-distance-scale needs an aux_goal variant")
         global AUX_DIST_SCALE
         AUX_DIST_SCALE = float(args.aux_distance_scale)
+    if args.belief_robust_table:
+        if not args.belief_robust:
+            parser.error("--belief-robust-table needs --belief-robust")
+        import hashlib
+        import study.localise as localise
+        raw = args.belief_robust_table.read_bytes()
+        bins = json.loads(raw)["bins"]
+        localise.ROBUST_BY_PRED_L = tuple(
+            (float("inf") if i == len(bins) - 1 else float(b["hi"]), float(b["kappa"]), float(b["w"]),
+             float(b["sigma"]), float(b["wd"])) for i, b in enumerate(bins))
+        global ROBUST_TABLE
+        ROBUST_TABLE = {"path": str(args.belief_robust_table), "sha256": hashlib.sha256(raw).hexdigest(),
+                        "rows": localise.ROBUST_BY_PRED_L[:-1] + ((None,) + localise.ROBUST_BY_PRED_L[-1][1:],)}
     device = torch.device("cuda:0")
     if args.checkpoint:
         options = {run_options(c) for c in args.checkpoint}
@@ -604,6 +621,7 @@ def main():
                                "belief_confidence": args.belief_confidence,
                                "belief_calibrated": args.belief_calibrated,
                                "belief_robust": args.belief_robust,
+                               "belief_robust_table": ROBUST_TABLE,
                                "aux_members": [str(c) for c in (args.aux_members or [])],
                                "aux_distance_scale": args.aux_distance_scale}
         data["decoding"] = {"sample": bool(args.sample or args.temperature is not None),
