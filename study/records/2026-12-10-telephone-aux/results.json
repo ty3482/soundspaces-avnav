@@ -1607,5 +1607,67 @@
     "temperature": 1.0
    }
   }
+ },
+ "round3_hetero_val": {
+  "commit": "48f4740",
+  "jobs": [
+   30777599,
+   30777600,
+   30777601
+  ],
+  "smoke": 30777598,
+  "arm": "comb + 3 multi-sound aux heads (v100-5m-v1 bin_gru2_map_aux1-{101,202,303}/best.pth) via --aux-hetero, distance scale 1.65",
+  "val_spl_by_seed": {
+   "101": [
+    83.0,
+    81.7
+   ],
+   "202": [
+    82.5,
+    81.3
+   ],
+   "303": [
+    83.2,
+    81.6
+   ]
+  },
+  "pooled_diff_vs_comb": -1.38,
+  "ci95": [
+   -2.11,
+   -0.63
+  ],
+  "rule": "lower bound > 0",
+  "decision": "not met; no test run",
+  "same_trajectory_apartment_2": {
+   "median_bearing_err_deg": {
+    "tel": 82.4,
+    "ms": 67.6,
+    "fused6": 74.4
+   },
+   "r_tel_ms": 0.59,
+   "r_tel_tel": 0.85,
+   "r_ms_ms": 0.81
+  },
+  "other_scenes": "ms heads 4.6-6.2 deg vs tel 1.8-2.9; scaled ms distance ratio 1.27-1.66 (k=1.65 overcorrects outside apartment_2)"
+ },
+ "apartment_2_south_diag": {
+  "val_spl_goal_z_lt_-4.5": {
+   "comb": 35.8,
+   "true_goal": 88.5,
+   "policy_none": 33.1,
+   "n": 171
+  },
+  "val_spl_rest": {
+   "comb": 77.5,
+   "true_goal": 88.9,
+   "policy_none": 67.3,
+   "n": 519
+  },
+  "near_ild_sign_agreement_0.4_2m": {
+   "north_open": 0.99,
+   "north_detour": 0.92,
+   "south_open": 0.81,
+   "south_detour": 0.69
+  }
  }
 }
