@@ -1,6 +1,7 @@
 """Evaluate the matched Replica policies and the released depth checkpoint."""
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -431,6 +432,8 @@ def _planner_override(envs, planner, plans, observations, picks):
                 rec["belief"] = BeliefGrid(pose["origin"], pose["cell"], planner["kappa"], planner["sigma"],
                                            planner["decay"], planner["calibrated"],
                                            planner.get("robust", False))
+                if planner.get("prior"):
+                    rec["belief"].set_prior(planner["prior"]["edges"], planner["prior"]["log_area_density"])
                 if planner.get("level_model"):
                     alpha, sigma = planner["level_model"]
                     rec["belief"].set_level_model(planner.get("level_alphas") or alpha, sigma)
@@ -551,6 +554,8 @@ def main():
                              "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
     parser.add_argument("--level-model", nargs=2, type=float, metavar=("ALPHA", "SIGMA_DB"),
                         help="belief planner: add level evidence (study.localise.BeliefGrid.set_level_model)")
+    parser.add_argument("--belief-prior", type=Path,
+                        help="belief: source-location prior JSON {edges, log_area_density} by distance from the start")
     parser.add_argument("--log-path", action="store_true",
                         help="PRIVILEGED diagnostic: record the true shortest-path points 2 m and 4 m ahead per step")
     parser.add_argument("--far-path-sim", type=float,
@@ -724,7 +729,8 @@ def main():
                 "robust": args.belief_robust, "target": args.belief_target, "temper": args.belief_temper,
                 "max_dist": args.planner_max_dist, "level_model": args.level_model,
                 "level_alphas": args.level_alphas, "level_score": args.level_score,
-                "far_path_sim": args.far_path_sim, "log_path": args.log_path},
+                "far_path_sim": args.far_path_sim, "log_path": args.log_path,
+                "prior": json.loads(args.belief_prior.read_text()) if args.belief_prior else None},
         )
         if args.save_logits:
             torch.save(torch.cat(LOGITS), args.save_logits)
@@ -743,6 +749,8 @@ def main():
                                "belief_target": args.belief_target, "belief_temper": args.belief_temper,
                                "planner_max_dist": args.planner_max_dist,
                                "level_model": args.level_model, "level_alphas": args.level_alphas,
+                               "belief_prior": (str(args.belief_prior), hashlib.sha256(args.belief_prior.read_bytes()).hexdigest())
+                               if args.belief_prior else None,
                                "belief_calibrated": args.belief_calibrated,
                                "belief_robust": args.belief_robust,
                                "belief_robust_table": ROBUST_TABLE,

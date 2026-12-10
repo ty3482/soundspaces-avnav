@@ -161,12 +161,21 @@ class BeliefGrid:
         self.lev_s1 += r
         self.lev_s2 += r * r
 
+    def set_prior(self, edges, log_area_density):
+        """Source-location prior (2026-12-10, evaluate --belief-prior): log density per unit area as a function of the
+        distance from the episode start (= the grid origin), fitted on training episodes only (runs/prior-v1/fit_prior.py).
+        Not decayed: it is added to the posterior at read-out."""
+        r = np.hypot(self.gx - self.origin[0], self.gz - self.origin[1])
+        idx = np.clip(np.searchsorted(np.asarray(edges), r, side="right") - 1, 0, len(log_area_density) - 1)
+        self.prior = np.asarray(log_area_density, dtype=np.float64)[idx]
+
     def posterior_log(self):
+        lp = self.logp if getattr(self, "prior", None) is None else self.logp + self.prior
         if self.level_model is None or self.lev_n <= 1.0:
-            return self.logp
+            return lp
         sigma = self.level_model[1]
         ssr = (self.lev_s2 - self.lev_s1 ** 2 / self.lev_n).min(axis=0)
-        return self.logp - ssr / (2.0 * sigma ** 2)
+        return lp - ssr / (2.0 * sigma ** 2)
 
     def log_scores(self, gx, gz, sigmas):
         """Diagnostic (evaluate --level-score): log posterior probability of the cell nearest the TRUE source
