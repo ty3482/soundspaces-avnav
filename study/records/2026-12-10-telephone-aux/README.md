@@ -93,3 +93,15 @@ Per column vs its current config on validation (3 seeds, pooled episode-paired b
 +1.06 [+0.11,+1.98] -> adopted, test once (test_paired_unheard): 89.77/90.67/90.26 = 90.23 (SR 97.4) vs 89.93, +0.30 [-0.29,+0.93]
 (not separable from noise); MP3D heard +0.62 [-0.20,+1.45] and MP3D unheard +0.59 [-0.50,+1.67] -> not adopted, not tested.
 Talk: ablation figure's last Replica step uses the final config (90.2, +12.2); results slide 90.2, KPI +160% vs AV-Nav.
+
+## Round 7 (2026-12-10): in-place 360° depth scan before paths through unseen cells (commit 30824fd) — rejected on validation
+
+Clean-val breakdown motivated it: planning loss ~4.5 SPL, 99% in 84/434 episodes, growing with distance (optimistic paths
+through unseen cells into dead ends; 90° HFOV). `--scan-radius R`: when the planned path crosses a cell depth never saw, turn in
+place (90° turns: steps, no SPL path length) until all four headings were seen at this cell, unless a fully scanned cell lies
+within Manhattan distance < R. Step A (true-goal val, seed 101, vs edge4 94.45): R=1 +0.41 [-0.24,+1.06]; R=3 +0.97
+[+0.39,+1.58] (SNA 83.0 -> 63.8, steps 23 -> 30); R=6 +0.48 [-0.21,+1.17] -> R=3. Step B (candidate #11 for this column):
+comb + edge4 + scan3 on val_telephone 84.2/83.6/84.0 vs edge4 83.9/84.2/84.3, pooled -0.20 [-0.88,+0.45] -> not met, not tested;
+SNA 72.5 -> 55.6, mean steps 51 -> 62. Per scene: frl_apartment_5 +0.8, room_2 +1.5, apartment_2 -1.1, office_3 -3.1.
+Second time (after round 5) a true-goal planning gain did not transfer: with a wrong belief target the scan spends steps
+around the wrong place, and SR drops slightly (seeds 202/303: 7 new failures vs 4/3 fixed).

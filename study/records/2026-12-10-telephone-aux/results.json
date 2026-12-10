@@ -1790,5 +1790,47 @@
   "mp3d_unheard": {
    "val": "+0.59 [-0.50,+1.67] not adopted"
   }
+ },
+ "round7_scan": {
+  "commit": "30824fd",
+  "snapshot": "runs/diag-decoding-v1/source-replica-30824fd",
+  "stepA_true_goal_val_seed101_vs_edge4_94.45": {
+   "R1": "+0.41 [-0.24,+1.06] SNA 47.4",
+   "R3": "+0.97 [+0.39,+1.58] SNA 63.8 steps 23->30",
+   "R6": "+0.48 [-0.21,+1.17] SNA 68.7",
+   "chosen": 3,
+   "jobs": [
+    30778895,
+    30778896,
+    30778897
+   ],
+   "smoke_worst16": {
+    "job": 30778894,
+    "edge4": 0.716,
+    "scan_r1": 0.726
+   }
+  },
+  "stepB_val": {
+   "jobs": [
+    30778923,
+    30778924,
+    30778925
+   ],
+   "spl": {
+    "101": 84.2,
+    "202": 83.6,
+    "303": 84.0
+   },
+   "edge4": {
+    "101": 83.9,
+    "202": 84.2,
+    "303": 84.3
+   },
+   "pooled_diff": "-0.20 [-0.88,+0.45]",
+   "rule": "not met",
+   "sna": "72.5 -> 55.6 (seed 101)",
+   "candidate_index": 11
+  },
+  "tested": false
  }
 }
