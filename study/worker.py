@@ -65,6 +65,7 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
         # study.localise evaluation options (eval only)
         self._planner_graph = bool(config.get("STUDY_PLANNER_GRAPH", False))
         self._obstacle_cost = float(config.get("STUDY_PLANNER_OBSTACLE_COST", 8.0))
+        self._scan_radius = int(config.get("STUDY_PLANNER_SCAN_RADIUS", 0))
 
     def reset(self):
         return self._waypoint_observe(self._map_reset(super().reset()))
@@ -106,11 +107,33 @@ class MapEvalEnv(WaypointMixin, SpatialMapMixin, EvalEnv):
             nxt = self._plan(here, goal)
         if nxt is None:
             return -1
+        if self._scan_radius > 0 and not self._planner_graph:
+            turn = self._scan_turn(here, heading)
+            if turn is not None:
+                return turn
         want = {(1, 0): 0, (0, 1): 90, (-1, 0): 180, (0, -1): 270}.get((nxt[0] - here[0], nxt[1] - here[1]))
         if want is None:
             return -1
         turn = (want - heading) % 360
         return 1 if turn == 0 else (2 if turn == 270 else 3)
+
+    def _scan_turn(self, here, heading):
+        """STUDY_PLANNER_SCAN_RADIUS R (2026-12-10): before following a planned path that crosses
+        cells the depth map has never seen, turn in place until depth has been seen from all four
+        headings at this cell, unless a fully scanned cell lies within Manhattan distance < R.
+        Turns add steps but no path length. Returns 2 (left) / 3 (right) or None."""
+        known = {self._cell_of(p) for p in self._points.values()} | self._free | self._obstacle
+        if all(c in known for c in self._plan_path[1:]):
+            return None
+        for cell, seen in self._looked.items():
+            if len(seen) == 4 and abs(cell[0] - here[0]) + abs(cell[1] - here[1]) < self._scan_radius:
+                return None
+        unseen = {0, 90, 180, 270} - self._looked.get(here, set())
+        if not unseen:
+            return None
+        if (heading - 90) % 360 in unseen:  # left lowers the pose heading (see the turn rule below)
+            return 2
+        return 3 if (heading + 90) % 360 in unseen else 2
 
     def _graph_next(self, node, target):
         """Next cell on a shortest path over the simulator's navigation graph from node to the

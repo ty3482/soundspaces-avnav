@@ -186,10 +186,16 @@ class WaypointMixin:
 
         best = {start: 0.0}
         first = {start: None}
+        prev = {start: None}
         heap = [(0.0, start)]
         while heap:
             d, cell = heapq.heappop(heap)
             if cell == goal:
+                path, c = [], cell
+                while c is not None:
+                    path.append(c)
+                    c = prev[c]
+                self._plan_path = path[::-1]  # start .. goal (read by worker.planner_action's scan)
                 return first[cell]
             if d > best.get(cell, float("inf")):
                 continue
@@ -205,6 +211,7 @@ class WaypointMixin:
                 if nd < best.get(nxt, float("inf")):
                     best[nxt] = nd
                     first[nxt] = nxt if cell == start else first[cell]
+                    prev[nxt] = cell
                     heapq.heappush(heap, (nd, nxt))
         return None
 

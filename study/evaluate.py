@@ -499,6 +499,9 @@ def main():
                         help="remove STOP while the source distance estimate exceeds this many metres")
     parser.add_argument("--stop-gate-source", choices=("aux", "true"), default="aux",
                         help="aux: the aux head's distance; true: privileged distance (ceiling only)")
+    parser.add_argument("--scan-radius", type=int, default=0,
+                        help="map planner: turn in place to see all four headings before a path through unseen "
+                             "cells, unless a scanned cell is within Manhattan distance < R cells (0 = off)")
     parser.add_argument("--engage-after", type=int, default=0,
                         help="planner may act only after this many steps of the episode (study.localise)")
     parser.add_argument("--belief-decay", type=float, default=1.0)
@@ -547,6 +550,7 @@ def main():
         config.STUDY_PLANNER_OBSTACLE_RADIUS = args.obstacle_radius
         config.STUDY_PLANNER_OBSTACLE_COST = args.obstacle_cost
         config.STUDY_PLANNER_EDGE_COST = args.edge_cost
+        config.STUDY_PLANNER_SCAN_RADIUS = args.scan_radius
         if args.edge_strong:
             if not args.edge_cost > 0:
                 parser.error("--edge-strong needs --edge-cost")
@@ -665,6 +669,7 @@ def main():
                                "planner_depth": True, "planner_graph": bool(args.planner_graph),
                                "obstacle_radius": args.obstacle_radius, "obstacle_cost": args.obstacle_cost,
                                "edge_cost": args.edge_cost, "edge_strong": args.edge_strong,
+                               "scan_radius": args.scan_radius,
                                "engage_after": args.engage_after, "decay": args.belief_decay,
                                "belief_confidence": args.belief_confidence,
                                "belief_calibrated": args.belief_calibrated,

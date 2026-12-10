@@ -112,6 +112,7 @@ class SpatialMapMixin:
         self._visits, self._levels, self._points, self._bumps = {}, {}, {}, set()
         self._obstacle, self._free = set(), set()
         self._edges_seen, self._traversed = {}, set()  # edge -> max obstacle points in one frame
+        self._looked = {}  # cell -> headings (0/90/180/270) the agent has seen depth from there
         self._origin = self._pose()[1]
         return self._map_record(observations)
 
@@ -137,6 +138,7 @@ class SpatialMapMixin:
         self._levels[node] = level
         if self._map_depth or self._plan_depth:
             self._project_depth(observations["depth"], point, heading)
+            self._looked.setdefault(self._world_cell(*point), set()).add(int(round(heading / 90.0)) * 90 % 360)
         observations = dict(observations)
         observations[KEY] = self._render(point, heading, level)
         return observations
