@@ -1,0 +1,22 @@
+\section{Limitations and Conclusion}
+\label{sec:limits}
+
+\paragraph{Limitations.}
+Our analysis of failures used test episodes.
+No setting was tuned on them, but they guided what we tried next.
+The map, the belief and the planner assume perfect odometry, which a real robot does not have, and since AV-Nav does not receive its position, part of the gain from the map may come from this extra information.
+We did not test the controller without the earlier fixes, so we cannot say whether the final agent still needs all of them.
+Finally, we only tested pretrained encoders with frozen weights, and all agents were trained for 5M steps, fewer than the original AV-Nav.
+
+\paragraph{Conclusion.}
+We asked which part of AV-Nav limits it.
+It was none of the parts that we first suspected: stronger encoders and a stronger memory did not help.
+What helped was to look at how the agent fails.
+It first needed cues that carry over to new sounds, then an explicit record of where it had been, and finally a plan for getting to a source that it could already hear.
+In each case, the answer was not a larger network but giving the agent something that it had failed to learn by itself.
+
+\section*{Team Contributions}
+Both members discussed the ideas, downloaded the MP3D data and directed the coding agents, which set up the Replica data and wrote the code.
+Tianyu He (th3482) oversaw most of the experiments, and Chuyang Chen (cc6946) validated the results.
+Both reviewed all results and drafted the report together.
+Our use of AI agents is described in \cref{app:agentlog}.

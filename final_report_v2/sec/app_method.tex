@@ -1,0 +1,75 @@
+\section{Method Details}
+\label{app:method}
+
+\subsection{Training}
+All agents use the PPO settings of AV-Nav: 5 parallel environments, rollouts of 150 steps, 4 epochs per update, clipping at 0.1, a learning rate of $2.5\times10^{-4}$ that decays linearly, discount 0.99 and GAE~\cite{schulman2016gae} with 0.95.
+The reward is $+1$ per metre of progress towards the source along the shortest path, $+10$ for stopping at the source and $-0.01$ per step.
+Only the entropy bonus differs, and only on MP3D (\cref{app:entropy}).
+
+On MP3D we leave out one training scene, whose official audio file is corrupt; it holds 0.4\% of the training episodes.
+
+For unheard sounds on Replica, AV-Nav was trained on A100 GPUs and our other agents on V100 GPUs, which can affect the result slightly.
+This does not explain the gain from the binaural cues: when both agents are trained on A100, the gain is larger, 19.5 SPL instead of 17.3.
+
+\subsection{Network}
+\Cref{tab:arch} lists all parts of the final network.
+The agent hears one second of sound at every step.
+
+\paragraph{Binaural cues.}
+The 24 bands are spaced logarithmically from 100\,Hz to 16\,kHz on Replica and to 7.6\,kHz on MP3D, where the audio is sampled at 16\,kHz.
+Each band gives five numbers: the level difference between the ears, its standard deviation over time, the coherence, and the cosine and sine of the phase difference.
+
+\paragraph{Map.}
+The map is rotated so that the agent always faces up.
+Its three channels hold the logarithm of the number of steps spent in each cell, a mark on cells that the agent tried to enter but could not, and the difference in sound level in dB.
+
+\paragraph{Goal head.}
+The head predicts $\log(1+d)$, $\cos b$ and $\sin b$ for the distance $d$ and bearing $b$ of the source.
+Its squared error is added to the PPO loss with weight 1.
+
+\input{tables/tab_arch}
+
+\subsection{Controller}
+\label{app:controller}
+\Cref{tab:controller} lists the settings, all chosen on validation or fixed in advance, before any test run.
+We compared about 20 settings on MP3D, 10 on Replica for unheard sounds and 19 for the heard sound.
+The belief covers all grid cells within 60\,m of the start.
+A prediction is added only when the agent is in a new position or faces a new direction, so standing still does not count as new evidence.
+
+For the floor plan, every fourth pixel of the depth image is projected into the grid.
+Points 0.25 to 1.5\,m above the floor count as obstacles, and points on the floor mark free space.
+An obstacle point blocks a cell only if it lies close to the centre of the cell, because walls often run along its edge.
+The planner may still cross an obstacle cell at a high cost, in case it was marked by mistake.
+A move that failed is never planned again.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rr@{}}
+\toprule
+Setting & Replica & MP3D \\
+\midrule
+Grid cell                                & 0.5\,m & 1\,m \\
+Handover distance                        & 0.5\,m & 3\,m \\
+Steps before the controller starts       & 0 & 20 \\
+Fading $\gamma$                          & 0.85 & 0.85 \\
+Sharpness $\kappa$, $\sigma$             & see text & 3, 0.5 \\
+Cost of a cell: free / unseen / obstacle & \multicolumn{2}{c}{1 / 1.5 / 8} \\
+Extra cost of a wall edge                & 4 & -- \\
+Goal heads combined                      & 3 & 1 \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Controller settings.} --: not used.}
+\label{tab:controller}
+\end{table}
+
+\subsection{Additions on Replica}
+\label{app:replica}
+The controller on Replica has four additions, and a fifth for the heard sound.
+\begin{itemize}\itemsep1pt
+\item \emph{Tolerance for wrong predictions.} In unseen Replica scenes, the predicted bearing is sometimes far off. We replace the two terms of \cref{eq:belief} by mixtures that allow for such outliers, so that one wrong prediction cannot rule out the true cell. The mixtures were fitted on validation episodes.
+\item \emph{Three goal heads.} The predictions of the agents trained with the other two seeds are added to the belief as further evidence. The three runs reported for the full agent on Replica therefore share their goal heads and are not fully independent.
+\item \emph{No early stop.} The policy cannot stop while the goal head predicts that the source is more than 0.5\,m away.
+\item \emph{Wall-edge cost.} Many walls stand between two cells rather than inside one, and the floor plan misses them. When the depth image shows an obstacle between two neighbouring cells, moving between them costs 4 more. This adds 1.1 SPL for the heard sound and 0.3 for unheard sounds, the latter within noise.
+\item \emph{Sound level} (heard sound only). Sound gets quieter with distance. The controller compares how loud the sound was at the places visited so far with how loud it should have been for each possible source cell. The rate at which the level falls was fitted on training scenes. This adds 0.1 SPL, which is within noise.
+\end{itemize}
+The simpler controller with a single model, mentioned in \cref{sec:method}, uses \cref{eq:belief} with $\kappa=3$ and $\sigma=0.5$, a handover distance of 1\,m and the rule against early stops, but none of the other additions.

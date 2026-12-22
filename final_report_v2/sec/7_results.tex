@@ -1,0 +1,21 @@
+\section{Results}
+\label{sec:results}
+\paragraph{Unheard sounds.}
+\Cref{tab:main} compares our agent with published ones.
+On sounds that never occur in training, it reaches 90.2 SPL on Replica and 78.1 on MP3D, about 26 points above the best published agent on both.
+It finds the source in more than 97\% of episodes.
+Even before the controller is added, our agent is ahead of every published agent on these sounds (\cref{fig:analysis}a).
+
+\paragraph{Heard sound.}
+With the telephone ring, used for both training and testing, our agent has the best score on MP3D (77.2, against 73.7).
+On Replica it is just below the best (88.6, against 89.2), although it finds the source in 99.9\% of episodes; what it loses is path length.
+The gain over earlier work is much smaller here than on unheard sounds, as we would expect if hearing new sounds was the first bottleneck.
+\Cref{app:heard} shows the contribution of each step.
+
+\paragraph{How fair is the comparison?}
+Published scores come from other code and training budgets, so small differences mean little.
+The table lists AV-Nav twice for this reason: once as published, and once trained by us for the same 5M steps as our agents.
+Beyond that, our agent has three advantages.
+First, on Replica it combines the goal heads of three models; with one model it scores 87.7, which is still far ahead.
+Second, its goal head is trained with the true position of the source, which not every agent uses.
+Third, on MP3D, part of the lead may come from tuning the entropy bonus, which earlier work may not have done (\cref{app:entropy}).

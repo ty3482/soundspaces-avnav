@@ -1,0 +1,121 @@
+%% This file contains a number of tweaks that are typically applied to the main document.
+%% They are not enabled by default, but can be enabled by uncommenting the relevant lines.
+
+
+%%
+%% Official support for 2-column teaser figure
+%%
+\usepackage{cuted} %< for strip environment
+
+%%
+%% For auto-referencing of figures (see fig/teaser.tex and \label{} therein) 
+%%
+\usepackage{currfile} %< for \currfilebase macro
+
+%%
+%% caption and (global) spacing overrides
+%%
+\usepackage{caption} %< for "\captionof" commands (teaser)
+% \setlength{\abovecaptionskip}{.5em} % space above caption
+% \setlength{\belowcaptionskip}{1em} % space below caption
+
+%%
+%% Inline annotations; for predefined colors, refer to "dvipsnames" in the xcolor package:
+%% https://tinyurl.com/overleaf-colors
+%%
+\newcommand{\red}[1]{{\color{red}#1}}
+\newcommand{\todo}[1]{{\color{red}#1}}
+\newcommand{\TODO}[1]{\textbf{\color{red}[TODO: #1]}}
+%%
+%% Disable for camera ready / submission by uncommenting these lines:
+%%
+% \renewcommand{\TODO}[1]{}
+% \renewcommand{\todo}[1]{#1}
+
+%%
+%% Work harder in optimizing text layout. Typically shrinks text by 1/6 of page, enable
+%% it at the very end of the writing process, when you are just above the page limit.
+%%
+% \usepackage{microtype}
+
+%%
+%% Fine-tune paragraph spacing.
+%%
+% \renewcommand{\paragraph}[1]{\vspace{.5em}\noindent\textbf{#1.}}
+
+%%
+%% Globally adjusts space between figure and caption.
+%%
+% \setlength{\abovecaptionskip}{.5em}
+
+%%
+%% Allows "the use of \paper to refer to the project name"
+%% with automatic management of space at the end of the word.
+%%
+% \usepackage{xspace}
+% \newcommand{\paper}{ProjectName\xspace}
+
+%%
+%% Commonly used math definitions.
+%%
+% \DeclareMathOperator*{\argmin}{arg\,min}
+% \DeclareMathOperator*{\argmax}{arg\,max}
+
+%%
+%% Tighten underline.
+%%
+% \usepackage{soul}
+% \setuldepth{foobar}
+
+%%
+%% Fix misplaced line numbers with lineno v5.7/v5.8 (Feb 2026, e.g. early TeX Live 2026 installs).
+%% These versions write the column tag outside the column box, so line numbers end up on the
+%% wrong side of the column. This backports the fix from lineno v5.9 and does nothing for other
+%% lineno versions or in camera-ready mode. Updating TeX Live (tlmgr update --all) also fixes it.
+%%
+\makeatletter
+\@ifpackageloaded{lineno}{\ifdefined\IfFormatAtLeastTF\IfFormatAtLeastTF{2025-06-01}{%
+  \@ifpackagelater{lineno}{2026/03/08}{}{\@ifpackagelater{lineno}{2026/02/16}{%
+    \RemoveFromHook{build/column/before}[lineno]%
+    \AddToHook{build/column/after}{%
+      \setbox\@outputbox\vbox to\ht\@outputbox{%
+        \boxmaxdepth\@maxdepth
+        \protected@write\@auxout{}{%
+          \string\def\string\@LN@column{\if@firstcolumn1\else2\fi}}%
+        \unvbox\@outputbox}}%
+  }{}}}{}\fi}{}
+\makeatother
+
+%% ---- report styling ----
+\usepackage{colortbl}
+\definecolor{oursblue}{HTML}{2f6fb5}
+\definecolor{gaingreen}{HTML}{3d8b5f}
+\definecolor{lossred}{HTML}{c0392b}
+\definecolor{mutegrey}{HTML}{8d867a}
+\definecolor{rowshade}{HTML}{eef3f9}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{2pt plus 1pt minus 1pt}{-0.5em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\newcommand{\sr}[1]{\,{\scriptsize\color{mutegrey}#1}}
+\newcommand{\gain}[1]{{\scriptsize\color{gaingreen}#1}}
+\newcommand{\nz}[1]{{\scriptsize\color{mutegrey}#1}}
+\newcommand{\loss}[1]{{\scriptsize\color{lossred}#1}}
+\newcommand{\figorpending}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}{\fbox{\parbox{0.9#2}{\centering\detokenize{#1} pending\vspace{2cm}}}}}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+% table helpers (deltas in the same size as the numbers, coloured by significance)
+\newcommand{\dg}[1]{\textcolor{gaingreen}{#1}}
+\newcommand{\dl}[1]{\textcolor{lossred}{#1}}
+\newcommand{\dn}[1]{\textcolor{mutegrey}{#1}}
+\newcommand{\grp}[1]{\textit{\textcolor{mutegrey}{#1}}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\secbest}[1]{\underline{#1}}
+% first / last cell of a shaded row: keep the shading flush with the rules of a table that uses @{} at both ends
+\newcommand{\hlfirst}[1]{\multicolumn{1}{@{}>{\columncolor{rowshade}[0pt][\tabcolsep]}l}{#1}}
+\newcommand{\hllast}[2]{\multicolumn{1}{>{\columncolor{rowshade}[\tabcolsep][0pt]}#1@{}}{#2}}
+% file paths (\path) may break at / . - but are never letter-spaced
+\AtBeginDocument{\Urlmuskip=0mu\relax}
+% ---- v2 drafting helper: grey planning notes, remove before submission ----
+\newenvironment{plan}{\par\color{mutegrey}\footnotesize\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}{\end{itemize}}

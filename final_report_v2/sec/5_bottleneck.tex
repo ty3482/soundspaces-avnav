@@ -1,0 +1,56 @@
+\section{Hearing and Memory}
+\label{sec:bottleneck}
+We now let the failures choose the next change.
+Each round starts from what still goes wrong, looks for the cause, and fixes it.
+\Cref{tab:ladder} tracks the score, and \cref{fig:method} shows where each fix ends up in the final agent.
+\input{tables/tab_ladder_unheard}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_method.pdf}
+\caption{\textbf{The final agent.} The learned policy (blue) hears and remembers. The controller (green, right) turns its goal predictions into a belief over source positions, plans on the agent's own map, and hands the final approach back to the policy. Binaural cues: \cref{sec:hearing}; spatial map: \cref{sec:memory}; goal head and controller: \cref{sec:planning}.}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Hearing: the agent only knows its training sounds}
+\label{sec:hearing}
+AV-Nav fails in 32\% of the unheard Replica episodes, most often by stopping in the wrong place.
+When we replay the same episodes with sounds from the training set, it fails in only 20\%.
+The scenes, start positions and source positions are identical, so the difference must come from what the agent hears.
+
+To see what goes wrong, we freeze AV-Nav's audio CNN and train a linear probe to predict the distance to the source from its features.
+Trained on the training sounds, the probe works well for those sounds in new episodes ($R^2\approx0.8$), but for unheard sounds it does worse than always guessing the average ($R^2<0$).
+The features do encode where the source is, but in a way that is tied to the training sounds.
+
+We therefore replace the spectrogram CNN with cues that depend as little as possible on the sound itself.
+In a given frequency band, the signal at each ear is roughly the source sound multiplied by the response of the room to that ear.
+Comparing the two ears cancels the source and leaves the effect of the room and of the agent's position in it.
+In each of 24 bands we compute the level difference between the ears, how much it varies over time, the phase difference, and the coherence, which measures how similar the two signals are and drops as reverberation takes over with distance.
+A small MLP turns these \emph{binaural cues} into the audio feature (details in \cref{app:method}).
+
+The cues add 17.3 SPL on Replica and 13.4 on MP3D.
+On Replica the gap between training and unheard sounds disappears (59.7 and 59.9 SPL), so the agent now hears new sounds as well as familiar ones.
+Yet it still fails in more than a third of the MP3D episodes.
+
+\subsection{Memory: the agent forgets where it has been}
+\label{sec:memory}
+The agent now hears well, but it wanders.
+On Replica, most of the score it still loses comes from detours on the way to the source and from episodes where it loops until its 500 steps run out (\cref{app:failures}).
+This looks like a memory problem: the agent does not seem to know where it has already been.
+
+A more powerful memory is not the answer, since replacing the GRU with a Transformer did not help (\cref{sec:modern}).
+The difficulty may be less how much the memory can hold than what the agent must learn to put in it.
+From reward alone, it has to discover that past positions matter, and how to track them.
+We therefore give it this information explicitly.
+The agent keeps a small map centred on itself, a grid of $31\times31$ cells (0.5\,m wide on Replica, 1\,m on MP3D) that is updated at every step.
+It records three things for each cell: how long the agent has stayed there, whether it was blocked when moving forward, and how loud the sound was there compared with now.
+The map never uses the source position.
+Like earlier map-based agents~\cite{chen2021waypoints}, we assume perfect odometry: the agent always knows exactly how far it has moved and turned.
+A small CNN reads the map, and its output joins the audio and visual features as input to the GRU.
+
+Together with a second GRU layer, the map adds 12.4 SPL on Replica and 13.4 on MP3D.
+When the two are tested separately, most of the gain comes from the map (\cref{app:failures}).
+On MP3D we also lower the entropy bonus, a training setting that rewards random actions; the policy then wastes fewer steps, which adds another 15.3 SPL (\cref{app:entropy}).
+
+The agent now reaches the source in 92\% of the Replica episodes and 81\% of the MP3D ones.
+In nearly all of the remaining MP3D failures, time runs out.
+These failures concentrate in episodes where the \emph{route}, the shortest path from the start to the source, is long and bends around walls.

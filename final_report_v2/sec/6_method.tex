@@ -1,0 +1,77 @@
+\section{Planning: Localise, Then Plan}
+\label{sec:method}
+\label{sec:planning}
+\paragraph{A direction is not a route.}
+On MP3D routes longer than 20\,m with unheard sounds, the agent of \cref{sec:memory} succeeds in 93\% of episodes when the route is nearly straight, but in only 32\% when it is strongly bent.%
+\footnote{Bend is the length of the route divided by the straight-line distance between start and source: below 1.3 is nearly straight, above 1.8 strongly bent.}
+In the failed episodes, it circles near the start.
+Hearing tells it which way the source lies, but when a wall is in between, that is not the way to go.
+In fact, even an agent that is told the exact position of the source scores poorly on bent routes (\cref{app:exactgoal}).
+Planning on a map helps.
+We can see this in the heard setting, where we tested the released model of AV-WaN~\cite{chen2021waypoints}, which plans on a map: it succeeds in 79\% of the long, strongly bent episodes, while our agent trained for the heard sound succeeds in only 29\%.
+
+\paragraph{Can we do what AV-WaN does?}
+AV-WaN handles bent routes by learning to choose \emph{waypoints}, intermediate targets a short walk away, and letting a planner walk to each one.
+The obvious next step is to give our agent the same ability, so we trained it to choose waypoints too.
+This did not work: in the heard setting, its score fell from 64.4 to 36.6 SPL.
+The planner was not to blame, since with ideal waypoints, chosen by the simulator, which knows the building and the source, it reached 80.9 on validation.
+Walking to a target is easy; what our agent failed to learn is which target to choose.
+
+\paragraph{The source itself is the target.}
+There is one target that our agent does not need to learn to choose: the source, which it can already hear.
+Gan et al.~\cite{gan2020look} had this idea before us, but their agent did poorly on new sounds, which ours can now hear.
+We turn it into two additions to the agent (\cref{fig:method}).
+A \emph{goal head} predicts where the source is.
+A \emph{controller} uses these predictions to localise the source, and plans a path to it.
+The controller is not learned, and it changes who is in charge: far from the source, it chooses the agent's actions instead of the learned policy, which only takes over for the final approach.
+
+\input{tables/tab_main}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_analysis.pdf}
+\caption{\textbf{Where the gains come from} (unheard sounds, test). (a)~SPL as each bottleneck is fixed, as in \cref{tab:ladder}; small dots are single seeds, and dashed lines mark the best published scores. (b)~MP3D success by route length: the controller removes the drop on long routes. (c)~The estimate of the source improves as the agent moves.}
+\label{fig:analysis}
+\end{figure*}
+\paragraph{Goal head.}
+A linear layer on the GRU state predicts the straight-line distance $\hat d$ to the source and its bearing $\hat b$, the angle between the direction the agent is facing and the direction of the source.
+It is trained together with the policy, using the true position of the source as the label.
+This position is only used in training; at test time the agent has to rely on its predictions.
+The goal head alone brings no clear gain (\cref{tab:ladder}); its purpose is to feed the controller.
+
+\paragraph{Localise.}
+One prediction is noisy, but predictions made from different places narrow down the source, like bearings taken on a landmark.
+The controller keeps a grid of possible source positions with a score $B_t(c)$ for each cell $c$, which we call the \emph{belief}.
+Each time the agent moves or turns, a new prediction updates all cells:
+\begin{equation}
+\begin{aligned}
+B_t(c) = {}& \gamma B_{t-1}(c) + \kappa\cos\!\big(\hat b_t-\beta_t(c)\big)\\
+& - \tfrac{1}{2\sigma^2}\big(\log(1{+}\hat d_t)-\log(1{+}r_t(c))\big)^2 ,
+\end{aligned}
+\label{eq:belief}
+\end{equation}
+where $\beta_t(c)$ and $r_t(c)$ are the bearing and distance of the cell from the agent.
+The cosine favours cells in the predicted direction, the last term favours cells at the predicted distance, and $\gamma<1$ lets old predictions fade.
+The cell with the highest score is the estimated position of the source.
+
+\paragraph{Then plan.}
+To walk to the estimated source, the controller needs to know where the walls are.
+It builds a floor plan as the agent moves, separate from the map of \cref{sec:memory}: each depth image shows how far away the surfaces in view are, so the controller can mark the grid cells in front of the agent as floor or obstacle.
+On this floor plan it computes the shortest path from the agent to the estimated source with Dijkstra's algorithm, and the agent takes the first step along it.
+Both the floor plan and the estimate change as the agent moves, so the path is computed again at every step.
+At first most of the building is unseen.
+The controller assumes that unseen cells can be crossed, and if a wall turns up there, the next path leads around it.
+
+\paragraph{Hand over.}
+The controller stays in charge until the agent is close to the estimated source, within 3\,m on MP3D and 0.5\,m on Replica.
+From there the learned policy chooses the actions, as in \cref{sec:memory}, and decides when to stop.
+If the estimate then moves further away, the controller takes over again.
+
+\paragraph{The agent now finds its way.}
+Using the same trained models, the controller adds 12.2 SPL on Replica and 12.9 on MP3D.
+On MP3D, where the failures were concentrated on long and bent routes, the share of failed episodes falls from 20\% to 2\%.
+On routes longer than 30\,m, success rises from 51\% to 97\% (\cref{fig:analysis}b).
+The estimate of the source also improves along the way, from an average error of 10.2\,m at the start of an MP3D episode to 0.6\,m at the end (\cref{fig:analysis}c).
+
+On Replica, the controller has some additional refinements (\cref{app:replica}).
+Most importantly, it combines the goal heads of three separately trained models.
+With a single model and a simpler controller, the agent scores 87.7 instead of 90.2.

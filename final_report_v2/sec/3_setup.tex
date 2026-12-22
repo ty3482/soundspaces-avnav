@@ -1,0 +1,35 @@
+\section{Evaluation Setup}
+\label{sec:setup}
+
+\input{tables/tab_modern}
+\paragraph{Data.}
+We use Replica and Matterport3D (MP3D), and train separate agents on each.
+Their scenes are split into 9 for training, 4 for validation and 5 for testing on Replica, and 56, 10 and 12 on MP3D, so the agent is always tested in buildings it has not seen (one MP3D training scene is left out, \cref{app:method}).
+Each episode specifies a scene, a start position, a source position and a sound.
+SoundSpaces provides about 0.1M training episodes on Replica and 2M on MP3D~\cite{chen2020soundspaces}; we validate on 500 episodes and test on 1{,}000 for each dataset.
+
+SoundSpaces defines two settings, which differ in the sounds their episodes use.
+In the \emph{unheard} setting, our main focus, training episodes draw on 73 sounds and test episodes on 18 different ones.
+In the \emph{heard} setting, every episode uses the same telephone ring.
+The release is missing one file, the unheard test episodes for Replica.
+We rebuild it by taking the scenes and positions of the heard test episodes and giving each a random unheard sound, with a fixed seed so that all our agents face the same episodes.
+
+\paragraph{Metrics.}
+Our main metric is success weighted by path length (SPL)~\cite{anderson2018evaluation}, on a 0--100 scale.
+A failed episode scores 0, and a successful one scores the ratio of the shortest path to the path taken, so detours cost points even when the agent arrives.
+We also report the success rate (SR), the percentage of episodes in which the agent stops at the source within 500 steps.
+
+\paragraph{Protocol.}
+We change one component of the agent, or of its training, at a time and measure the change in performance.
+Every agent is trained for 5M steps, at least three times with different random seeds, and we report the average score.
+At test time, the agent samples each action from the probabilities given by its policy, as in SoundSpaces.
+Always taking the most likely action instead often traps the agent in a loop until its steps run out (\cref{app:sampling}).
+All results in the main text use sampling.
+We select checkpoints and hyperparameters on the validation episodes, and run each selected agent on the test episodes once per seed.
+
+\paragraph{Comparison with published agents.}
+We retrain only AV-Nav, which is the baseline for all our gains; scores of other agents are copied from their papers.
+This is fair only if our evaluation matches theirs, so we also tested models released by the authors, without retraining them.
+We tested AV-Nav on Replica with heard and with unheard sounds and on MP3D with heard sounds, and AV-WaN on MP3D with heard sounds.
+All four scores are within 4 SPL of the published ones.
+On our rebuilt unheard episodes for Replica, the released AV-Nav model scores 35.4, against 34.7 in its paper, which suggests that these episodes are comparable to the official ones.

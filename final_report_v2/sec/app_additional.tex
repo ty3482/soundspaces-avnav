@@ -1,0 +1,105 @@
+\section{Additional Results}
+\label{app:additional}
+
+\subsection{What limits the agent once it hears well}
+\label{app:failures}
+\Cref{sec:memory} says that the agent with binaural cues wanders.
+\Cref{tab:failures} gives the evidence, measured on Replica with unheard sounds at temperature 0.5.
+The agent with binaural cues scores 70.8, about 29 points below a perfect score.
+Of these, 15.0 are lost to detours in episodes that succeed and 7.9 to episodes that run out of steps; only 5.7 are lost to stopping in the wrong place.
+
+The table also separates the two changes made in \cref{sec:memory}.
+The map alone adds 9.7 SPL, which is statistically clear, and removes most of the timeouts.
+The second GRU layer adds a further 1.6, which is within seed noise.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rrr@{}}
+\toprule
+Agent & SPL & Failures & Timeouts \\
+\midrule
+Binaural cues          & 70.8 & 13.7 & 7.9 \\
++ map                  & 80.5 & 4.0  & 1.7 \\
++ second GRU layer     & 82.1 & --   & -- \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Effect of the map and of the second GRU layer} (Replica, unheard sounds, temperature 0.5). Failures and timeouts in \% of episodes; --: not recorded.}
+\label{tab:failures}
+\end{table}
+
+\subsection{The entropy bonus is not a fourth bottleneck}
+\label{app:entropy}
+During training, PPO adds a reward for acting randomly, called the entropy bonus, to keep the agent exploring.
+AV-Nav sets its weight to 0.20.
+On MP3D, every reduction down to 0.02 raises validation SPL, so we use 0.02 (\cref{tab:entropy}).
+On Replica it makes no difference on validation (64.0 with 0.10, 63.7 with 0.20), so we keep the default.
+
+This gain does not mean that the agent navigates better.
+A policy trained with a large bonus stays random, and because we sample its actions, it wastes steps.
+Making it less random at test time has nearly the same effect without retraining: at a temperature of 0.3, chosen on validation, the default agent scores 64.6, against 65.3 for the retrained one at temperature 1.
+We use the smaller bonus because it gives this benefit under our standard protocol.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rr@{}}
+\toprule
+Entropy bonus & Validation & Test \\
+\midrule
+0.20 (default)   & 47.3 & 50.0 \\
+0.10             & 55.2 & 59.3 \\
+0.05             & 59.7 & 63.1 \\
+0.02 (ours)      & \best{62.0} & \best{65.3} \\
+0.01             & \best{62.0} & -- \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Entropy bonus} (SPL, MP3D, unheard sounds, 3 seeds) for the agent with binaural cues, map and second GRU layer. The tie between 0.02 and 0.01 was broken towards the default; 0.01 was not tested.}
+\label{tab:entropy}
+\end{table}
+
+\subsection{Knowing where the source is does not give the route}
+\label{app:exactgoal}
+\Cref{sec:planning} argues that finding the way is a separate problem from finding the source.
+To test this, we trained AV-Nav on Replica with the exact distance and direction of the source at every step in place of audio.
+This input is the same whether or not a wall stands in between, so it says nothing about the way there.
+If knowing where the source is were enough, this agent should do well.
+
+At temperature 0.5, it scores only 51.5 SPL, and 17.8 on routes with a bend above 1.6 (as defined in \cref{sec:planning}).
+The position of the source is therefore not enough by itself; the agent also needs to know how the building is laid out, which is what the planner's map provides.
+We do not compare this agent with those that listen, because audio carries more than the position: its reflections also depend on the building.
+
+\subsection{Results on the heard sound}
+\label{app:heard}
+\Cref{tab:heardladder} repeats \cref{tab:ladder} with agents trained and tested on the telephone ring.
+From top to bottom, the rows are:
+\begin{itemize}\itemsep1pt
+\item \emph{Cues replace the spectrogram; map; 2-layer GRU.} This is the agent of \cref{sec:memory}, with its hearing and memory changes added together. It improves on AV-Nav on MP3D but scores 3.3 lower on Replica.
+\item \emph{Spectrogram added back.} The agent now receives both the spectrogram and the binaural cues. When the sound is always the same, its loudness and spectrum also help to locate the source, and the cues alone leave them out. This step is only needed for the heard sound.
+\item \emph{Lower entropy bonus.} As for unheard sounds, 0.02 instead of 0.20 on MP3D only.
+\item \emph{Goal head, policy alone.} The network also learns to predict the source position, but nothing uses the prediction yet. On Replica this lowers the score.
+\item \emph{Localise, then plan.} The controller of \cref{sec:planning} uses these predictions, which gives the largest gain on both datasets. On Replica it includes the first three additions of \cref{app:replica}.
+\item \emph{Wall-edge cost} and \emph{sound level.} The last two additions of \cref{app:replica}, used on Replica only.
+\end{itemize}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rl rl@{}}
+\toprule
+& \multicolumn{2}{c}{Replica} & \multicolumn{2}{c}{MP3D} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Agent & SPL & $\Delta$ & SPL & $\Delta$ \\
+\midrule
+AV-Nav (retrained)          & 74.5 &                      & 44.7 & \\
+Cues replace spectrogram;    & & & & \\
+\quad map; 2-layer GRU      & 71.2 & $-$3.3$^\dagger$ & 50.9 & \dg{+6.2$^\ast$} \\
++ spectrogram added back      & 82.1 & \dg{+10.9$^\ast$}   & 56.0 & \dg{+5.2$^\ast$} \\
++ lower entropy bonus       & 82.1 & \dn{--}            & 64.4 & \dg{+8.4$^\ast$} \\
++ goal head, policy alone   & 75.4 & \dl{$-$6.6$^\ast$}  & 64.4 & \dn{+0.1} \\
++ localise, then plan       & 87.3 & \dg{+11.8$^\ast$}   & \best{77.2} & \dg{+12.8$^\ast$} \\
++ wall-edge cost            & 88.4 & \dg{+1.1$^\ast$}    & \multicolumn{2}{c}{\dn{not used}} \\
++ sound level      & \best{88.6} & \dn{+0.1}    & \multicolumn{2}{c}{\dn{not used}} \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Heard sound} (test SPL, telephone ring, 3 seeds). Each row adds one step to the row above; the steps are explained in the text. Colours as in \cref{tab:ladder}; red: a statistically clear loss; $^\dagger$: difference of the means, not tested for significance.}
+\label{tab:heardladder}
+\end{table}

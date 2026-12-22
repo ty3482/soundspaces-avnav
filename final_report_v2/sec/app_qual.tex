@@ -1,0 +1,15 @@
+\section{Qualitative Examples}
+\label{app:qual}
+Both figures show unheard sounds in Replica test scenes.
+We ran these episodes again to record the paths, and because actions are sampled, the results can differ from the runs behind our scores.
+
+\Cref{fig:contrast} compares the paths of AV-Nav and of our agent.
+To see where the gain comes from, we drew 16 episodes at random from those that our agent solved and AV-Nav did not in the original test runs.
+They show what a typical gain looks like, not how often it occurs.
+AV-Nav often walks back and forth in one area until it runs out of steps, or stops in the wrong place, while our agent usually goes to the source directly.
+
+\Cref{fig:qual} shows the belief and the plan of our agent over time, in three episodes chosen by hand.
+In the first, the estimate moves closer to the source as the agent walks.
+In the second, the estimate jumps outside the building for a moment, but the belief recovers and the path is still the shortest.
+In the third, the agent reaches the source after 17 steps but stops only 78 steps later: finding the source and deciding to stop are separate problems.
+

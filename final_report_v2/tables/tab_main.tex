@@ -1,0 +1,34 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{@{}l cc cc c cc cc@{}}
+\toprule
+& \multicolumn{4}{c}{Replica} & & \multicolumn{4}{c}{Matterport3D} \\
+\cmidrule(lr){2-5}\cmidrule(l){7-10}
+& \multicolumn{2}{c}{Heard} & \multicolumn{2}{c}{Unheard} & & \multicolumn{2}{c}{Heard} & \multicolumn{2}{c}{Unheard} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){7-8}\cmidrule(l){9-10}
+Method & SPL\,$\uparrow$ & SR\,$\uparrow$ & SPL\,$\uparrow$ & SR\,$\uparrow$ & & SPL\,$\uparrow$ & SR\,$\uparrow$ & SPL\,$\uparrow$ & SR\,$\uparrow$ \\
+\midrule
+\multicolumn{10}{@{}l}{\grp{Published results}} \\
+AV-Nav~\cite{chen2020soundspaces}      & 74.4 & 91.4 & 34.7 & 50.9 & & 54.3 & 67.7 & 21.9 & 33.5 \\
+AV-WaN~\cite{chen2021waypoints}        & 86.6 & 98.7 & 34.7 & 52.8 & & 72.3 & 93.6 & 40.9 & 56.7 \\
+ORAN~\cite{oran2023}                   & 84.2 & 96.7 & 46.7 & 60.9 & & \secbest{73.7} & 93.5 & 50.8 & 59.4 \\
+AGVP~\cite{agvp2025}                   & 80.2 & 94.6 & 46.8 & 66.5 & & 63.3 & 90.2 & 41.2 & 60.8 \\
+ASGF-Nav~\cite{asgfnav2026}            & 82.7 & 94.5 & \secbest{63.3} & 76.5 & & 59.1 & 87.6 & \secbest{52.2} & 66.4 \\
+AV-WaN + BDATP~\cite{bdatp2026}        & 79.2 & 96.5 & 49.9 & 70.7 & & 66.4 & 85.4 & 44.0 & 65.4 \\
+Samba~\cite{samba2026}                 & 78.3 & 93.4 & 42.4 & 72.8 & & 73.3 & 95.0 & 47.1 & 68.0 \\
+TDGP~\cite{tdgp2026}                   & \best{89.2} & 98.7 & 41.7 & 60.0 & & 62.6 & 73.7 & 36.1 & 42.2 \\
+\midrule
+\multicolumn{10}{@{}l}{\grp{Trained by us (5M steps)}} \\
+AV-Nav (retrained)                     & 74.5 & 93.1 & 42.6 & 64.8 & & 44.7 & 68.6 & 23.2 & 38.9 \\
+Ours, policy only                      & 82.1 & 98.7 & 72.4 & 92.2 & & 64.4 & 79.8 & 65.3 & 80.9 \\
+\rowcolor{rowshade}
+\hlfirst{\textbf{Ours, full agent}} & \secbest{88.6} & 99.9 & \best{90.2} & 97.4 & & \best{77.2} & 99.2 & \best{78.1} & \hllast{c}{97.8} \\
+\midrule
+$\Delta$ SPL to best published         & \dn{$-$0.6} & & \dg{+26.9} & & & \dg{+3.5} & & \dg{+25.9} & \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Comparison with published agents} (test SPL and success rate, SR, in \%). Published numbers are copied from the papers; ours are means over 3 seeds (5 for the policy alone on Replica with unheard sounds). ``Policy only'' is the agent of \cref{sec:memory}. \best{Bold}: best SPL per column; \secbest{underlined}: best of the other group. On Replica with the heard sound, the 95\% interval of our score, 87.3 to 89.8, includes the best published one.}
+\label{tab:main}
+\end{table*}

@@ -1,0 +1,94 @@
+\section{Modern Components: Details}
+\label{app:modern}
+
+\paragraph{The replacements.}
+All pretrained encoders are frozen, and all agents use AV-Nav's PPO settings and 5M training steps.
+\begin{itemize}\itemsep1pt
+\item \emph{DINOv2:} RGB is resized to $126\times126$ and encoded by a ViT-S/14; its CLS token is projected to 256 dimensions and joined with a 256-dimensional depth CNN.
+\item \emph{WavJEPA-Nat:} the waveform is resampled to 16\,kHz and scaled to a fixed average loudness at every step. Both ears are multiplied by the same factor, so the level difference between them is kept, but the absolute loudness is lost. The encoder's output is averaged over time for each ear and projected to 512 dimensions.
+\item \emph{Transformer:} 2 layers, 4 heads, width 256, over the last 32 steps.
+\item \emph{Imitation:} behaviour cloning from the simulator's shortest paths for the first 0.5M steps, then PPO for the remaining 4.5M.
+\end{itemize}
+One run, including validation and testing, takes 4.5 GPU-hours for AV-Nav, 7.3 with DINOv2, 15.6 with WavJEPA-Nat, 5.5 with the Transformer, 4.5 with imitation and 20.4 with all four.
+
+\paragraph{Follow-up attempts.}
+Each first version may have had a weakness of its own, so we also tried the following variants (\cref{tab:followup}):
+\begin{itemize}\itemsep1pt
+\item \emph{DINOv2, patch features:} the CLS token summarises the whole image in one vector. We instead use the $9\times9$ grid of patch features, which keeps where things are in the image.
+\item \emph{WavJEPA-Nat, token features:} the first version averages the encoder's output over time. We instead learn which moments to weight most.
+\item \emph{GRAM-T:} a different encoder pretrained on spatial audio~\cite{yuksel2025gram}, also frozen.
+\item \emph{GTrXL memory:} a Transformer with gates that make it easier to train with reinforcement learning~\cite{parisotto2020gtrxl}.
+\item \emph{2-layer GRU:} AV-Nav's own memory with a second layer, to test whether it is simply too small.
+\end{itemize}
+These variants were tested with actions sampled at temperature 0.5 instead of 1 (explained in \cref{app:sampling}), which raises all scores, so \cref{tab:followup} should not be compared with \cref{tab:modern}.
+No attempt gives a clear gain, and GTrXL is clearly worse.
+Training AV-Nav for 15M steps did not help either: its validation SPL peaks between 3M and 6M steps and then falls.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rl@{}}
+\toprule
+Agent & SPL & $\Delta$ \\
+\midrule
+AV-Nav                       & 53.7 & \\
+DINOv2, patch features       & 45.9 & \dn{$-$7.8} \\
+WavJEPA-Nat, token features  & 55.6 & \dn{+1.9} \\
+GRAM-T                       & 53.6 & \dn{$-$0.1} \\
+GTrXL memory                 & 37.9 & \dl{$-$15.8$^\ast$} \\
+2-layer GRU                  & 51.3 & \dn{$-$2.4} \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Follow-up attempts} (Replica, unheard sounds, 3 seeds, temperature 0.5). $\Delta$ is the gain over AV-Nav; colours and $^\ast$ as in \cref{tab:modern}.}
+\label{tab:followup}
+\end{table}
+
+\section{Why We Sample Actions}
+\label{app:sampling}
+As described in \cref{sec:setup}, our agents sample each action from the policy at test time.
+The alternative is to act greedily, always taking the most likely action.
+This is how we first tested the agents of \cref{tab:modern}, and it is misleading for two reasons.
+
+\paragraph{Greedy agents get stuck.}
+A greedy agent that sees and hears the same thing makes the same choice again.
+If it walks into a wall, it can keep doing so until its 500 steps run out.
+This happens to AV-Nav in 72\% of episodes, against 10\% with sampling, and roughly halves its SPL (\cref{tab:greedy}).
+The scores then say more about getting stuck than about finding the source.
+
+\paragraph{It changes which agent looks best.}
+WavJEPA-Nat gets stuck less often than AV-Nav, in 56\% of episodes.
+Tested greedily, it therefore looks clearly better (+5.9 SPL), but with sampling it scores lower ($-$4.3).
+Had we kept greedy testing, we would have concluded that a pretrained audio encoder was the answer.
+Such effects of evaluation choices are known in deep reinforcement learning~\cite{henderson2018deep,agarwal2021precipice}.
+
+We therefore rescored every model with sampling, which is also what SoundSpaces does and how the policy acts during training.
+The checkpoints in this study had been selected greedily on validation; re-selecting them with sampling left AV-Nav the best agent.
+
+\paragraph{Between the two: temperature.}
+Sampling and greedy actions are two ends of one scale.
+The policy turns its outputs $z$ into probabilities with $\mathrm{softmax}(z/T)$, where $T$ is the temperature.
+At $T=1$ the probabilities are used as they are, which is our standard protocol; a lower $T$ makes likely actions even more likely, and as $T$ approaches 0 the agent becomes greedy.
+The follow-up attempts in \cref{app:modern} were tested at $T=0.5$, the value that scored best on validation.
+It avoids most loops while wasting fewer steps on unlikely actions, and raises the score of AV-Nav by 9 SPL without retraining.
+All our later experiments use $T=1$, the setting of SoundSpaces, so that our scores can be compared with published ones.
+Wherever this appendix reports a result at another temperature, we say so.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rlr rlr@{}}
+\toprule
+& \multicolumn{3}{c}{Greedy} & \multicolumn{3}{c}{Sampled} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Agent & SPL & $\Delta$ & Timeout & SPL & $\Delta$ & Timeout \\
+\midrule
+AV-Nav                & 25.1 &                      & 72 & 44.3 &                       & 10 \\
+DINOv2        & 23.0 & \dl{$-$2.1$^\ast$} & 70 & 36.7 & \dl{$-$7.6$^\ast$}  & 7 \\
+WavJEPA-Nat    & 31.0 & \dg{+5.9$^\ast$}   & 56 & 40.0 & \dn{$-$4.3}         & 5 \\
+Transformer   & 19.9 & \dl{$-$5.2$^\ast$} & 77 & 36.9 & \dn{$-$7.4}         & 18 \\
+Imitation   & 20.6 & \dn{$-$4.5}        & 77 & 39.1 & \dl{$-$5.1$^\ast$}  & 11 \\
+All four              & 16.2 & \dl{$-$8.9$^\ast$} & 78 & 29.3 & \dl{$-$15.0$^\ast$} & 2 \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{The same models under both action rules} (Replica, unheard sounds, mean of 3 seeds). Timeout: percentage of episodes that run out of steps. Green and red with $^\ast$: clear gain or loss over AV-Nav; grey: within seed noise.}
+\label{tab:greedy}
+\end{table}

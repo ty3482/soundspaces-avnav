@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rl rl@{}}
+\toprule
+& \multicolumn{2}{c}{Replica} & \multicolumn{2}{c}{MP3D} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Agent & SPL & $\Delta$ & SPL & $\Delta$ \\
+\midrule
+AV-Nav (retrained)          & 42.6 &                   & 23.2 & \\
++ binaural cues             & 59.9 & \dg{+17.3$^\ast$} & 36.6 & \dg{+13.4$^\ast$} \\
++ map, 2-layer GRU          & 72.4 & \dg{+12.4$^\ast$} & 50.0 & \dg{+13.4$^\ast$} \\
++ tuned entropy bonus       & 72.4 & \dn{--}         & 65.3 & \dg{+15.3$^\ast$} \\
++ goal head                 & 78.1 & \dn{+6.4}         & 65.2 & \dn{$-$0.1} \\
++ localise, then plan       & \best{90.2} & \dg{+12.2$^\ast$} & \best{78.1} & \dg{+12.9$^\ast$} \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Fixing one bottleneck at a time} (test SPL, unheard sounds). Each row builds on the row above, and $\Delta$ is the gain over that row, averaged over matching seeds; green with $^\ast$: a statistically clear gain (95\% interval excludes 0); grey: within seed noise; --: not changed, since Replica keeps the default entropy bonus.}
+\label{tab:ladder}
+\end{table}

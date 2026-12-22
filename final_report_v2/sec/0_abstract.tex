@@ -1,0 +1,10 @@
+\begin{abstract}
+In audio-visual navigation, an agent must find a sound source in an unfamiliar building by seeing and hearing.
+What limits it: how it hears, how it remembers, or how it plans?
+We start from AV-Nav, the baseline agent of the SoundSpaces benchmark.
+Replacing its parts with modern ones (pretrained encoders, a Transformer memory, imitation learning) does not help.
+We therefore study how the agent fails, fix the cause and look again, and each fix reveals the next bottleneck.
+The agent first needs binaural cues that carry over to new sounds, then a map of where it has been, and finally a way to reach a source behind walls.
+For this last step, our agent \emph{localises, then plans}: it combines its guesses about the source from many positions, and plans a path there on a floor plan built from its own depth images.
+On sounds never heard in training, it reaches 90.2 SPL (success weighted by path length) on Replica and 78.1 on Matterport3D, against 63.3 and 52.2 for the best published agents.
+\end{abstract}

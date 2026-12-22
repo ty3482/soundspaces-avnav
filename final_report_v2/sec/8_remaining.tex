@@ -1,0 +1,17 @@
+\section{What Limits the Agent Now?}
+\label{sec:remaining}
+The final agent can still lose SPL in two ways: its estimate of the source is wrong, or its route to the source is poor.
+To see which one matters more, we take the finished agent and, without retraining, replace its estimate with the true position of the source.
+Whatever it gains was lost to localisation, and whatever is still missing is lost on the way.
+A real agent cannot know the true position, so this is not a possible improvement but a diagnosis: it shows where future work should look.
+We run it on validation episodes with one trained model per dataset, and the agent never receives the true position in our reported test results.
+It also differs from the test in \cref{app:exactgoal}, where AV-Nav, which has no planner, was trained with the true position to show that the position alone is not enough.
+
+On Replica with the heard sound, the true position raises SPL from about 84 to 94.6, and also giving the agent the true floor plan raises it to 98.6.
+Most of what is left to gain therefore lies in localising the source.
+The errors are concentrated in apartments with several rooms, possibly because sound that arrives through a doorway seems to come from the doorway.
+
+On MP3D with unheard sounds, the true position raises SPL only from 73.5 to 80.7.
+Even when it knows where the source is, the agent loses about 19 points on the way.
+The likely reason is the floor plan: the agent only knows the parts of the building it has already seen, and in these larger buildings much of the route is still unseen.
+We did not test the true floor plan on MP3D, but this suggests that predicting the unseen layout matters there as much as better localisation.

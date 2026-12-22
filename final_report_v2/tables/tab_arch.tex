@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l l l@{}}
+\toprule
+Module & Input & Output \\
+\midrule
+Visual CNN            & RGB-D, $4\times128\times128$ & 512 \\
+Binaural cues (fixed) & 1\,s two-ear waveform & $5\times24=120$ \\
+Cue MLP               & 120 cues & 512 \\
+Spatial map (fixed)   & visits, blocked, level & $3\times31\times31$ \\
+Map CNN               & $3\times31\times31$ & 512 \\
+\midrule
+GRU, 2 layers         & $3\times512$ (concat.) & 512 \\
+Actor                 & 512 & 4 action logits \\
+Critic (training only)     & 512 & 1 value \\
+Goal head             & 512 & distance, bearing \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{The final network} for unheard sounds. ``Fixed'' parts are computed, not learned. For the heard sound, the spectrogram CNN of AV-Nav is kept as a further input to the GRU.}
+\label{tab:arch}
+\end{table}

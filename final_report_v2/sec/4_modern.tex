@@ -1,0 +1,18 @@
+\section{Do Modern Components Help?}
+\label{sec:modern}
+
+We first test the natural suspects.
+Each experiment replaces one part of AV-Nav and leaves the rest unchanged:
+\begin{itemize}\itemsep1pt
+\item \textbf{Vision:} a frozen DINOv2~\cite{oquab2024dinov2} encodes the RGB image; depth keeps its own CNN.
+\item \textbf{Audio:} a frozen WavJEPA-Nat~\cite{yuksel2025wavjepa}, pretrained on spatial audio, encodes the two ear signals.
+\item \textbf{Memory:} a Transformer over the last 32 steps replaces the GRU.
+\item \textbf{Training:} the agent first imitates shortest paths for 10\% of its steps, then continues with PPO.
+\end{itemize}
+A fifth agent combines all four.
+
+None of these changes helps: AV-Nav still scores highest (\cref{tab:modern}).
+Every replacement lowers SPL on average, and the drop is statistically clear for vision, for imitation and for all four together.
+Combining all four is the worst choice, and takes more than four times as many GPU-hours.
+\Cref{app:modern} gives details and further variants, none of which clearly helps.
+The limit must lie elsewhere, so we next look at how the agent fails.

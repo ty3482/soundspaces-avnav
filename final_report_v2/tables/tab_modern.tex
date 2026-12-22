@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l rlr@{}}
+\toprule
+Agent & SPL & $\Delta$ & SR \\
+\midrule
+AV-Nav                & \best{44.3} &                       & \best{68.0} \\
+Vision: DINOv2        & 36.7 & \dl{$-$7.6$^\ast$}  & 56.1 \\
+Audio: WavJEPA-Nat    & 40.0 & \dn{$-$4.3}         & 64.9 \\
+Memory: Transformer   & 36.9 & \dn{$-$7.4}         & 59.1 \\
+Training: imitation   & 39.1 & \dl{$-$5.1$^\ast$}  & 62.4 \\
+All four              & 29.3 & \dl{$-$15.0$^\ast$} & 45.7 \\
+\bottomrule
+\end{tabular*}
+\caption{\textbf{Modern components do not help} (Replica, unheard sounds, mean of 3 seeds). Each row changes AV-Nav in one way, and $\Delta$ is its SPL gain over AV-Nav. Red with $^\ast$: a statistically clear loss (95\% interval excludes 0); grey: within seed noise. AV-Nav was trained again, with five seeds, for \cref{tab:ladder}, where it scores 42.6.}
+\label{tab:modern}
+\end{table}

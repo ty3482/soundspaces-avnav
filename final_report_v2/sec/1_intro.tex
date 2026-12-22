@@ -1,0 +1,39 @@
+\section{Introduction}
+\label{sec:intro}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_teaser.pdf}
+\caption{\textbf{Same house, same sound, two agents.} \emph{Top:} AV-Nav circles near the start until time runs out; our agent follows the bending route to the source (episode chosen by hand; random samples in \cref{app:qual}). \emph{Bottom:} test SPL of the best published agent and ours.}
+\label{fig:teaser}
+\end{figure}
+
+In AudioGoal navigation~\cite{chen2020soundspaces}, an embodied agent starts in an unseen indoor scene and must find a sound source it cannot see.
+At each step it receives an egocentric RGB-D image and binaural audio, and moves forward, turns left, turns right, or stops.
+Each attempt, called an episode, succeeds only if the agent stops at the source.
+The SoundSpaces benchmark~\cite{chen2020soundspaces} simulates both input modalities.
+Images are rendered by Habitat~\cite{savva2019habitat} from 3D meshes of real buildings, taken from Replica~\cite{straub2019replica} and Matterport3D~\cite{chang2017matterport}.
+For audio, each scene comes with binaural room impulse responses (RIRs) precomputed for a grid of source and listener positions.
+Convolving a dry source sound with the RIR for the current pair of positions gives the audio the agent receives.
+
+AV-Nav~\cite{chen2020soundspaces}, the baseline agent released with SoundSpaces, maps these inputs to actions with a single network.
+One small CNN encodes the RGB-D image and another encodes the magnitude spectrograms of the two ears.
+A GRU combines the two features over time, and actor and critic heads on its state choose the next action and estimate future reward.
+Everything is trained from scratch with PPO~\cite{schulman2017ppo}, with a reward for moving closer to the source and for stopping there.
+
+AV-Nav is a good starting point because it has all the essential components for the task (perception, memory and a learned policy) in a simple form, and each can be replaced without changing the others.
+Later agents improve on it, but often change several components at once, which makes it hard to tell what matters.
+This report asks: \textbf{which part of the agent actually limits it?}
+The natural suspects are its small encoders, trained from scratch, and its simple recurrent memory.
+
+Surprisingly, replacing them with modern alternatives does not improve performance, and combining them makes it clearly worse (\cref{sec:modern}).
+The limit must lie elsewhere, so we look at how the agent fails, fix the cause, and look again (\cref{sec:bottleneck,sec:method}).
+Each fix brings a large gain, only to expose another problem behind it.
+The agent first fails at \textbf{hearing}, because what it learns about sound does not transfer to new sounds.
+Once it hears well, it fails at \textbf{memory}, because it loses track of where it has been.
+And once it remembers, it still fails at \textbf{planning}: it knows which direction the sound comes from, but not how to get there when the route bends around walls.
+
+This last problem leads us to an agent that \emph{localises, then plans} (\cref{sec:method}): it learns where the source is, rather than where to step next, and plans a path there.
+On sounds never heard in training it reaches 90.2 SPL (success weighted by path length) on Replica and 78.1 on Matterport3D, against 63.3 and 52.2 for the best published agents (\cref{fig:teaser}).
+
+This is an \textbf{Agent Track} project: coding agents wrote the code and ran the experiments under our direction. \Cref{app:agentlog} documents how, including where they failed.

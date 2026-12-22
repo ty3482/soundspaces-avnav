@@ -1,0 +1,16 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Hearing new sounds.}
+Agents trained on some sounds do much worse on others, and recent work tries to close this gap in the audio encoder or in how audio and vision are combined.
+Wang et al.~\cite{wang2023semantic} train audio features to ignore the sound category and keep spatial information, and BDATP~\cite{bdatp2026} attends to differences between the ears.
+AGVP~\cite{agvp2025} and ASGF-Nav~\cite{asgfnav2026} use audio to guide visual attention and fusion.
+We share the focus on spatial cues, but compute them directly from the two ear signals instead of learning them, so they do not depend on the training sounds.
+
+\paragraph{Remembering and planning.}
+Samba~\cite{samba2026} replaces the recurrent memory with a state-space model, and SAVi~\cite{chen2021savi} uses a Transformer, together with an inferred goal location, to follow sounds that stop.
+ORAN~\cite{oran2023} transfers navigation skills from an agent that is told where its goal is.
+Others plan explicitly: AV-WaN~\cite{chen2021waypoints} learns to place waypoints that a planner walks to, and TDGP~\cite{tdgp2026} plans on a dynamic graph.
+Closest to our final agent, Gan et al.~\cite{gan2020look} predict the source position from audio and follow the shortest path to it.
+This idea had little success on new sounds, with a reported 7.5 SPL on Replica~\cite{chen2021waypoints}.
+We return to it once hearing and memory are fixed, and with two changes: predictions from many positions are combined into one belief, and a learned policy makes the final approach.
